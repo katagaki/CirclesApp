@@ -13,7 +13,9 @@ struct HallPicker: View {
             }
         } label: {
             Group {
-                if let selectedMap = selections.map {
+                if selections.isCorporate {
+                    Text("Shared.Building.Corporate")
+                } else if let selectedMap = selections.map {
                     Text(selectedMap.name)
                 } else {
                     Text("Shared.Placeholder.NoBlock")
@@ -39,10 +41,21 @@ struct HallMinimapMenu: View {
 
     var body: some View {
         ControlMenu(contentWidth: minimapWidth) { close in
-            HallMinimap(maps: maps, selection: selections.map, width: minimapWidth) { map in
-                selections.map = map
-                close()
-            }
+            HallMinimap(
+                maps: maps,
+                selection: selections.map,
+                isCorporateAvailable: database.hasCorporateData,
+                isCorporateSelected: selections.isCorporate,
+                width: minimapWidth,
+                onSelect: { map in
+                    selections.map = map
+                    close()
+                },
+                onSelectCorporate: {
+                    selections.isCorporate = true
+                    close()
+                }
+            )
         }
     }
 }

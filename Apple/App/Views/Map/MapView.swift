@@ -37,7 +37,9 @@ struct MapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if let mapImage {
+            if selections.isCorporate {
+                CorporateMapView()
+            } else if let mapImage {
                 MapScrollView(zoomScale: Binding(
                     get: { CGFloat(zoomScale) },
                     set: { zoomScale = Double($0) }
@@ -90,7 +92,7 @@ struct MapView: View {
             }
         }
         .onChange(of: mapImage) { _, newImage in
-            if let newImage {
+            if let newImage, !selections.isCorporate {
                 updateCanvasSize(newImage)
             }
         }

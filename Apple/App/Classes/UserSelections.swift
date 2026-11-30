@@ -6,6 +6,7 @@ let selectedGenresKey = "Circles.SelectedGenreIDs"
 let selectedMapKey = "Circles.SelectedMapID"
 let selectedBlocksKey = "Circles.SelectedBlockIDs"
 let selectedDateKey = "Circles.SelectedDateID"
+let selectedCorporateKey = "Circles.SelectedCorporate"
 
 @MainActor
 @Observable
@@ -27,10 +28,21 @@ class UserSelections {
             }
         }
     }
+    private var isCorporateValue: Bool = false
+    var isCorporate: Bool {
+        get { return isCorporateValue }
+        set(value) {
+            if isCorporateValue != value {
+                isCorporateValue = value
+                defaults.set(value, forKey: selectedCorporateKey)
+            }
+        }
+    }
     private var mapValue: ComiketMap?
     var map: ComiketMap? {
         get { return mapValue }
         set(value) {
+            isCorporate = false
             if mapValue != value {
                 mapValue = value
                 defaults.set(value?.id, forKey: selectedMapKey)
@@ -69,6 +81,7 @@ class UserSelections {
         let mapID = defaults.object(forKey: selectedMapKey) as? Int ?? 0
         dateValue = database.dates().first(where: { $0.id == dateID })
         mapValue = database.maps().first(where: { $0.id == mapID })
+        isCorporateValue = database.hasCorporateData && defaults.bool(forKey: selectedCorporateKey)
 
         let blockIDs = defaults.array(forKey: selectedBlocksKey) as? [Int] ?? []
         let genreIDs = defaults.array(forKey: selectedGenresKey) as? [Int] ?? []
@@ -87,18 +100,19 @@ class UserSelections {
     }
 
     var fullMapID: String {
-        return "M\(mapValue?.id ?? -1),D\(dateValue?.id ?? -1)"
+        return "M\(mapValue?.id ?? -1),D\(dateValue?.id ?? -1),C\(isCorporateValue ? 1 : 0)"
     }
 
     var catalogSelectionID: String {
         let genreIDs = genresValue.map({ String($0.id) }).sorted().joined(separator: "-")
         let blockIDs = blocksValue.map({ String($0.id) }).sorted().joined(separator: "-")
-        return "M\(mapValue?.id ?? -1),D\(dateValue?.id ?? -1),G[\(genreIDs)],B[\(blockIDs)]"
+        return "\(fullMapID),G[\(genreIDs)],B[\(blockIDs)]"
     }
 
     func resetSelections() {
         defaults.set(0, forKey: selectedDateKey)
         defaults.set(0, forKey: selectedMapKey)
+        isCorporate = false
 
         genresValue = []
         defaults.set([], forKey: selectedGenresKey)

@@ -26,12 +26,26 @@ struct CatalogView: View {
     @AppStorage(wrappedValue: false, "Database.Initialized") var isDatabaseInitialized: Bool
     @AppStorage(wrappedValue: true, "Customization.DoubleTapToVisit") var isDoubleTapToVisitEnabled: Bool
 
+    @State var corporateBooths: [CorporateBooth] = []
+
     @Namespace var namespace
+
+    var displayedCorporateBooths: [CorporateBooth] {
+        let term = searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return corporateBooths }
+        return corporateBooths.filter {
+            $0.name.localizedCaseInsensitiveContains(term) || String($0.boothNumber).hasPrefix(term)
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .center) {
             let doubleTapAction = isDoubleTapToVisitEnabled ? toggleVisitState : nil
-            if catalogCache.isLoading {
+            if selections.isCorporate {
+                CorporateGrid(booths: displayedCorporateBooths, columns: gridColumnsState) { booth in
+                    unifier.append(.corporateDetail(booth: booth))
+                }
+            } else if catalogCache.isLoading {
                 ProgressView("Circles.Loading")
                 Color.clear
             } else {
@@ -143,6 +157,9 @@ struct CatalogView: View {
             if isSearchActive && unifier.isMinimized {
                 unifier.selectedDetent = .height(360)
             }
+        }
+        .task(id: database.corporateLoadCount) {
+            corporateBooths = database.corporateBooths()
         }
         .onChange(of: isDatabaseInitialized) {
             if !isDatabaseInitialized {

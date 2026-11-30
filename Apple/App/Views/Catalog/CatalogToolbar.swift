@@ -17,11 +17,13 @@ struct CatalogToolbar: ToolbarContent {
     @State var isBlockPopoverPresented: Bool = false
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .bottomBar) {
-            genreMenu()
-            blockMenu()
+        if !selections.isCorporate {
+            ToolbarItemGroup(placement: .bottomBar) {
+                genreMenu()
+                blockMenu()
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
         }
-        ToolbarSpacer(.fixed, placement: .bottomBar)
         DefaultToolbarItem(kind: .search, placement: .bottomBar)
     }
 
