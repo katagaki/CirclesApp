@@ -1,5 +1,6 @@
 import SwiftUI
 import AXiS
+import ORBiT
 
 struct CorporateDetailView: View {
 
@@ -7,10 +8,14 @@ struct CorporateDetailView: View {
     @Environment(Mapper.self) var mapper
     @Environment(Unifier.self) var unifier
     @Environment(UserSelections.self) var selections
+    @Environment(SharedBuysSession.self) var sharedBuys
 
     let booth: CorporateBooth
 
     @State var links: [CorporateLink] = []
+    @State var buysViewerImage: UIImage?
+    @State var isEditingBuys: Bool = false
+    @State var sharedAssigningItem: SharedBuyItem?
 
     var body: some View {
         List {
@@ -20,6 +25,14 @@ struct CorporateDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
             }
+            if sharedBuys.isFeatureEnabled {
+                CorporateDetailBuysSection(
+                    booth: booth,
+                    buysViewerImage: $buysViewerImage,
+                    isEditingBuys: $isEditingBuys,
+                    sharedAssigningItem: $sharedAssigningItem
+                )
+            }
             if !booth.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ListSectionWithTranslateButton(title: "Corporate.Description", text: booth.summary)
             }
@@ -27,6 +40,17 @@ struct CorporateDetailView: View {
                 ListSectionWithTranslateButton(title: "Corporate.Products", text: booth.products)
             }
         }
+        .fullScreenCover(item: Binding(
+            get: { buysViewerImage.map { BuyImageViewerItem(image: $0) } },
+            set: { if $0 == nil { buysViewerImage = nil } }
+        )) { item in
+            BuyItemImageViewer(image: item.image)
+        }
+        .modifier(CorporateBuysEditPresenter(
+            booth: booth,
+            isEditing: $isEditingBuys,
+            assigningItem: $sharedAssigningItem
+        ))
         .opacity(unifier.isMinimized ? 0.0 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: unifier.selectedDetent)
         .contentMargins(.top, 0.0)

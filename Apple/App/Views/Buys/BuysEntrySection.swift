@@ -10,7 +10,8 @@ struct BuysEntrySection: View {
     let onReload: () -> Void
 
     var body: some View {
-        let circle = database.circles([entry.circleID]).first
+        let booth = entry.corporateBoothID.flatMap { database.corporateBooth($0) }
+        let circle = entry.isCorporate ? nil : database.circles([entry.circleID]).first
 
         Section {
             BuyItemGrid {
@@ -19,7 +20,9 @@ struct BuysEntrySection: View {
                 }
             }
         } header: {
-            if let circle {
+            if let booth {
+                BuysCorporateLink(booth: booth)
+            } else if let circle {
                 BuysCircleLink(circle: circle)
             } else {
                 Text("Buys.UnknownCircle.\(entry.circleID)")
