@@ -26,13 +26,6 @@ struct CorporateDetailView: View {
             if !booth.products.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ListSectionWithTranslateButton(title: "Corporate.Products", text: booth.products)
             }
-            if !links.isEmpty {
-                Section("Corporate.Links") {
-                    ForEach(links) { link in
-                        CorporateLinkRow(link: link)
-                    }
-                }
-            }
         }
         .opacity(unifier.isMinimized ? 0.0 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: unifier.selectedDetent)
@@ -46,6 +39,9 @@ struct CorporateDetailView: View {
                     showOnMap()
                 }
             }
+        }
+        .toolbar {
+            CorporateDetailToolbar(links: links)
         }
         .task(id: booth.id) {
             links = database.corporateLinks(forBooth: booth.id)

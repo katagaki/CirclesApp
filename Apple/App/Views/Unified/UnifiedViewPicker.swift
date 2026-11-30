@@ -6,11 +6,12 @@ struct UnifiedViewPicker: View {
     @Environment(Events.self) var planner
     @Environment(Unifier.self) var unifier
     @Environment(SharedBuysSession.self) var sharedBuys
+    @Environment(UserSelections.self) var selections
 
     var body: some View {
         @Bindable var unifier = unifier
         Picker(selection: $unifier.current) {
-            Text("ViewTitle.Circles")
+            Text(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
                 .tag(UnifiedPath.circles)
             if planner.isActiveEventLatest {
                 Text("ViewTitle.Favorites")

@@ -106,7 +106,7 @@ struct CatalogView: View {
                 }
             }
         }
-        .navigationTitle("ViewTitle.Circles")
+        .navigationTitle(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             CatalogToolbar()
@@ -122,7 +122,7 @@ struct CatalogView: View {
             placement: unifier.displayMode == .panel && unifier.isPanelSideDocked
                 ? .navigationBarDrawer(displayMode: .always)
                 : .toolbar,
-            prompt: "Circles.Search.Prompt"
+            prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
         )
         .onAppear {
             if catalogCache.invalidationID != selections.catalogSelectionID {

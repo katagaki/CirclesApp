@@ -22,9 +22,9 @@ struct CorporateGrid: View {
                     } label: {
                         CorporateCutImage(boothID: booth.id)
                             .aspectRatio(4.0 / 3.0, contentMode: .fit)
-                            .overlay(alignment: .topLeading) {
+                            .overlay(alignment: .bottomTrailing) {
                                 CircleBlockPill(LocalizedStringKey(String(booth.boothNumber)), size: .small)
-                                    .padding(4.0)
+                                    .padding(2.0)
                             }
                             .accessibilityLabel(booth.name)
                     }

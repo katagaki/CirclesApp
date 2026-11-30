@@ -3,6 +3,7 @@ import SwiftUI
 struct UnifiedQuickAccessBar: View {
 
     @Environment(Unifier.self) var unifier
+    @Environment(UserSelections.self) var selections
 
     var body: some View {
         Button {
@@ -11,7 +12,7 @@ struct UnifiedQuickAccessBar: View {
             HStack(spacing: 8.0) {
                 Image(systemName: "magnifyingglass")
                     .font(.body)
-                Text("Circles.Search.Prompt")
+                Text(selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt")
                     .lineLimit(1)
                 Spacer(minLength: 0.0)
             }
