@@ -5637,6 +5637,41 @@
         }
       }
     },
+    "Corporate.NoFavorites.Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once you have added a corporate booth to your favorites, it will show up here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業ブースをお気に入りに追加すると、この画面に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기업 부스를 즐겨찾기에 추가하면 여기에 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将企业展位添加到收藏后，将显示在此处。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將企業展位加入收藏後，將顯示在此處。"
+          }
+        }
+      }
+    },
     "Corporate.Products": {
       "extractionState": "manual",
       "localizations": {

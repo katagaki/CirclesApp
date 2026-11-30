@@ -13,7 +13,7 @@ struct UnifiedViewPicker: View {
         Picker(selection: $unifier.current) {
             Text(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
                 .tag(UnifiedPath.circles)
-            if planner.isActiveEventLatest {
+            if isFavoritesAvailable {
                 Text("ViewTitle.Favorites")
                     .tag(UnifiedPath.favorites)
             }
@@ -28,10 +28,14 @@ struct UnifiedViewPicker: View {
         }
             .id("Unifier.Picker")
             .pickerStyle(.segmented)
-            .onChange(of: planner.isActiveEventLatest, initial: true) {
-                if !planner.isActiveEventLatest && unifier.current == .favorites {
+            .onChange(of: isFavoritesAvailable, initial: true) {
+                if !isFavoritesAvailable && unifier.current == .favorites {
                     unifier.current = .circles
                 }
             }
+    }
+
+    var isFavoritesAvailable: Bool {
+        planner.isActiveEventLatest || selections.isCorporate
     }
 }

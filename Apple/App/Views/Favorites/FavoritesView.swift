@@ -30,7 +30,16 @@ struct FavoritesView: View {
 
     var body: some View {
         ZStack(alignment: .center) {
-            if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
+            if selections.isCorporate {
+                CorporateFavoritesView(
+                    booths: favoritedCorporateBooths,
+                    columns: gridColumnsState,
+                    onSelect: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTap: doubleTapCorporateAction
+                )
+            } else if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
                 FavoritesCircleCollection(
                     groups: favoriteCircles,
                     corporateBooths: favoritedCorporateBooths,
