@@ -17,24 +17,16 @@ struct CorporateDetailVisitToggle: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            if currentVisit != nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.white, Color.accentColor)
-                    .padding(6.0)
+        Color.clear
+            .frame(width: size, height: size)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                toggleVisited()
             }
-            Color.clear
-                .frame(width: size, height: size)
-                .contentShape(Rectangle())
-        }
-        .onTapGesture {
-            toggleVisited()
-        }
-        .accessibilityElement()
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(currentVisit != nil ? "Shared.MarkNotVisited" : "Shared.MarkVisited")
-        .sensoryFeedback(.impact(weight: .light), trigger: currentVisit != nil)
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(currentVisit != nil ? "Shared.MarkNotVisited" : "Shared.MarkVisited")
+            .sensoryFeedback(.impact(weight: .light), trigger: currentVisit != nil)
     }
 
     func toggleVisited() {

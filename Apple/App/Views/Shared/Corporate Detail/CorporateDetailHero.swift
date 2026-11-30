@@ -17,24 +17,11 @@ struct CorporateDetailHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8.0) {
-            CorporateCutImage(boothID: booth.id)
+            CorporateCutImage(boothID: booth.id, showStatus: true)
                 .frame(maxWidth: .infinity)
                 .aspectRatio(4.0 / 3.0, contentMode: .fit)
                 .overlay(alignment: .topLeading) {
                     CorporateDetailVisitToggle(booth: booth)
-                }
-                .overlay(alignment: .topTrailing) {
-                    if let favorite {
-                        Circle()
-                            .fill(favorite.color.backgroundColor())
-                            .frame(width: 16.0, height: 16.0)
-                            .overlay {
-                                Circle()
-                                    .stroke(.white, lineWidth: 2.0)
-                            }
-                            .shadow(color: .black.opacity(0.25), radius: 2.0)
-                            .padding(8.0)
-                    }
                 }
             HStack(spacing: 5.0) {
                 CircleBlockPill("Shared.Building.Corporate", size: .large)
