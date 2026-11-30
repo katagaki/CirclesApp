@@ -32,7 +32,7 @@ struct HallMinimap: View {
     static let disabledOpacity: CGFloat = 0.3
 
     static let conferenceColor = Color(red: 0.55, green: 0.49, blue: 0.42)
-    static let corporateColor = Color(red: 0.58, green: 0.33, blue: 0.85)
+    static let corporateColor = Color.gray
 
     static func rectangle(_ rect: CGRect) -> [CGPoint] {
         [
