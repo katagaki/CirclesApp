@@ -39,34 +39,19 @@ struct CorporateCutImage: View {
                     .fill(.primary.opacity(0.05))
             }
         }
-        .overlay {
+        .overlay(alignment: .topLeading) {
             if showStatus {
                 let favorite = favorites.corporateItems[boothID]
                 let isVisited = visits.contains { $0.eventNumber == planner.activeEventNumber }
                 if favorite != nil || isVisited {
-                    Canvas { context, size in
-                        let base = min(size.width, size.height)
-                        if let favorite {
-                            let squareSize = 0.23 * base
-                            let offset = 0.03 * base
-                            let path = Path(
-                                CGRect(x: offset, y: offset, width: squareSize, height: squareSize)
-                            )
-                            context.fill(path, with: .color(favorite.color.backgroundColor()))
-                        }
-                        if isVisited, let checkmark = context.resolveSymbol(id: "checkmark") {
-                            let checkmarkSize = 0.20 * base
-                            let offset = 0.045 * base
-                            context.draw(
-                                checkmark,
-                                in: CGRect(x: offset, y: offset, width: checkmarkSize, height: checkmarkSize)
-                            )
-                        }
-                    } symbols: {
-                        Image(systemName: "checkmark")
-                            .fontWeight(.black)
-                            .foregroundStyle(favorite?.color.foregroundColor() ?? .black.opacity(0.9))
-                            .tag("checkmark")
+                    GeometryReader { proxy in
+                        let base = min(proxy.size.width, proxy.size.height)
+                        CorporateStatusSquare(
+                            color: favorite?.color,
+                            isVisited: isVisited,
+                            size: min(max(base * 0.2, 14.0), 32.0)
+                        )
+                        .padding(base * 0.05)
                     }
                     .allowsHitTesting(false)
                 }
