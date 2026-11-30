@@ -4,7 +4,10 @@ import AXiS
 struct CorporateMapView: View {
 
     @Environment(Database.self) var database
+    @Environment(Events.self) var planner
+    @Environment(Favorites.self) var favorites
     @Environment(Mapper.self) var mapper
+    @Environment(Navigator.self) var navigator
     @Environment(Unifier.self) var unifier
 
     @State var mapImage: UIImage?
@@ -12,6 +15,10 @@ struct CorporateMapView: View {
     @State var booths: [Int: CorporateBooth] = [:]
 
     @AppStorage(wrappedValue: 1.0, "Map.ZoomScale") var zoomScale: Double
+
+    var routeSpaceSize: Int {
+        Int(Navigator.planningSpaceSize)
+    }
 
     var body: some View {
         Group {
@@ -21,7 +28,9 @@ struct CorporateMapView: View {
                     set: { zoomScale = Double($0) }
                 ), onTap: {
                     unifier.closeOfflineStatus()
-                }, onLongPress: { _ in
+                }, onLongPress: { location in
+                    guard navigator.isActive || !favorites.corporateItems.isEmpty else { return }
+                    navigator.hold(location, spaceSize: Navigator.planningSpaceSize)
                 }, content: {
                     ZStack(alignment: .topLeading) {
                         MapLayer(image: mapImage)
@@ -32,7 +41,9 @@ struct CorporateMapView: View {
                         }
                         CorporateFavoritesLayer(layouts: layouts)
                         CorporateVisitedLayer(layouts: layouts)
+                        MapRouteLayer(spaceSize: routeSpaceSize)
                         MapHighlightLayer()
+                        MapRouteHoldLayer(spaceSize: routeSpaceSize)
                     }
                 })
             } else {
@@ -52,17 +63,34 @@ struct CorporateMapView: View {
             return
         }
         let image = await database.corporateMapImageAsync(forArea: area)
-        layouts = database.corporateLayouts(inArea: area)
-        booths = Dictionary(database.corporateBooths().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let loadedLayouts = database.corporateLayouts(inArea: area)
+        let loadedBooths = database.corporateBooths()
+        layouts = loadedLayouts
+        booths = Dictionary(loadedBooths.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         if let image {
             mapper.canvasSize = image.size
         }
         withAnimation(.smooth.speed(2.0)) {
             mapImage = image
         }
-        if let first = layouts.first?.rect {
-            let bounds = layouts.dropFirst().reduce(first) { $0.union($1.rect) }
+        if let first = loadedLayouts.first?.rect {
+            let bounds = loadedLayouts.dropFirst().reduce(first) { $0.union($1.rect) }
             mapper.scrollToPosition = CGPoint(x: bounds.midX, y: bounds.midY)
         }
+        navigator.loadCorporateMap(
+            eventNumber: planner.activeEventNumber,
+            area: area,
+            layouts: loadedLayouts,
+            booths: loadedBooths,
+            database: database
+        )
+        navigator.resumeCorporate(
+            eventNumber: planner.activeEventNumber,
+            area: area,
+            mapName: String(localized: "Shared.Building.Corporate"),
+            booths: loadedBooths,
+            layouts: loadedLayouts,
+            database: database
+        )
     }
 }

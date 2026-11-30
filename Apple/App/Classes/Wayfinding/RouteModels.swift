@@ -23,6 +23,7 @@ nonisolated struct RouteStopRequest: Sendable {
     let opensSideways: Bool
     let rank: Int
     let colorRawValue: Int
+    var isCorporate: Bool = false
 }
 
 nonisolated struct RouteStop: Sendable, Identifiable, Hashable, Codable {

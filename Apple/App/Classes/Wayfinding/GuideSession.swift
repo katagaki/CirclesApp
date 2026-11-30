@@ -19,6 +19,8 @@ nonisolated struct GuideSession: Codable, Sendable {
     let remainingStopIDs: Set<Int>?
     let isTrapped: Bool
     let isFinished: Bool
+    var isCorporate: Bool? = nil
+    var corporateArea: String? = nil
 
     private static var url: URL {
         URL.applicationSupportDirectory.appending(path: "GuideSession.json")

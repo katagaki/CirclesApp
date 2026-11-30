@@ -5,6 +5,7 @@ struct CorporateLayoutLayer: View {
 
     @Environment(Database.self) var database
     @Environment(Mapper.self) var mapper
+    @Environment(Navigator.self) var navigator
 
     let layouts: [CorporateLayout]
     let onSelect: (Int) -> Void
@@ -19,6 +20,13 @@ struct CorporateLayoutLayer: View {
             Color.clear
                 .contentShape(.rect)
                 .onTapGesture { location in
+                    if navigator.pendingPoint != nil || navigator.selectedClosureID != nil {
+                        navigator.cancelHold()
+                        return
+                    }
+                    if navigator.selectClosure(near: location, spaceSize: Navigator.planningSpaceSize) {
+                        return
+                    }
                     if let layout = layouts.first(where: { $0.rect.contains(location) }) {
                         onSelect(layout.boothID)
                     }

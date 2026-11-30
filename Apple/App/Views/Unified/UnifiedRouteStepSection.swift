@@ -32,7 +32,11 @@ struct UnifiedRouteStepSection: View {
                     .foregroundStyle(.secondary)
                 }
                 NaviUpcomingCircle(stop: stop, isArrival: step.isArrival)
-                NaviBuysCarousel(circleID: stop.circleID)
+                NaviBuysCarousel(
+                    circleID: stop.isCorporate
+                        ? BuysDatabase.corporateEntryID(for: stop.circleID)
+                        : stop.circleID
+                )
             }
         }
     }
