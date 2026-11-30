@@ -3,7 +3,9 @@ import SwiftData
 let sharedModelContainer: ModelContainer = {
     let schema = Schema([
         CirclesFavorite.self,
-        CirclesVisitEntry.self
+        CirclesVisitEntry.self,
+        CorporateFavorite.self,
+        CorporateVisitEntry.self
     ])
 
     let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)

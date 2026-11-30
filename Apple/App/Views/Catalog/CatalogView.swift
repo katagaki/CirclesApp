@@ -42,9 +42,22 @@ struct CatalogView: View {
         ZStack(alignment: .center) {
             let doubleTapAction = isDoubleTapToVisitEnabled ? toggleVisitState : nil
             if selections.isCorporate {
-                CorporateGrid(booths: displayedCorporateBooths, columns: gridColumnsState) { booth in
-                    unifier.append(.corporateDetail(booth: booth))
-                }
+                let corporateDoubleTap: ((CorporateBooth) -> Void)? = isDoubleTapToVisitEnabled ? { booth in
+                    let boothID = booth.id
+                    let eventNumber = planner.activeEventNumber
+                    Task.detached {
+                        let actor = VisitActor(modelContainer: sharedModelContainer)
+                        await actor.toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
+                    }
+                } : nil
+                CorporateGrid(
+                    booths: displayedCorporateBooths,
+                    columns: gridColumnsState,
+                    onSelect: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTap: corporateDoubleTap
+                )
             } else if catalogCache.isLoading {
                 ProgressView("Circles.Loading")
                 Color.clear

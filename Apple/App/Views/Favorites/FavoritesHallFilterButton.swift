@@ -34,12 +34,23 @@ struct FavoritesHallFilterButton: View {
 
     @ViewBuilder
     func label() -> some View {
-        if filters.halls.count == 1, let firstHall = filters.halls.first,
-           let map = maps.first(where: { $0.id == firstHall }) {
-            ToolbarButtonLabel(
-                LocalizedStringKey(map.name),
-                image: .system("building")
-            )
+        if filters.halls.count == 1, let firstHall = filters.halls.first {
+            if firstHall == FavoritesFilters.corporateHallID {
+                ToolbarButtonLabel(
+                    "Shared.Building.Corporate",
+                    image: .system("building")
+                )
+            } else if let map = maps.first(where: { $0.id == firstHall }) {
+                ToolbarButtonLabel(
+                    LocalizedStringKey(map.name),
+                    image: .system("building")
+                )
+            } else {
+                ToolbarButtonLabel(
+                    "Shared.Building",
+                    image: .system("building")
+                )
+            }
         } else if filters.halls.count > 1 {
             ToolbarButtonLabel(
                 "Shared.Building.Multiple",
@@ -83,6 +94,30 @@ struct FavoritesHallFilterPopover: View {
                             }
                         } label: {
                             Text(map.name)
+                                .font(.body)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14.0)
+                                .background(
+                                    isSelected ? Color.accentColor : Color.primary.opacity(0.1),
+                                    in: .rect(cornerRadius: 20.0)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if database.hasCorporateData {
+                        let isSelected = filters.halls.contains(FavoritesFilters.corporateHallID)
+                        Button {
+                            withAnimation(.smooth.speed(2.0)) {
+                                if isSelected {
+                                    filters.halls.remove(FavoritesFilters.corporateHallID)
+                                } else {
+                                    filters.halls.insert(FavoritesFilters.corporateHallID)
+                                }
+                            }
+                        } label: {
+                            Text("Shared.Building.Corporate")
                                 .font(.body)
                                 .fontWeight(.semibold)
                                 .foregroundStyle(isSelected ? Color.white : Color.primary)

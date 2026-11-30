@@ -41,7 +41,7 @@ struct CorporateDetailView: View {
             }
         }
         .toolbar {
-            CorporateDetailToolbar(links: links)
+            CorporateDetailToolbar(booth: booth, links: links)
         }
         .task(id: booth.id) {
             links = database.corporateLinks(forBooth: booth.id)

@@ -30,6 +30,8 @@ struct CorporateMapView: View {
                                 unifier.append(.corporateDetail(booth: booth))
                             }
                         }
+                        CorporateFavoritesLayer(layouts: layouts)
+                        CorporateVisitedLayer(layouts: layouts)
                         MapHighlightLayer()
                     }
                 })
