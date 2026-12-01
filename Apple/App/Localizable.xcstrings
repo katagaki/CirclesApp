@@ -261,6 +261,76 @@
         }
       }
     },
+    "Alerts.CorporateFavoriteSync.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corporate booth favorites are stored only in CiRCLES and are not synced with Comiket Web Catalog favorites."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業ブースのお気に入りはCiRCLES内にのみ保存され、コミケWebカタログのお気に入りとは同期されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기업 부스 즐겨찾기는 CiRCLES에만 저장되며, Comiket Web Catalog 즐겨찾기와 동기화되지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企业展位收藏仅保存在CiRCLES中，不会与Comiket Web Catalog的收藏同步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業展位收藏僅儲存在CiRCLES中，不會與Comiket Web Catalog的收藏同步。"
+          }
+        }
+      }
+    },
+    "Alerts.CorporateFavoriteSync.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corporate Booth Favorites"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業ブースのお気に入り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기업 부스 즐겨찾기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企业展位收藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業展位收藏"
+          }
+        }
+      }
+    },
     "Alerts.DownloadConfirmation.Message %@": {
       "extractionState": "manual",
       "localizations": {

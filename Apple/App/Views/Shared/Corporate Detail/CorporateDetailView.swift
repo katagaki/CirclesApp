@@ -16,6 +16,7 @@ struct CorporateDetailView: View {
     @State var buysViewerImage: UIImage?
     @State var isEditingBuys: Bool = false
     @State var sharedAssigningItem: SharedBuyItem?
+    @State var isFavoriteSyncAlertPresented: Bool = false
 
     var body: some View {
         List {
@@ -65,7 +66,19 @@ struct CorporateDetailView: View {
             }
         }
         .toolbar {
-            CorporateDetailToolbar(booth: booth, links: links)
+            CorporateDetailToolbar(
+                booth: booth,
+                links: links,
+                isFavoriteSyncAlertPresented: $isFavoriteSyncAlertPresented
+            )
+        }
+        .alert(
+            "Alerts.CorporateFavoriteSync.Title",
+            isPresented: $isFavoriteSyncAlertPresented
+        ) {
+            Button("Shared.OK", role: .cancel) {}
+        } message: {
+            Text("Alerts.CorporateFavoriteSync.Message")
         }
         .task(id: booth.id) {
             links = database.corporateLinks(forBooth: booth.id)

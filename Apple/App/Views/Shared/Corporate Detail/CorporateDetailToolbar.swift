@@ -10,8 +10,10 @@ struct CorporateDetailToolbar: ToolbarContent {
 
     let booth: CorporateBooth
     let links: [CorporateLink]
+    @Binding var isFavoriteSyncAlertPresented: Bool
 
     @State var isFavoritesPopoverPresented: Bool = false
+    @AppStorage(wrappedValue: false, "Corporate.HasSeenFavoritesSyncNotice") var hasSeenFavoritesSyncNotice: Bool
 
     var favorite: CorporateFavoriteItem? {
         favorites.corporateItems[booth.id]
@@ -77,6 +79,11 @@ struct CorporateDetailToolbar: ToolbarContent {
             onSave: { color, memo in
                 let eventNumber = planner.activeEventNumber
                 let boothID = booth.id
+                let shouldShowSyncNotice = !hasSeenFavoritesSyncNotice
+                if shouldShowSyncNotice {
+                    hasSeenFavoritesSyncNotice = true
+                }
+                isFavoritesPopoverPresented = false
                 Task {
                     await favorites.saveCorporateFavorite(
                         eventNumber: eventNumber,
@@ -84,8 +91,11 @@ struct CorporateDetailToolbar: ToolbarContent {
                         color: color,
                         memo: memo
                     )
+                    if shouldShowSyncNotice {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        isFavoriteSyncAlertPresented = true
+                    }
                 }
-                isFavoritesPopoverPresented = false
             },
             onDelete: {
                 let eventNumber = planner.activeEventNumber
