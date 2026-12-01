@@ -24,6 +24,9 @@ struct MapLayoutLayer: View {
 
             Color.clear
                 .contentShape(Rectangle())
+                .onTapGesture(count: 2) { location in
+                    mapper.zoomToPosition = location
+                }
                 .onTapGesture { location in
                     openMapPopoverIn(x: Int(location.x), y: Int(location.y))
                 }
