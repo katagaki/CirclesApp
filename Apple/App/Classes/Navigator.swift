@@ -722,9 +722,23 @@ final class Navigator {
             }
         }
         guard let map else { return Outcome(route: nil, map: nil) }
+        let floorRequests = requestsOnOneFloor(requests, halls: halls, origin: origin)
         let route = await Task.detached(priority: .userInitiated) {
-            RoutePlanner.plan(map: map, stops: requests, origin: origin, closures: closures, halls: halls)
+            RoutePlanner.plan(map: map, stops: floorRequests, origin: origin, closures: closures, halls: halls)
         }.value
         return Outcome(route: route, map: map, halls: halls)
+    }
+
+    private static func requestsOnOneFloor(
+        _ requests: [RouteStopRequest], halls: [RouteHall], origin: CGPoint?
+    ) -> [RouteStopRequest] {
+        guard halls.count > 1 else { return requests }
+        let floorIndex: (CGPoint) -> Int? = { point in halls.firstIndex { $0.rect.contains(point) } }
+        let counts = Dictionary(grouping: requests) {
+            floorIndex(CGPoint(x: $0.spaceRect.midX, y: $0.spaceRect.midY))
+        }.mapValues(\.count)
+        guard let floor = origin.flatMap(floorIndex)
+                ?? counts.filter({ $0.key != nil }).max(by: { $0.value < $1.value })?.key else { return requests }
+        return requests.filter { floorIndex(CGPoint(x: $0.spaceRect.midX, y: $0.spaceRect.midY)) == floor }
     }
 }

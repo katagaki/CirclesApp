@@ -3,9 +3,8 @@ import Foundation
 
 extension WalkableMap {
 
-    /// Builds a walkable map for the corporate booth floor plan, keeping each floor
-    /// (such as South 4F and West 4F) walkable and joining them with a portal so routes
-    /// can cross between floors.
+    /// Builds a walkable map for the corporate booth floor plan. Each floor (such as South 4F
+    /// and West 4F) stays walkable on its own, with no way across, so a route stays on one floor.
     static func buildCorporate(
         image: CGImage,
         tables: [RouteTable]
@@ -54,7 +53,6 @@ extension WalkableMap {
         let pad = 12
         var walkable = [Bool](repeating: false, count: rows * columns)
         var floorHalls: [RouteHall] = []
-        var floorCells: [[GridPoint]] = []
 
         for (clusterIndex, cluster) in clusters.enumerated() {
             guard let firstRect = cluster.first?.rect else { continue }
@@ -104,37 +102,17 @@ extension WalkableMap {
                 height: CGFloat((maxRowLimit - minRowLimit + 1) * size)
             )
             floorHalls.append(RouteHall(name: floorName(for: cluster), rect: hallRect))
-            floorCells.append(cells)
         }
 
         let clearance = distanceToObstacle(walkable, rows: rows, columns: columns)
         let stepCost = clearance.map { 1.0 + 3.0 / max($0, 1.0) }
         let (islandLabels, islands) = islandsOf(tables: tables, rows: rows, columns: columns)
 
-        var map = WalkableMap(
+        let map = WalkableMap(
             rows: rows, columns: columns, walkable: walkable, clearance: clearance,
             stepCost: stepCost, islandLabels: islandLabels, islands: islands, doors: []
         )
 
-        var doors: [RouteDoor] = []
-        if floorCells.count > 1 {
-            for (index, cells) in floorCells.enumerated() {
-                let targetRow = index == 0
-                    ? (cells.map(\.row).max() ?? 0)
-                    : (cells.map(\.row).min() ?? 0)
-                let edgeCells = cells.filter { abs($0.row - targetRow) <= 3 }
-                let sorted = edgeCells.sorted { $0.column < $1.column }
-                if let doorCell = sorted.isEmpty ? cells.first : sorted[sorted.count / 2] {
-                    let pt = map.center(of: doorCell)
-                    doors.append(RouteDoor(
-                        cell: doorCell,
-                        sign: CGRect(x: pt.x - 1, y: pt.y - 1, width: 2, height: 2),
-                        edge: .bottom
-                    ))
-                }
-            }
-        }
-        map = map.with(doors: doors)
         return (map, floorHalls)
     }
 
