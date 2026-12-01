@@ -267,31 +267,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corporate booth favorites are stored only in CiRCLES and are not synced with Comiket Web Catalog favorites."
+            "value": "Corporate booth favorites are stored only in this app and are not synced with Comiket Web Catalog favorites."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "企業ブースのお気に入りはCiRCLES内にのみ保存され、コミケWebカタログのお気に入りとは同期されません。"
+            "value": "企業ブースのお気に入りはアプリ内にのみ保存され、コミケWebカタログのお気に入りとは同期されません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기업 부스 즐겨찾기는 CiRCLES에만 저장되며, Comiket Web Catalog 즐겨찾기와 동기화되지 않습니다."
+            "value": "기업 부스 즐겨찾기는 앱 내에만 저장되며, Comiket Web Catalog 즐겨찾기와 동기화되지 않습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "企业展位收藏仅保存在CiRCLES中，不会与Comiket Web Catalog的收藏同步。"
+            "value": "企业展位收藏仅保存在App内，不会与Comiket Web Catalog的收藏同步。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "企業展位收藏僅儲存在CiRCLES中，不會與Comiket Web Catalog的收藏同步。"
+            "value": "企業展位收藏僅儲存在App內，不會與Comiket Web Catalog的收藏同步。"
           }
         }
       }
