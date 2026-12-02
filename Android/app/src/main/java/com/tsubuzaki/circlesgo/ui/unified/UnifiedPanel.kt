@@ -36,7 +36,9 @@ import com.tsubuzaki.circlesgo.ui.circledetail.CircleDetailView
 import com.tsubuzaki.circlesgo.ui.favorites.FavoritesView
 import com.tsubuzaki.circlesgo.ui.navi.NaviView
 import com.tsubuzaki.circlesgo.ui.route.RoutePriorityView
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.shared.LocalNavigator
+import com.tsubuzaki.circlesgo.ui.corporatedetail.CorporateDetailView
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,15 +79,30 @@ fun UnifiedPanel(
         }
     }
 
+    val selectedBooth by unifier.selectedBooth.collectAsState()
+    val corporate = LocalCorporate.current
     val isShowingCircleDetail =
         sheetPath.lastOrNull() == UnifiedPath.CIRCLE_DETAIL && selectedCircle != null
+    val isShowingCorporateDetail =
+        sheetPath.lastOrNull() == UnifiedPath.CORPORATE_DETAIL && selectedBooth != null && corporate != null
     val navigator = LocalNavigator.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
     ) {
-        if (isShowingCircleDetail) {
+        if (isShowingCorporateDetail) {
+            CorporateDetailView(
+                booth = selectedBooth!!,
+                database = database,
+                corporate = corporate!!,
+                unifier = unifier,
+                selections = selections,
+                mapper = mapper,
+                eventNumber = events.activeEventNumber,
+                visibleHeight = visibleHeight
+            )
+        } else if (isShowingCircleDetail) {
             CircleDetailView(
                 initialCircle = selectedCircle!!,
                 database = database,

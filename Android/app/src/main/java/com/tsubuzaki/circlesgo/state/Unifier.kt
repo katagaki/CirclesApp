@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.state
 
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
+import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -107,6 +108,18 @@ class Unifier {
         append(UnifiedPath.CIRCLE_DETAIL)
     }
 
+    private val _selectedBooth = MutableStateFlow<CorporateBooth?>(null)
+    val selectedBooth: StateFlow<CorporateBooth?> = _selectedBooth
+
+    fun showCorporateDetail(booth: CorporateBooth) {
+        _selectedBooth.value = booth
+        if (_sheetPath.value.lastOrNull() == UnifiedPath.CORPORATE_DETAIL) {
+            _isPresenting.value = true
+            return
+        }
+        append(UnifiedPath.CORPORATE_DETAIL)
+    }
+
     fun clearCircleDetail() {
         _selectedCircle.value = null
         _detailNavigationIDs.value = null
@@ -115,6 +128,7 @@ class Unifier {
     fun clearSheetContent() {
         _sheetPath.value = emptyList()
         _selectedCircle.value = null
+        _selectedBooth.value = null
     }
 
     fun setIsSearchActive(value: Boolean) {
