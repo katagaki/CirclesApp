@@ -85,7 +85,11 @@ fun UnifiedRouteStepSection(
         }
         NaviUpcomingCircle(stop, step.isArrival, navigator, database, favorites, selections, unifier)
         Box(modifier = Modifier.fillMaxWidth()) {
-            NaviBuysCarousel(stop.circleID, eventNumber, buysCache)
+            NaviBuysCarousel(
+                if (stop.isCorporate) BuysCache.corporateEntryID(stop.circleID) else stop.circleID,
+                eventNumber,
+                buysCache
+            )
         }
     }
 }

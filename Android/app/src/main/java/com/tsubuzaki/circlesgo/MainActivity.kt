@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         )
 
         sharedBuys = SharedBuysHost.session(this)
-        val navigator = Navigator(this, database, visitsState, lifecycleScope)
+        val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 
         handleDeepLink(intent)
 

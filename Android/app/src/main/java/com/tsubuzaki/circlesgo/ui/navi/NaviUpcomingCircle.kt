@@ -30,6 +30,9 @@ import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCircleCut
+import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCorporateCut
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
+import com.tsubuzaki.circlesgo.ui.shared.LocalEvents
 import com.tsubuzaki.circlesgo.wayfinding.RouteStop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,10 +53,17 @@ fun NaviUpcomingCircle(
 ) {
     var circle by remember(stop.circleID) { mutableStateOf<ComiketCircle?>(null) }
     LaunchedEffect(stop.circleID) {
+        if (stop.isCorporate) return@LaunchedEffect
         circle = withContext(Dispatchers.IO) { database.circles(listOf(stop.circleID)).firstOrNull() }
     }
     val favoriteItems by favorites.wcIDMappedItems.collectAsState()
-    val memo = favoriteItems?.get(stop.id)?.favorite?.memo?.trim().orEmpty()
+    val corporate = LocalCorporate.current
+    val events = LocalEvents.current
+    val memo = if (stop.isCorporate) {
+        corporate?.favorite(stop.circleID, events?.activeEventNumber ?: 0)?.memo?.trim().orEmpty()
+    } else {
+        favoriteItems?.get(stop.id)?.favorite?.memo?.trim().orEmpty()
+    }
 
     Row(
         modifier = Modifier
@@ -62,7 +72,11 @@ fun NaviUpcomingCircle(
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        UnifiedRouteCircleCut(circle, database, favorites, selections, unifier)
+        if (stop.isCorporate && corporate != null) {
+            UnifiedRouteCorporateCut(stop.circleID, database, corporate, unifier)
+        } else {
+            UnifiedRouteCircleCut(circle, database, favorites, selections, unifier)
+        }
         Column(
             modifier = Modifier.weight(1f).heightIn(min = 80.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

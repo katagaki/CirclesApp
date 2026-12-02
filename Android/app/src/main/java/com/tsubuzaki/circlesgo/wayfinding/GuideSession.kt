@@ -24,7 +24,8 @@ data class GuideSession(
     val skippedSpaces: List<String>,
     val remainingStopIDs: Set<Int>? = null,
     val isTrapped: Boolean,
-    val isFinished: Boolean
+    val isFinished: Boolean,
+    val isCorporate: Boolean = false
 ) {
 
     fun save(context: Context) {

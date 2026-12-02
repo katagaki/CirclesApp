@@ -47,6 +47,7 @@ import com.tsubuzaki.circlesgo.ui.catalog.CircleList
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingView
 import com.tsubuzaki.circlesgo.ui.route.RouteSafetyAlert
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteNoStopsCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -77,6 +78,13 @@ fun NaviView(
     val gridSize by selections.gridSize.collectAsState()
     val listSize by selections.listSize.collectAsState()
     val sharedBuys = LocalSharedBuys.current?.takeIf { it.isActive }
+    val isCorporate by selections.isCorporate.collectAsState()
+    val corporate = LocalCorporate.current
+    val corporateFloor = corporate?.floor?.collectAsState()?.value
+    val corporateBooths = corporate?.booths?.collectAsState()?.value.orEmpty()
+    val corporateFavorites = corporate?.favorites?.collectAsState()?.value
+    val corporateVisits = corporate?.visits?.collectAsState()?.value
+    val isCorporateGuide = isCorporate && corporate != null && corporateFloor != null
 
     var searchTerm by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ComiketCircle>?>(null) }
@@ -87,13 +95,37 @@ fun NaviView(
     var ownBuysOnMap by remember { mutableStateOf<List<Int>>(emptyList()) }
     var sharedBuysOnMap by remember { mutableStateOf<List<Int>>(emptyList()) }
 
-    val isMapReady = selectedMap != null && selectedDate != null
+    val isMapReady = if (isCorporate) corporateFloor != null else selectedMap != null && selectedDate != null
     val eventNumber = events.activeEventNumber
 
     fun favoriteColors(): Map<Int, WebCatalogColor> =
-        favoriteItems.orEmpty().mapValues { WebCatalogColor.fromValue(it.value.favorite.color) }
+        if (isCorporateGuide) {
+            corporate!!.favoriteColors(eventNumber)
+        } else {
+            favoriteItems.orEmpty().mapValues { WebCatalogColor.fromValue(it.value.favorite.color) }
+        }
 
     fun startRoute(colors: Map<Int, WebCatalogColor>, colorPriority: List<WebCatalogColor>?, includesVisited: Boolean) {
+        if (isCorporateGuide) {
+            navigator.start(
+                Navigator.GuideContext(
+                    eventNumber = eventNumber,
+                    mapID = Navigator.CORPORATE_MAP_ID,
+                    mapName = "",
+                    hall = null,
+                    day = Navigator.CORPORATE_MAP_ID,
+                    layouts = emptyMap(),
+                    favoriteColors = colors,
+                    visitedCircleIDs = if (includesVisited) emptyList() else {
+                        corporate!!.visitedBoothIDs(eventNumber).toList()
+                    },
+                    colorPriority = colorPriority,
+                    corporateFloor = corporateFloor,
+                    corporateBooths = corporateBooths
+                )
+            )
+            return
+        }
         val map = selectedMap ?: return
         val date = selectedDate ?: return
         val hall = ComiketHall.fromValue(map.filename) ?: return
@@ -128,6 +160,7 @@ fun NaviView(
     /** How many favourites of each colour sit on the open map. */
     fun colorCounts(): Map<WebCatalogColor, Int> {
         val colors = favoriteColors()
+        if (isCorporateGuide) return colors.values.groupingBy { it }.eachCount()
         val counts = mutableMapOf<WebCatalogColor, Int>()
         for (webCatalogIDs in layouts.values) {
             for (webCatalogID in webCatalogIDs) {
@@ -216,7 +249,20 @@ fun NaviView(
     }
 
     val sharedItems = sharedBuys?.items
-    LaunchedEffect(layouts, buysVersion, eventNumber, sharedItems) {
+    LaunchedEffect(layouts, buysVersion, eventNumber, sharedItems, isCorporateGuide, corporateBooths) {
+        if (isCorporateGuide) {
+            val boothIDs = corporateBooths.map { it.id }.toSet()
+            ownBuysOnMap = withContext(Dispatchers.IO) {
+                buysCache.entries(eventNumber)
+                    .filter { entry ->
+                        entry.items.any { it.status == BuysCache.STATUS_PENDING && it.name.isNotBlank() }
+                    }
+                    .mapNotNull { BuysCache.corporateBoothID(it.circleID) }
+                    .filter { it in boothIDs }
+            }
+            sharedBuysOnMap = emptyList()
+            return@LaunchedEffect
+        }
         val onMap = layouts.values.flatten().toSet()
         val fetcher = DataFetcher(database.getTextDatabase())
         suspend fun onMapIDs(circleIDs: List<Int>): List<Int> =
@@ -253,7 +299,7 @@ fun NaviView(
             NaviStepToolbar(navigator)
             return@Column
         }
-        NaviSearchField(searchTerm) { searchTerm = it }
+        if (!isCorporate) NaviSearchField(searchTerm) { searchTerm = it }
         val currentResults = results
         if (currentResults != null) {
             if (currentResults.isEmpty()) {
@@ -295,7 +341,7 @@ fun NaviView(
             NaviModesSection(
                 isEnabled = isMapReady,
                 ownBuysCount = ownBuysOnMap.size,
-                sharedBuysCount = if (sharedBuys != null) sharedBuysOnMap.size else null,
+                sharedBuysCount = if (sharedBuys != null && !isCorporateGuide) sharedBuysOnMap.size else null,
                 onChoose = { mode -> go { choose(mode) } },
                 onOwnBuys = { go { routeThrough(ownBuysOnMap) } },
                 onSharedBuys = { go { routeThrough(sharedBuysOnMap) } }

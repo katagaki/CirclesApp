@@ -126,7 +126,8 @@ object RoutePlanner {
                     RouteStop(
                         id = stop.request.webCatalogID, circleID = stop.request.circleID,
                         name = stop.request.name, spaceName = stop.request.spaceName,
-                        accessPoint = point, spaceCenter = center, colorRawValue = stop.request.colorRawValue
+                        accessPoint = point, spaceCenter = center, colorRawValue = stop.request.colorRawValue,
+                        isCorporate = stop.request.isCorporate
                     )
                 )
             }

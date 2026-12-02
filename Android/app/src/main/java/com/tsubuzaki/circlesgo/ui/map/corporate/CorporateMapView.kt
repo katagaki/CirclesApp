@@ -63,7 +63,7 @@ fun CorporateMapView(
     val favoriteColors = remember(favorites, eventNumber) { corporate.favoriteColors(eventNumber) }
     val visitedBoothIDs = remember(visits, eventNumber) { corporate.visitedBoothIDs(eventNumber) }
 
-    LaunchedEffect(floor) {
+    LaunchedEffect(floor, booths) {
         mapper.setPopoverData(null)
         val currentFloor = floor ?: run {
             mapImage = null
@@ -79,6 +79,9 @@ fun CorporateMapView(
             }
             mapper.setScrollToPosition(PointF(bounds.centerX(), bounds.centerY()))
         }
+        navigator?.enterMap("corporate-$eventNumber")
+        navigator?.loadCorporateMap(eventNumber, currentFloor, booths)
+        navigator?.resumeCorporate(eventNumber, currentFloor, booths)
     }
 
     val currentStep = navigator?.currentStep

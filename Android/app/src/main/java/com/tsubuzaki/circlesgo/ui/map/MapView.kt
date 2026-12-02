@@ -101,19 +101,10 @@ fun MapView(
         mapper.setPopoverPosition(null)
     }
 
-    // A route only makes sense on the map it was planned on, so changing the map ends it
-    // and drops its closures. The first map shown after launch is not a change.
-    var routeMapKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(selectedDate, selectedMap) {
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
-        val key = "${date.id}-${map.id}"
-        if (routeMapKey == key) return@LaunchedEffect
-        if (routeMapKey != null && navigator != null) {
-            if (navigator.isActive) navigator.end()
-            navigator.clearClosures()
-        }
-        routeMapKey = key
+        navigator?.enterMap("${date.id}-${map.id}")
         navigator?.loadHalls(map.id, ComiketHall.fromValue(map.filename), date.id)
     }
 
