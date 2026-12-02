@@ -55,6 +55,10 @@ import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
+import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
+import com.tsubuzaki.circlesgo.ui.buys.BuysEditView
+import com.tsubuzaki.circlesgo.ui.circledetail.CircleDetailBuysSection
+import com.tsubuzaki.circlesgo.data.local.BuysCache
 
 @Composable
 fun CorporateDetailView(
@@ -65,8 +69,8 @@ fun CorporateDetailView(
     selections: UserSelections,
     mapper: Mapper,
     eventNumber: Int,
-    visibleHeight: Dp? = null,
-    buysSection: @Composable () -> Unit = {}
+    buysCache: BuysCache? = null,
+    visibleHeight: Dp? = null
 ) {
     val context = LocalContext.current
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
@@ -82,6 +86,24 @@ fun CorporateDetailView(
     var isShowingSyncNotice by remember { mutableStateOf(false) }
     var selectedColor by remember(booth.id) { mutableStateOf(favoriteColor ?: WebCatalogColor.ORANGE) }
     var memo by remember(booth.id) { mutableStateOf(favorite?.memo.orEmpty()) }
+
+    var isEditingBuys by remember { mutableStateOf(false) }
+    var collapsesAfterEditing by remember { mutableStateOf(false) }
+    if (isEditingBuys && buysCache != null) {
+        BuysEditView(
+            session = LocalSharedBuys.current,
+            circleId = BuysCache.corporateEntryID(booth.id),
+            eventNumber = eventNumber,
+            buysCache = buysCache,
+            circleName = booth.name,
+            circleSpace = booth.boothNumber.toString(),
+            onClose = {
+                isEditingBuys = false
+                if (collapsesAfterEditing) unifier.requestSheetCollapse()
+            }
+        )
+        return
+    }
 
     fun openURL(url: String) {
         CustomTabsIntent.Builder()
@@ -182,7 +204,19 @@ fun CorporateDetailView(
                 HorizontalDivider()
                 CorporateDetailSection(stringResource(R.string.corporate_products), booth.products)
             }
-            buysSection()
+            if (buysCache != null) {
+                HorizontalDivider()
+                CircleDetailBuysSection(
+                    circleID = BuysCache.corporateEntryID(booth.id),
+                    eventNumber = eventNumber,
+                    buysCache = buysCache,
+                    onEdit = {
+                        collapsesAfterEditing = visibleHeight != null
+                        isEditingBuys = true
+                        unifier.requestSheetExpand()
+                    }
+                )
+            }
             Spacer(modifier = Modifier.height(24.dp))
         }
 

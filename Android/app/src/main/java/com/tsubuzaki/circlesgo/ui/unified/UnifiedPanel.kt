@@ -104,6 +104,7 @@ fun UnifiedPanel(
                 selections = selections,
                 mapper = mapper,
                 eventNumber = events.activeEventNumber,
+                buysCache = buysCache,
                 visibleHeight = visibleHeight
             )
         } else if (isShowingCircleDetail) {

@@ -47,6 +47,8 @@ import com.tsubuzaki.circlesgo.state.Events
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
+import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysList
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysSheet
 import com.tsubuzaki.circlesgo.state.Unifier
@@ -77,19 +79,21 @@ fun BuysView(
     var isOnboardingPresented by remember { mutableStateOf(!selections.hasSeenBuysOnboarding.value) }
 
     val sharedCircleIDs = sharedBuys?.items?.map { it.circleId }?.distinct().orEmpty()
+    val corporateBooths = LocalCorporate.current?.booths?.collectAsState()?.value.orEmpty()
+    val boothsByID = remember(corporateBooths) { corporateBooths.associateBy { it.id } }
 
     LaunchedEffect(buysVersion, eventNumber, sharedCircleIDs) {
         withContext(Dispatchers.IO) {
             val loaded = buysCache.entries(eventNumber)
                 .filter { entry -> entry.items.any { it.name.isNotBlank() } }
-            val circles = database.circles((loaded.map { it.circleID } + sharedCircleIDs).distinct())
+            val circles = database.circles((loaded.map { it.circleID } + sharedCircleIDs).filter { it > 0 }.distinct())
             entries = loaded
             circlesByID = circles.associateBy { it.id }
         }
     }
 
     val visibleEntries = selectedDate?.let { date ->
-        entries.filter { circlesByID[it.circleID]?.day == date.id }
+        entries.filter { it.circleID < 0 || circlesByID[it.circleID]?.day == date.id }
     } ?: entries
 
     fun cost(of: List<BuysCache.BuyEntry>): Int {
@@ -220,9 +224,11 @@ fun BuysView(
             ) {
                 items(visibleEntries, key = { it.circleID }) { entry ->
                     val circle = circlesByID[entry.circleID]
+                    val booth = BuysCache.corporateBoothID(entry.circleID)?.let { boothsByID[it] }
                     BuysEntryCard(
                         entry = entry,
                         circle = circle,
+                        booth = booth,
                         buysCache = buysCache,
                         onItemTapped = { item ->
                             buysCache.updateItem(
@@ -232,7 +238,10 @@ fun BuysView(
                             )
                         },
                         onCircleTapped = {
-                            circle?.let { unifier.showCircleDetail(it) }
+                            when {
+                                booth != null -> unifier.showCorporateDetail(booth)
+                                circle != null -> unifier.showCircleDetail(circle)
+                            }
                         }
                     )
                 }
@@ -298,6 +307,7 @@ private fun TotalRow(label: String, cost: Int, emphasized: Boolean) {
 private fun BuysEntryCard(
     entry: BuysCache.BuyEntry,
     circle: ComiketCircle?,
+    booth: CorporateBooth?,
     buysCache: BuysCache,
     onItemTapped: (BuysCache.BuyItem) -> Unit,
     onCircleTapped: () -> Unit
@@ -310,17 +320,24 @@ private fun BuysEntryCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = circle != null) { onCircleTapped() },
+                    .clickable(enabled = circle != null || booth != null) { onCircleTapped() },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = circle?.circleName ?: "#${entry.circleID}",
+                        text = booth?.name ?: circle?.circleName ?: "#${entry.circleID}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    booth?.let {
+                        Text(
+                            text = stringResource(R.string.corporate) + " · " + it.boothNumber,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     circle?.spaceName()?.let { space ->
                         Text(
                             text = stringResource(R.string.day_format, circle.day) + " · " + space,
