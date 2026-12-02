@@ -39,6 +39,8 @@ import com.tsubuzaki.circlesgo.ui.route.RoutePriorityView
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.shared.LocalNavigator
 import com.tsubuzaki.circlesgo.ui.corporatedetail.CorporateDetailView
+import com.tsubuzaki.circlesgo.ui.corporate.CorporateCatalogView
+import com.tsubuzaki.circlesgo.ui.corporate.CorporateFavoritesView
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,8 +75,10 @@ fun UnifiedPanel(
     // Favorites only apply to the latest event, so hide the tab when
     // browsing an older Comiket
     val isActiveEventLatest by events.isActiveEventLatestFlow.collectAsState()
-    LaunchedEffect(isActiveEventLatest) {
-        if (!isActiveEventLatest && currentPath == UnifiedPath.FAVORITES) {
+    val isCorporate by selections.isCorporate.collectAsState()
+    val isFavoritesAvailable = isActiveEventLatest || isCorporate
+    LaunchedEffect(isFavoritesAvailable) {
+        if (!isFavoritesAvailable && currentPath == UnifiedPath.FAVORITES) {
             unifier.setCurrentPath(UnifiedPath.CIRCLES)
         }
     }
@@ -124,7 +128,7 @@ fun UnifiedPanel(
         } else {
             val tabs = buildList {
                 add(UnifiedPath.CIRCLES)
-                if (isActiveEventLatest) add(UnifiedPath.FAVORITES)
+                if (isFavoritesAvailable) add(UnifiedPath.FAVORITES)
                 add(UnifiedPath.BUYS)
                 if (navigator != null) add(UnifiedPath.NAVI)
             }
@@ -162,7 +166,7 @@ fun UnifiedPanel(
                                             UnifiedPath.FAVORITES -> R.string.tab_favorites
                                             UnifiedPath.BUYS -> R.string.tab_buys
                                             UnifiedPath.NAVI -> R.string.tab_navi
-                                            else -> R.string.tab_circles
+                                            else -> if (isCorporate) R.string.corporate else R.string.tab_circles
                                         }
                                     )
                                 )
@@ -172,7 +176,13 @@ fun UnifiedPanel(
                 }
 
                 when (currentPath) {
-                    UnifiedPath.FAVORITES -> FavoritesView(
+                    UnifiedPath.FAVORITES -> if (isCorporate && corporate != null) CorporateFavoritesView(
+                        corporate = corporate,
+                        database = database.corporate,
+                        selections = selections,
+                        unifier = unifier,
+                        eventNumber = events.activeEventNumber
+                    ) else FavoritesView(
                         database = database,
                         favorites = favorites,
                         selections = selections,
@@ -201,7 +211,13 @@ fun UnifiedPanel(
                         visitsState = visitsState
                     )
 
-                    else -> CatalogView(
+                    else -> if (isCorporate && corporate != null) CorporateCatalogView(
+                        corporate = corporate,
+                        database = database.corporate,
+                        selections = selections,
+                        unifier = unifier,
+                        eventNumber = events.activeEventNumber
+                    ) else CatalogView(
                         database = database,
                         selections = selections,
                         favorites = favorites,
