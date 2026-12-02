@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -41,17 +43,24 @@ fun UnifiedControl(
 ) {
     val selectedDate by selections.date.collectAsState()
     val selectedMap by selections.map.collectAsState()
+    val isCorporate by selections.isCorporate.collectAsState()
+    val corporateLoadCount by database.corporate.loadCount.collectAsState()
+    val isCorporateAvailable = remember(corporateLoadCount) { database.corporate.hasData }
 
     if (selectedDate != null && selectedMap != null) {
         DatePickerButton(
             selectedDate = selectedDate,
             database = database,
+            isEnabled = !isCorporate,
             onDateSelected = { selections.setDate(it) }
         )
         Spacer(modifier = Modifier.width(8.dp))
         HallPickerButton(
             selectedMap = selectedMap,
             database = database,
+            isCorporateAvailable = isCorporateAvailable,
+            isCorporateSelected = isCorporate,
+            onCorporateSelected = { selections.setIsCorporate(true) },
             onMapSelected = { selections.setMap(it) }
         )
     }
@@ -61,6 +70,7 @@ fun UnifiedControl(
 private fun DatePickerButton(
     selectedDate: ComiketDate?,
     database: CatalogDatabase,
+    isEnabled: Boolean,
     onDateSelected: (ComiketDate) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -76,7 +86,9 @@ private fun DatePickerButton(
     Box {
         TextButton(
             modifier = Modifier
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .alpha(if (isEnabled) 1f else 0.4f),
+            enabled = isEnabled,
             onClick = { expanded = true }
         ) {
             Text(
@@ -113,6 +125,9 @@ private fun DatePickerButton(
 private fun HallPickerButton(
     selectedMap: ComiketMap?,
     database: CatalogDatabase,
+    isCorporateAvailable: Boolean,
+    isCorporateSelected: Boolean,
+    onCorporateSelected: () -> Unit,
     onMapSelected: (ComiketMap) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -120,7 +135,7 @@ private fun HallPickerButton(
     val maps by produceState(emptyList(), commonImagesLoadCount) {
         value = withContext(Dispatchers.IO) { database.maps() }
     }
-    val accentColor = accentColorForMap(selectedMap)
+    val accentColor = if (isCorporateSelected) CORPORATE_COLOR else accentColorForMap(selectedMap)
 
     Box {
         TextButton(
@@ -131,7 +146,11 @@ private fun HallPickerButton(
             onClick = { expanded = true },
         ) {
             Text(
-                text = selectedMap?.name ?: stringResource(R.string.no_hall),
+                text = if (isCorporateSelected) {
+                    stringResource(R.string.corporate)
+                } else {
+                    selectedMap?.name ?: stringResource(R.string.no_hall)
+                },
                 color = Color.White,
                 fontSize = 17.sp,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -139,12 +158,35 @@ private fun HallPickerButton(
         }
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (isCorporateAvailable) {
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .background(CORPORATE_COLOR)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.corporate))
+                            if (isCorporateSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("✓", fontSize = 12.sp)
+                            }
+                        }
+                    },
+                    onClick = {
+                        onCorporateSelected()
+                        expanded = false
+                    }
+                )
+            }
             for (map in maps) {
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(map.name)
-                            if (map == selectedMap) {
+                            if (map == selectedMap && !isCorporateSelected) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("✓", fontSize = 12.sp)
                             }
@@ -159,6 +201,8 @@ private fun HallPickerButton(
         }
     }
 }
+
+val CORPORATE_COLOR = Color.Gray
 
 private fun accentColorForMap(map: ComiketMap?): Color {
     if (map != null) {

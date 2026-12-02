@@ -27,6 +27,9 @@ import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.data.local.FavoritesCache
 import com.tsubuzaki.circlesgo.data.local.VisitEntryCache
+import com.tsubuzaki.circlesgo.data.local.CorporateCache
+import com.tsubuzaki.circlesgo.state.CorporateState
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
         val buysCache = BuysCache(this)
         val visitsState = VisitsState(VisitEntryCache(this))
         val attachmentsCache = AttachmentsCache(this)
+        val corporate = CorporateState(database.corporate, CorporateCache(this))
 
         val dataManager = DataManager(
             context = this,
@@ -121,8 +125,14 @@ class MainActivity : ComponentActivity() {
                     LocalVisitsState provides visitsState,
                     LocalEvents provides events,
                     LocalSharedBuys provides sharedBuys,
-                    LocalNavigator provides navigator
+                    LocalNavigator provides navigator,
+                    LocalCorporate provides corporate
                 ) {
+                    val corporateLoadCount by database.corporate.loadCount.collectAsState()
+                    LaunchedEffect(corporateLoadCount) {
+                        corporate.reload()
+                        if (!database.corporate.hasData) selections.setIsCorporate(false, persist = false)
+                    }
                     val buys = sharedBuys
                     if (buys != null && buys.isDebugVisible) {
                         SharedBuysDebugScreen(buys) { buys.isDebugVisible = false }
