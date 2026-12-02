@@ -163,6 +163,9 @@ fun EventDataView(
                     activeDownloads = activeDownloads + (pending.event.number to progress)
                 }
             }
+            downloader.refreshCorporateDatabase(
+                pending.event, token, isActiveEvent = pending.event.number == activeEventNumber
+            )
             activeDownloads = activeDownloads - pending.event.number
             refreshLocalData()
         }

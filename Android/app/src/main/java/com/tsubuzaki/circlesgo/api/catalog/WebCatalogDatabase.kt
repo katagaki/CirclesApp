@@ -27,6 +27,12 @@ data class WebCatalogDatabase(
             return urls["imagedb1${compression.value}_ssl"]
         }
 
+        fun databaseForCorporateBooths(
+            compression: CompressionMode = CompressionMode.ZIP
+        ): String? {
+            return urls["boothdb${compression.value}_ssl"]
+        }
+
         fun databaseFor180By256Images(
             compression: CompressionMode = CompressionMode.ZIP
         ): String? {

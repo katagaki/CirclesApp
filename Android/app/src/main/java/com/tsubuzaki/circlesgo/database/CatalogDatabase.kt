@@ -55,12 +55,15 @@ class CatalogDatabase(private val context: Context) {
 
     private var storeDirName: String = DEFAULT_STORE
 
+    val corporate = CorporateDatabase { dataStoreDir }
+
     val dataStoreDir: File
         get() = File(context.filesDir, storeDirName)
 
     fun useStoreDirectory(name: String) {
         if (storeDirName != name) {
             disconnect()
+            corporate.reset()
             storeDirName = name
         }
     }
@@ -130,6 +133,8 @@ class CatalogDatabase(private val context: Context) {
             Log.d(TAG, "Found image database.")
             imageDatabaseFile = imageFile
         }
+
+        corporate.prepare(event.number)
     }
 
     fun delete() {
@@ -137,6 +142,7 @@ class CatalogDatabase(private val context: Context) {
         imageDatabaseFile = null
         databaseInformation = null
         disconnect()
+        corporate.reset()
         commonImages.clear()
         imageCache.evictAll()
         dataStoreDir.deleteRecursively()
@@ -161,6 +167,8 @@ class CatalogDatabase(private val context: Context) {
             imageCache.evictAll()
         }
 
+        corporate.delete(event.number)
+
         if (!targetTextFile.delete() && targetTextFile.exists()) {
             Log.w(TAG, "Failed to delete text database for event ${event.number}")
         }
@@ -177,6 +185,7 @@ class CatalogDatabase(private val context: Context) {
         // the downloader reuse the previous event's download URLs
         databaseInformation = null
         disconnect()
+        corporate.reset()
         imageCache.evictAll()
         commonImages.clear()
     }
@@ -221,6 +230,7 @@ class CatalogDatabase(private val context: Context) {
             val eventNumber = name
                 .removePrefix("webcatalog")
                 .removeSuffix("Image1.db")
+                .removeSuffix("Booth.db")
                 .removeSuffix(".db")
                 .toIntOrNull() ?: return@forEach
             perEvent[eventNumber] = (perEvent[eventNumber] ?: 0L) + file.length()
