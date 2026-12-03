@@ -60,6 +60,66 @@ actor FavoritesActor {
         return (items, wcIDMappedItems)
     }
 
+    func corporateFavorites(eventNumber: Int) -> [Int: CorporateFavoriteItem] {
+        let descriptor = FetchDescriptor<CorporateFavorite>(
+            predicate: #Predicate { $0.eventNumber == eventNumber }
+        )
+        guard let entries = try? modelContext.fetch(descriptor) else { return [:] }
+        var mapped: [Int: CorporateFavoriteItem] = [:]
+        for entry in entries {
+            mapped[entry.boothID] = entry.item()
+        }
+        return mapped
+    }
+
+    func saveCorporateFavorite(
+        eventNumber: Int,
+        boothID: Int,
+        color: WebCatalogColor,
+        memo: String
+    ) -> [Int: CorporateFavoriteItem] {
+        let descriptor = FetchDescriptor<CorporateFavorite>(
+            predicate: #Predicate {
+                $0.eventNumber == eventNumber && $0.boothID == boothID
+            }
+        )
+        if let existing = try? modelContext.fetch(descriptor), let first = existing.first {
+            first.colorRawValue = color.rawValue
+            first.memo = memo
+            first.updateDate = .now
+            for duplicate in existing.dropFirst() {
+                modelContext.delete(duplicate)
+            }
+        } else {
+            modelContext.insert(
+                CorporateFavorite(
+                    eventNumber: eventNumber,
+                    boothID: boothID,
+                    color: color,
+                    memo: memo,
+                    updateDate: .now
+                )
+            )
+        }
+        try? modelContext.save()
+        return corporateFavorites(eventNumber: eventNumber)
+    }
+
+    func deleteCorporateFavorite(eventNumber: Int, boothID: Int) -> [Int: CorporateFavoriteItem] {
+        let descriptor = FetchDescriptor<CorporateFavorite>(
+            predicate: #Predicate {
+                $0.eventNumber == eventNumber && $0.boothID == boothID
+            }
+        )
+        if let existing = try? modelContext.fetch(descriptor) {
+            for entry in existing {
+                modelContext.delete(entry)
+            }
+            try? modelContext.save()
+        }
+        return corporateFavorites(eventNumber: eventNumber)
+    }
+
     func add(
         _ webCatalogID: Int,
         to color: WebCatalogColor,

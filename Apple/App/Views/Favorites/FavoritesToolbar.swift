@@ -6,6 +6,7 @@ struct FavoritesToolbar: ToolbarContent {
 
     @Environment(Authenticator.self) var authenticator
     @Environment(Favorites.self) var favorites
+    @Environment(UserSelections.self) var selections
 
     @Binding var displayMode: CircleDisplayMode
     @Binding var listDisplayMode: ListDisplayMode
@@ -16,13 +17,17 @@ struct FavoritesToolbar: ToolbarContent {
         ToolbarSpacer(.fixed, placement: .bottomBar)
         ToolbarItemGroup(placement: .bottomBar) {
             FavoritesColorFilterButton()
-            FavoritesHallFilterButton()
+            if !selections.isCorporate {
+                FavoritesHallFilterButton()
+            }
         }
         ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            refreshButton()
+        if !selections.isCorporate {
+            ToolbarItem(placement: .bottomBar) {
+                refreshButton()
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
         }
-        ToolbarSpacer(.fixed, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             displaySettingsMenu()
         }

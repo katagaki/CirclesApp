@@ -50,8 +50,13 @@ extension Navigator {
     func storeActivityCuts(for stops: [RouteStop], database: Database) async {
         for stop in stops where !RouteCutStore.contains(stop.circleID) {
             guard !Task.isCancelled else { return }
-            guard let image = await database.circleImageAsync(for: stop.circleID),
-                  let data = Self.activityCutData(from: image) else { continue }
+            let image: UIImage?
+            if stop.isCorporate {
+                image = await database.corporateCutImageAsync(for: stop.circleID)
+            } else {
+                image = await database.circleImageAsync(for: stop.circleID)
+            }
+            guard let image, let data = Self.activityCutData(from: image) else { continue }
             RouteCutStore.save(data, for: stop.circleID)
         }
     }

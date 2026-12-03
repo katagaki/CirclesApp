@@ -26,12 +26,39 @@ struct CatalogView: View {
     @AppStorage(wrappedValue: false, "Database.Initialized") var isDatabaseInitialized: Bool
     @AppStorage(wrappedValue: true, "Customization.DoubleTapToVisit") var isDoubleTapToVisitEnabled: Bool
 
+    @State var corporateBooths: [CorporateBooth] = []
+
     @Namespace var namespace
+
+    var displayedCorporateBooths: [CorporateBooth] {
+        let term = searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return corporateBooths }
+        return corporateBooths.filter {
+            $0.name.localizedCaseInsensitiveContains(term) || String($0.boothNumber).hasPrefix(term)
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .center) {
             let doubleTapAction = isDoubleTapToVisitEnabled ? toggleVisitState : nil
-            if catalogCache.isLoading {
+            if selections.isCorporate {
+                let corporateDoubleTap: ((CorporateBooth) -> Void)? = isDoubleTapToVisitEnabled ? { booth in
+                    let boothID = booth.id
+                    let eventNumber = planner.activeEventNumber
+                    Task.detached {
+                        let actor = VisitActor(modelContainer: sharedModelContainer)
+                        await actor.toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
+                    }
+                } : nil
+                CorporateGrid(
+                    booths: displayedCorporateBooths,
+                    columns: gridColumnsState,
+                    onSelect: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTap: corporateDoubleTap
+                )
+            } else if catalogCache.isLoading {
                 ProgressView("Circles.Loading")
                 Color.clear
             } else {
@@ -92,7 +119,7 @@ struct CatalogView: View {
                 }
             }
         }
-        .navigationTitle("ViewTitle.Circles")
+        .navigationTitle(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             CatalogToolbar()
@@ -108,7 +135,7 @@ struct CatalogView: View {
             placement: unifier.displayMode == .panel && unifier.isPanelSideDocked
                 ? .navigationBarDrawer(displayMode: .always)
                 : .toolbar,
-            prompt: "Circles.Search.Prompt"
+            prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
         )
         .onAppear {
             if catalogCache.invalidationID != selections.catalogSelectionID {
@@ -143,6 +170,9 @@ struct CatalogView: View {
             if isSearchActive && unifier.isMinimized {
                 unifier.selectedDetent = .height(360)
             }
+        }
+        .task(id: database.corporateLoadCount) {
+            corporateBooths = database.corporateBooths()
         }
         .onChange(of: isDatabaseInitialized) {
             if !isDatabaseInitialized {

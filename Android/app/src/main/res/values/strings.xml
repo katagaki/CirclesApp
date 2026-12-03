@@ -368,4 +368,11 @@
     <string name="select_color">Select Color</string>
     <string name="hall_filter">Hall</string>
     <string name="halls_multiple">Multiple Halls</string>
+    <string name="corporate">Corporate</string>
+    <string name="corporate_about">About</string>
+    <string name="corporate_products">Products</string>
+    <string name="corporate_search_prompt">Company Name, Booth Number, etc.</string>
+    <string name="corporate_no_favorites_description">Once you have added a corporate booth to your favorites, it will show up here.</string>
+    <string name="corporate_favorite_sync_title">Corporate Booth Favorites</string>
+    <string name="corporate_favorite_sync_message">Corporate booth favorites are stored only in this app and are not synced with Comiket Web Catalog favorites.</string>
 </resources>

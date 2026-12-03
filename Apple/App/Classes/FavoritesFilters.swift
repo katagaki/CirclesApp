@@ -8,6 +8,8 @@ let filteredHallsKey = "Favorites.FilteredHalls"
 @MainActor
 final class FavoritesFilters: ObservableObject {
 
+    static let corporateHallID: Int = -1
+
     @Published var colors: Set<Int> = [] {
         didSet {
             UserDefaults.standard.set(Array(colors), forKey: filteredColorsKey)

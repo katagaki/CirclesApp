@@ -147,7 +147,7 @@ extension WalkableMap {
         return map
     }
 
-    private static func fill(_ mask: inout [Bool], rect: CGRect, width: Int, height: Int) {
+    static func fill(_ mask: inout [Bool], rect: CGRect, width: Int, height: Int) {
         let minX = max(0, Int(rect.minX))
         let maxX = min(width, Int(rect.maxX))
         let minY = max(0, Int(rect.minY))
@@ -162,7 +162,7 @@ extension WalkableMap {
 
     /// Small regions closed off by edges, such as struck-out spaces and booths missing from
     /// the catalog. The hall itself is open to the image border once walls are ignored.
-    private static func enclosedRegions(edges: [Bool], walls: [UInt8], width: Int, height: Int) -> [UInt8] {
+    static func enclosedRegions(edges: [Bool], walls: [UInt8], width: Int, height: Int) -> [UInt8] {
         var edgeMask = [UInt8](repeating: 0, count: width * height)
         for index in 0..<(width * height) where edges[index] && walls[index] == 0 {
             edgeMask[index] = 255
@@ -246,7 +246,7 @@ extension WalkableMap {
         return interior
     }
 
-    private static func distanceToObstacle(_ walkable: [Bool], rows: Int, columns: Int) -> [Float] {
+    static func distanceToObstacle(_ walkable: [Bool], rows: Int, columns: Int) -> [Float] {
         let far: Float = 1_000_000
         var distance = walkable.map { $0 ? far : 0 }
         let diagonal: Float = 1.41421356
@@ -278,7 +278,7 @@ extension WalkableMap {
         return distance
     }
 
-    private static func islandsOf(tables: [RouteTable], rows: Int, columns: Int) -> ([Int32], [Island]) {
+    static func islandsOf(tables: [RouteTable], rows: Int, columns: Int) -> ([Int32], [Island]) {
         var occupied = [Bool](repeating: false, count: rows * columns)
         var owners: [(GridPoint, String)] = []
         for table in tables {

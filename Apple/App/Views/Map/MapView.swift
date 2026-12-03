@@ -37,7 +37,9 @@ struct MapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if let mapImage {
+            if selections.isCorporate {
+                CorporateMapView()
+            } else if let mapImage {
                 MapScrollView(zoomScale: Binding(
                     get: { CGFloat(zoomScale) },
                     set: { zoomScale = Double($0) }
@@ -90,7 +92,7 @@ struct MapView: View {
             }
         }
         .onChange(of: mapImage) { _, newImage in
-            if let newImage {
+            if let newImage, !selections.isCorporate {
                 updateCanvasSize(newImage)
             }
         }
@@ -117,7 +119,7 @@ struct MapView: View {
         }
         .onChange(of: navigator.currentStep) { _, step in
             if let step, let first = step.path.first, let last = step.path.last {
-                let scale = CGFloat(spaceSize) / Navigator.planningSpaceSize
+                let scale = selections.isCorporate ? 1.0 : CGFloat(spaceSize) / Navigator.planningSpaceSize
                 mapper.scrollToPosition = CGPoint(x: (first.x + last.x) / 2.0 * scale,
                                                   y: (first.y + last.y) / 2.0 * scale)
             }

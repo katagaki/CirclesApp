@@ -12,8 +12,13 @@ struct NaviUpcomingCircle: View {
     let isArrival: Bool
 
     @State var circle: ComiketCircle?
+    @State var booth: CorporateBooth?
 
     var favoriteMemo: String {
+        if stop.isCorporate {
+            let memo = favorites.corporateItems[stop.circleID]?.memo ?? ""
+            return memo.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard let webCatalogID = circle?.extendedInformation?.webCatalogID else { return "" }
         let memo = favorites.wcIDMappedItems?[webCatalogID]?.favorite.memo ?? ""
         return memo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -21,10 +26,19 @@ struct NaviUpcomingCircle: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12.0) {
-            UnifiedRouteCircleCut(circle: circle)
+            if stop.isCorporate {
+                UnifiedRouteCorporateCut(booth: booth)
+            } else {
+                UnifiedRouteCircleCut(circle: circle)
+            }
             VStack(alignment: .leading, spacing: 8.0) {
                 VStack(alignment: .leading, spacing: 6.0) {
-                    CircleBlockPill(LocalizedStringKey(stop.spaceName))
+                    HStack(spacing: 5.0) {
+                        if stop.isCorporate {
+                            CircleBlockPill("Shared.Building.Corporate")
+                        }
+                        CircleBlockPill(LocalizedStringKey(stop.spaceName))
+                    }
                     Text(stop.name)
                         .font(.headline)
                         .lineLimit(2)
@@ -48,8 +62,14 @@ struct NaviUpcomingCircle: View {
         .padding(12.0)
         .background(.fill.quaternary, in: .rect(cornerRadius: 26.0))
         .padding(.horizontal, -3.5)
-        .task(id: stop.circleID) {
-            circle = database.circles([stop.circleID]).first
+        .task(id: "\(stop.isCorporate)-\(stop.circleID)") {
+            if stop.isCorporate {
+                circle = nil
+                booth = database.corporateBooth(stop.circleID)
+            } else {
+                booth = nil
+                circle = database.circles([stop.circleID]).first
+            }
         }
     }
 }

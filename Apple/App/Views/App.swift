@@ -99,6 +99,7 @@ struct CirclesApp: App {
             // straight away instead of waiting for the rest of launch.
             .task(priority: .userInitiated) {
                 await favorites.loadFromCache()
+                await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
             }
             .onRotate { newOrientation in
                 orientation.update(to: newOrientation)
@@ -154,6 +155,9 @@ struct CirclesApp: App {
         }
         .onChange(of: planner.activeEventNumber) {
             selections.resetSelections()
+            Task {
+                await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
+            }
         }
         .backgroundTask(.appRefresh("RefreshAuthToken")) {
             await authenticator.refreshAuthenticationTokenInBackground()

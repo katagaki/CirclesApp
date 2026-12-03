@@ -19,6 +19,8 @@ struct DatePicker: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(selections.isCorporate)
+        .opacity(selections.isCorporate ? 0.4 : 1.0)
     }
 }
 

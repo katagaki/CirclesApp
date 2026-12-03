@@ -5,6 +5,7 @@ struct NaviSearchModifier: ViewModifier {
 
     @Environment(Navigator.self) var navigator
     @Environment(Unifier.self) var unifier
+    @Environment(UserSelections.self) var selections
 
     @Binding var text: String
     @Binding var isPresented: Bool
@@ -20,7 +21,7 @@ struct NaviSearchModifier: ViewModifier {
                     placement: unifier.displayMode == .panel && unifier.isPanelSideDocked
                         ? .navigationBarDrawer(displayMode: .always)
                         : .toolbar,
-                    prompt: "Circles.Search.Prompt"
+                    prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
                 )
         }
     }

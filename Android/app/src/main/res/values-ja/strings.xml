@@ -361,4 +361,11 @@
     <string name="select_color">色を選択</string>
     <string name="hall_filter">棟</string>
     <string name="halls_multiple">複数棟</string>
+    <string name="corporate">企業</string>
+    <string name="corporate_about">企業紹介</string>
+    <string name="corporate_products">頒布物</string>
+    <string name="corporate_search_prompt">企業名、ブース番号など</string>
+    <string name="corporate_no_favorites_description">企業ブースをお気に入りに追加すると、この画面に表示されます。</string>
+    <string name="corporate_favorite_sync_title">企業ブースのお気に入り</string>
+    <string name="corporate_favorite_sync_message">企業ブースのお気に入りはアプリ内にのみ保存され、コミケWebカタログのお気に入りとは同期されません。</string>
 </resources>

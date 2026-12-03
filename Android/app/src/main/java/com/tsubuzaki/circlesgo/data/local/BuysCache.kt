@@ -15,6 +15,10 @@ class BuysCache(context: Context) {
         private const val PREFS_NAME = "circles_buys_cache"
         private val json = Json { ignoreUnknownKeys = true }
 
+        fun corporateEntryID(boothID: Int): Int = -kotlin.math.abs(boothID)
+
+        fun corporateBoothID(entryID: Int): Int? = if (entryID < 0) -entryID else null
+
         const val STATUS_PENDING = 0
         const val STATUS_BOUGHT = 1
         const val STATUS_CANCELLED = 2

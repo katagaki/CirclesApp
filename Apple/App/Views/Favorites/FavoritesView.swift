@@ -30,9 +30,19 @@ struct FavoritesView: View {
 
     var body: some View {
         ZStack(alignment: .center) {
-            if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
+            if selections.isCorporate {
+                CorporateFavoritesView(
+                    booths: favoritedCorporateBooths,
+                    columns: gridColumnsState,
+                    onSelect: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTap: doubleTapCorporateAction
+                )
+            } else if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
                 FavoritesCircleCollection(
                     groups: favoriteCircles,
+                    corporateBooths: favoritedCorporateBooths,
                     displayMode: displayModeState,
                     listDisplayMode: $listDisplayModeState,
                     gridColumns: $gridColumnsState,
@@ -45,7 +55,11 @@ struct FavoritesView: View {
                             namespace: namespace
                         ))
                     },
-                    onDoubleTap: doubleTapAction
+                    onDoubleTap: doubleTapAction,
+                    onSelectCorporate: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTapCorporate: doubleTapCorporateAction
                 )
                 .id(gridID)
             } else {
@@ -64,6 +78,7 @@ struct FavoritesView: View {
             )
         }
         .task {
+            await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
             if favorites.items == nil {
                 await favorites.loadFromCache()
             }
@@ -189,6 +204,25 @@ struct FavoritesView: View {
         if isDoubleTapToVisitEnabled {
             return { circle in
                 toggleVisitState(circle: circle)
+            }
+        }
+        return nil
+    }
+
+    var favoritedCorporateBooths: [CorporateBooth] {
+        guard !favorites.corporateItems.isEmpty else { return [] }
+        return database.corporateBooths().filter { favorites.corporateItems[$0.id] != nil }
+    }
+
+    var doubleTapCorporateAction: ((CorporateBooth) -> Void)? {
+        if isDoubleTapToVisitEnabled {
+            return { booth in
+                let boothID = booth.id
+                let eventNumber = planner.activeEventNumber
+                Task.detached {
+                    let actor = VisitActor(modelContainer: sharedModelContainer)
+                    await actor.toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
+                }
             }
         }
         return nil

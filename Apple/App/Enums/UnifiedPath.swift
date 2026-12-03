@@ -22,6 +22,9 @@ enum UnifiedPath: Identifiable, CaseIterable, Equatable, Hashable, RawRepresenta
         nextCircle: ((ComiketCircle) -> ComiketCircle?)? = nil,
         namespace: Namespace.ID
     )
+    case corporateDetail(
+        booth: CorporateBooth
+    )
 
     nonisolated(unsafe) static let allCases: [UnifiedPath] = []
 
@@ -47,6 +50,7 @@ enum UnifiedPath: Identifiable, CaseIterable, Equatable, Hashable, RawRepresenta
         case .namespacedCircleDetail(
             let circle, _, _, _
         ): "Circles.\(circle.id)"
+        case .corporateDetail(let booth): "Corporate.\(booth.id)"
         }
     }
 
@@ -74,6 +78,8 @@ enum UnifiedPath: Identifiable, CaseIterable, Equatable, Hashable, RawRepresenta
                 previousCircle: previousCircle,
                 nextCircle: nextCircle
             )
+        case .corporateDetail(let booth):
+            CorporateDetailView(booth: booth)
         }
     }
 }

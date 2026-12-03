@@ -18,10 +18,12 @@ struct NaviView: View {
     @Namespace var namespace
 
     @Query var visits: [CirclesVisitEntry]
+    @Query var corporateVisits: [CorporateVisitEntry]
 
     @State var searchTerm: String = ""
     @State var isSearchActive: Bool = false
     @State var results: [ComiketCircle]?
+    @State var corporateResults: [CorporateBooth]?
     @State var pendingDestination: ComiketCircle?
     @State var isOnboardingPresented: Bool = false
     @State var pendingGo: (() -> Void)?
@@ -34,12 +36,25 @@ struct NaviView: View {
     @AppStorage(wrappedValue: GridDisplayMode.medium.columns, "Circles.GridColumns") var gridColumns: Int
 
     var isMapReady: Bool {
-        selections.map != nil && selections.date != nil
+        selections.isCorporate
+            ? database.hasCorporateData
+            : (selections.map != nil && selections.date != nil)
     }
 
     var body: some View {
         Group {
-            if let results {
+            if let corporateResults, selections.isCorporate {
+                if corporateResults.isEmpty {
+                    ContentUnavailableView.search(text: searchTerm)
+                } else {
+                    CorporateGrid(
+                        booths: corporateResults,
+                        columns: gridColumns,
+                        showsOverlayWhenEmpty: false,
+                        onSelect: startDirections(to:)
+                    )
+                }
+            } else if let results {
                 if results.isEmpty {
                     ContentUnavailableView.search(text: searchTerm)
                 } else {
@@ -103,6 +118,7 @@ struct NaviView: View {
             searchTerm = ""
             isSearchActive = false
             results = nil
+            corporateResults = nil
         }
         .task(id: searchTerm) {
             try? await Task.sleep(for: .milliseconds(250))
@@ -153,6 +169,19 @@ struct NaviView: View {
     }
 
     func search() async {
+        if selections.isCorporate {
+            results = nil
+            let term = searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !term.isEmpty else {
+                corporateResults = nil
+                return
+            }
+            corporateResults = database.corporateBooths().filter {
+                $0.name.localizedCaseInsensitiveContains(term) || String($0.boothNumber).hasPrefix(term)
+            }
+            return
+        }
+        corporateResults = nil
         if let identifiers = await CatalogCache.searchCircles(searchTerm, database: database) {
             results = database.circles(identifiers)
         } else {
@@ -160,21 +189,35 @@ struct NaviView: View {
         }
     }
 
-    /// Circles on the open map with something of yours still to buy.
+    var corporateBoothIDsOnMap: Set<Int> {
+        guard let area = database.corporateMaps().first?.area else { return [] }
+        return Set(database.corporateLayouts(inArea: area).map(\.boothID))
+    }
+
+    /// Circles or booths on the open map with something of yours still to buy.
     var ownBuysOnMap: [Int] {
-        let circleIDs = BuysDatabase.shared.entries(for: planner.activeEventNumber)
+        let entries = BuysDatabase.shared.entries(for: planner.activeEventNumber)
             .filter { entry in
                 entry.items.contains { $0.status == .pending && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
             }
-            .map(\.circleID)
+        if selections.isCorporate {
+            let onMap = corporateBoothIDsOnMap
+            return entries.compactMap(\.corporateBoothID).filter { onMap.contains($0) }
+        }
+        let circleIDs = entries.filter { !$0.isCorporate }.map(\.circleID)
         return webCatalogIDsOnMap(for: circleIDs)
     }
 
-    /// Circles on the open map with a shared item still to buy that is yours or nobody's.
+    /// Circles or booths on the open map with a shared item still to buy that is yours or nobody's.
     var sharedBuysOnMap: [Int] {
-        let circleIDs = sharedBuys.items
+        let pendingItems = sharedBuys.items
             .filter { $0.status == .pending && ($0.assignee == nil || $0.assignee == sharedBuys.actorPID) }
-            .map(\.circleID)
+        if selections.isCorporate {
+            let onMap = corporateBoothIDsOnMap
+            let boothIDs = pendingItems.compactMap { BuysDatabase.corporateBoothID(from: $0.circleID) }
+            return Array(Set(boothIDs)).filter { onMap.contains($0) }
+        }
+        let circleIDs = pendingItems.filter { $0.circleID > 0 }.map(\.circleID)
         return webCatalogIDsOnMap(for: Array(Set(circleIDs)))
     }
 
@@ -235,6 +278,14 @@ struct NaviView: View {
         }
     }
 
+    func startDirections(to booth: CorporateBooth) {
+        searchTerm = ""
+        isSearchActive = false
+        corporateResults = nil
+        let color = favorites.corporateItems[booth.id]?.color ?? .uncolored
+        startRoute(favoriteColors: [booth.id: color], colorPriority: nil, includesVisited: true)
+    }
+
     func startDirections(to circle: ComiketCircle) {
         guard let webCatalogID = circle.extendedInformation?.webCatalogID else { return }
         searchTerm = ""
@@ -273,6 +324,14 @@ struct NaviView: View {
     func colorCounts() -> [WebCatalogColor: Int] {
         let colors = favoriteColors()
         var counts: [WebCatalogColor: Int] = [:]
+        if selections.isCorporate {
+            for boothID in corporateBoothIDsOnMap {
+                if let color = colors[boothID] {
+                    counts[color, default: 0] += 1
+                }
+            }
+            return counts
+        }
         for webCatalogIDs in mapper.layouts.values {
             for webCatalogID in webCatalogIDs {
                 if let color = colors[webCatalogID] {
@@ -284,13 +343,42 @@ struct NaviView: View {
     }
 
     func favoriteColors() -> [Int: WebCatalogColor] {
-        (favorites.wcIDMappedItems ?? [:]).mapValues(\.favorite.color)
+        if selections.isCorporate {
+            return favorites.corporateItems.mapValues(\.color)
+        }
+        return (favorites.wcIDMappedItems ?? [:]).mapValues(\.favorite.color)
     }
 
     func startRoute(favoriteColors: [Int: WebCatalogColor], colorPriority: [WebCatalogColor]?, includesVisited: Bool) {
+        let eventNumber = planner.activeEventNumber
+        if selections.isCorporate {
+            guard let area = database.corporateMaps().first?.area else { return }
+            let layouts = database.corporateLayouts(inArea: area)
+            let booths = database.corporateBooths()
+            navigator.start(
+                Navigator.Context(
+                    eventNumber: eventNumber,
+                    mapID: 0,
+                    mapName: String(localized: "Shared.Building.Corporate"),
+                    hall: nil,
+                    day: 0,
+                    layouts: [:],
+                    favoriteColors: favoriteColors,
+                    visitedCircleIDs: includesVisited
+                        ? []
+                        : corporateVisits.filter { $0.eventNumber == eventNumber }.map(\.boothID),
+                    colorPriority: colorPriority,
+                    isCorporate: true,
+                    corporateArea: area,
+                    corporateBooths: booths,
+                    corporateLayouts: layouts
+                ),
+                database: database
+            )
+            return
+        }
         guard let map = selections.map, let date = selections.date,
               let hall = ComiketHall(rawValue: map.filename) else { return }
-        let eventNumber = planner.activeEventNumber
         navigator.start(
             Navigator.Context(
                 eventNumber: eventNumber,

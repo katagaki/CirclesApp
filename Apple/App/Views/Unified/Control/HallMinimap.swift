@@ -5,8 +5,13 @@ struct HallMinimap: View {
 
     let maps: [ComiketMap]
     let selection: ComiketMap?
+    var isCorporateAvailable: Bool = false
+    var isCorporateSelected: Bool = false
     var width: CGFloat = 268.0
     let onSelect: (ComiketMap) -> Void
+    var onSelectCorporate: () -> Void = {}
+
+    @State var isCorporatePressed: Bool = false
 
     @State var pressedMapID: Int?
 
@@ -20,12 +25,14 @@ struct HallMinimap: View {
     static let westFrame = CGRect(x: 80.0, y: 12.5, width: 29.0, height: 25.0)
     static let southFrame = CGRect(x: 91.0, y: -16.5, width: 18.0, height: 25.0)
     static let conferenceFrame = CGRect(x: 80.0, y: 41.5, width: 29.0, height: 27.5)
+    static let corporateFrame = CGRect(x: 19.0, y: -16.5, width: 25.0, height: 25.0)
 
     static let floorGap: CGFloat = 1.0
     static let labelFontSize: CGFloat = 16.0
     static let disabledOpacity: CGFloat = 0.3
 
     static let conferenceColor = Color(red: 0.55, green: 0.49, blue: 0.42)
+    static let corporateColor = Color.gray
 
     static func rectangle(_ rect: CGRect) -> [CGPoint] {
         [
@@ -59,41 +66,6 @@ struct HallMinimap: View {
         }
     }
 
-    static func horizontalSpan(of shape: [CGPoint], at positionY: CGFloat) -> ClosedRange<CGFloat>? {
-        var crossings: [CGFloat] = []
-        for index in shape.indices {
-            let start = shape[index]
-            let end = shape[(index + 1) % shape.count]
-            guard min(start.y, end.y) <= positionY, positionY <= max(start.y, end.y),
-                  start.y != end.y else { continue }
-            let ratio = (positionY - start.y) / (end.y - start.y)
-            crossings.append(start.x + (end.x - start.x) * ratio)
-        }
-        guard let minimumX = crossings.min(), let maximumX = crossings.max(),
-              minimumX < maximumX else { return nil }
-        return minimumX...maximumX
-    }
-
-    // Keeps the caption inside angled halls, where the bounding box is wider than the hall itself.
-    static func labelFrame(of shape: [CGPoint]) -> CGRect {
-        let bounds = bounds(of: shape)
-        guard !isRectangular(shape) else { return bounds }
-        var widest: ClosedRange<CGFloat>?
-        var widestY = bounds.midY
-        for step in stride(from: 0.35, through: 0.8, by: 0.05) {
-            let positionY = bounds.minY + bounds.height * step
-            guard let span = horizontalSpan(of: shape, at: positionY) else { continue }
-            if span.upperBound - span.lowerBound > (widest.map { $0.upperBound - $0.lowerBound } ?? 0.0) {
-                widest = span
-                widestY = positionY
-            }
-        }
-        guard let widest else { return bounds }
-        let height = bounds.height * 0.5
-        return CGRect(x: widest.lowerBound, y: widestY - height / 2.0,
-                      width: widest.upperBound - widest.lowerBound, height: height)
-    }
-
     static func path(of shape: [CGPoint]) -> Path {
         if isRectangular(shape) {
             return Path(bounds(of: shape))
@@ -124,7 +96,7 @@ struct HallMinimap: View {
     ]
 
     static let contentFrame: CGRect = {
-        var bounds = conferenceFrame
+        var bounds = conferenceFrame.union(corporateFrame)
         for slot in slots {
             bounds = bounds.union(HallMinimap.bounds(of: slot.shape))
         }
@@ -177,8 +149,11 @@ struct HallMinimap: View {
                     .position(x: (frame.midX - contentFrame.minX) * scale,
                               y: (frame.midY - contentFrame.minY) * scale)
                     .accessibilityLabel(map.name)
-                    .accessibilityAddTraits(map == selection ? [.isSelected] : [])
+                    .accessibilityAddTraits(map == selection && !isCorporateSelected ? [.isSelected] : [])
                 }
+            }
+            if isCorporateAvailable {
+                corporateButton(scale: scale)
             }
         }
         .frame(width: width, height: contentFrame.height * scale)
@@ -224,6 +199,7 @@ struct HallMinimap: View {
         for hall in halls {
             draw(hall, in: context, scale: scale)
         }
+        drawCorporate(in: context, scale: scale)
     }
 
     func draw(
@@ -238,7 +214,7 @@ struct HallMinimap: View {
             if map.id == pressedMapID {
                 context.fill(path, with: .color(.black.opacity(0.25)))
             }
-            if map == selection {
+            if map == selection && !isCorporateSelected {
                 context.stroke(path, with: .color(.white), lineWidth: 1.5 / scale)
             }
         }
@@ -249,31 +225,6 @@ struct HallMinimap: View {
             context: context,
             scale: scale
         )
-    }
-
-    func drawLabel(
-        _ text: Text,
-        in frame: CGRect,
-        color: Color,
-        context: GraphicsContext,
-        scale: CGFloat
-    ) {
-        func resolve(_ fontSize: CGFloat) -> GraphicsContext.ResolvedText {
-            context.resolve(
-                text
-                    .font(.system(size: fontSize / scale, weight: .bold, design: .rounded))
-                    .foregroundStyle(color)
-            )
-        }
-        var resolved = resolve(Self.labelFontSize)
-        let size = resolved.measure(in: CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
-        let maximumWidth = frame.width * 0.85
-        let maximumHeight = frame.height * 0.8
-        let factor = min(maximumWidth / size.width, maximumHeight / size.height, 1.0)
-        if factor < 1.0 {
-            resolved = resolve(Self.labelFontSize * factor)
-        }
-        context.draw(resolved, at: CGPoint(x: frame.midX, y: frame.midY))
     }
 }
 

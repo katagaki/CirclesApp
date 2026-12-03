@@ -9,6 +9,7 @@ import AXiS
 class Favorites {
     var items: [UserFavorites.Response.FavoriteItem]?
     var wcIDMappedItems: [Int: UserFavorites.Response.FavoriteItem]?
+    var corporateItems: [Int: CorporateFavoriteItem] = [:]
 
     var circles: [String: [ComiketCircle]]?
 
@@ -95,5 +96,40 @@ class Favorites {
         } else {
             return false
         }
+    }
+
+    func contains(boothID: Int) -> Bool {
+        corporateItems[boothID] != nil
+    }
+
+    @MainActor
+    func loadCorporateFavorites(eventNumber: Int) async {
+        let actor = FavoritesActor(modelContainer: sharedModelContainer)
+        corporateItems = await actor.corporateFavorites(eventNumber: eventNumber)
+    }
+
+    @MainActor
+    func saveCorporateFavorite(
+        eventNumber: Int,
+        boothID: Int,
+        color: WebCatalogColor,
+        memo: String
+    ) async {
+        let actor = FavoritesActor(modelContainer: sharedModelContainer)
+        corporateItems = await actor.saveCorporateFavorite(
+            eventNumber: eventNumber,
+            boothID: boothID,
+            color: color,
+            memo: memo
+        )
+    }
+
+    @MainActor
+    func deleteCorporateFavorite(eventNumber: Int, boothID: Int) async {
+        let actor = FavoritesActor(modelContainer: sharedModelContainer)
+        corporateItems = await actor.deleteCorporateFavorite(
+            eventNumber: eventNumber,
+            boothID: boothID
+        )
     }
 }

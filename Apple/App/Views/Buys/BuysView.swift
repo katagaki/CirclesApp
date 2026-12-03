@@ -30,7 +30,7 @@ struct BuysView: View {
 
     var visibleEntries: [BuyEntry] {
         guard let selectedDayID = selections.date?.id else { return entriesWithItems }
-        return entriesWithItems.filter { dayMappedCircleIDs[$0.circleID] == selectedDayID }
+        return entriesWithItems.filter { $0.isCorporate || dayMappedCircleIDs[$0.circleID] == selectedDayID }
     }
 
     var totalCost: Int {
@@ -180,7 +180,12 @@ struct BuysView: View {
     @ViewBuilder
     func sharedBuysList() -> some View {
         let circleIDs = Set(sharedBuys.items.map(\.circleID))
-        let circles = database.circles(Array(circleIDs))
+        let circles = database.circles(circleIDs.filter { $0 > 0 })
+        let booths = Dictionary(
+            circleIDs.compactMap { BuysDatabase.corporateBoothID(from: $0) }
+                .compactMap { boothID in database.corporateBooth(boothID).map { (boothID, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
         if !sharedBuys.isActive {
             ContentUnavailableView(
                 "Buys.Shared.NotStarted",
@@ -226,7 +231,10 @@ struct BuysView: View {
                             }
                         }
                     } header: {
-                        if let circle = circles.first(where: { $0.id == circleID }) {
+                        if let boothID = BuysDatabase.corporateBoothID(from: circleID),
+                           let booth = booths[boothID] {
+                            BuysCorporateLink(booth: booth)
+                        } else if let circle = circles.first(where: { $0.id == circleID }) {
                             BuysCircleLink(circle: circle)
                         } else if let relayed = sharedBuys.relayedCircles[circleID] {
                             SharedBuyCircleHeader(name: relayed.name, space: relayed.space)
@@ -272,7 +280,7 @@ struct BuysView: View {
     }
 
     func reloadDayMappedCircleIDs() {
-        let circles = database.circles(buyEntries.map({ $0.circleID }))
+        let circles = database.circles(buyEntries.filter { !$0.isCorporate }.map(\.circleID))
         dayMappedCircleIDs = Dictionary(circles.map({ ($0.id, $0.day) }), uniquingKeysWith: { first, _ in first })
     }
 }

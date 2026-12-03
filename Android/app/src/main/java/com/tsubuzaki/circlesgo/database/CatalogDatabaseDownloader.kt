@@ -66,6 +66,61 @@ class CatalogDatabaseDownloader(
         return textFile != null && imageFile != null
     }
 
+    suspend fun refreshCorporateDatabase(
+        event: WebCatalogEvent.Response.Event,
+        authToken: OpenIDToken,
+        isActiveEvent: Boolean = true
+    ): Boolean = withContext(Dispatchers.IO) {
+        val corporate = catalogDatabase.corporate
+        val information = fetchCorporateDatabaseInformation(event, authToken) ?: return@withContext false
+        val downloadURL = information.response.databaseForCorporateBooths() ?: return@withContext false
+        val destination = corporate.file(event.number)
+        if (destination.exists() && corporate.updateDate(event.number) == information.response.updateDate) {
+            return@withContext false
+        }
+        val dataStoreDir = catalogDatabase.dataStoreDir
+        val zipped = try {
+            Downloader().download(downloadURL, dataStoreDir)
+        } catch (e: Exception) {
+            Log.e(TAG, "Corporate database download failed", e)
+            return@withContext false
+        }
+        if (isActiveEvent) corporate.disconnect()
+        val unzipped = unzip(zipped, dataStoreDir) {} ?: return@withContext false
+        if (unzipped.name != destination.name) {
+            destination.delete()
+            if (!unzipped.renameTo(destination)) return@withContext false
+        }
+        corporate.setUpdateDate(event.number, information.response.updateDate)
+        if (isActiveEvent) corporate.attach(destination)
+        true
+    }
+
+    private fun fetchCorporateDatabaseInformation(
+        event: WebCatalogEvent.Response.Event,
+        authToken: OpenIDToken
+    ): WebCatalogDatabase? {
+        return try {
+            val url = URL(
+                "${Endpoints.circleMsAPIEndpoint}/CatalogBase/Booth/?event_id=${event.id}&event_no=${event.number}"
+            )
+            val connection = url.openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Authorization", "Bearer ${authToken.accessToken}")
+            try {
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+                val body = connection.inputStream.bufferedReader().readText()
+                json.decodeFromString<WebCatalogDatabase>(body)
+                    .takeIf { it.response.databaseForCorporateBooths() != null }
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to fetch corporate database information", e)
+            null
+        }
+    }
+
     suspend fun estimateDownloadSize(
         databaseInformation: WebCatalogDatabase
     ): Long? = withContext(Dispatchers.IO) {

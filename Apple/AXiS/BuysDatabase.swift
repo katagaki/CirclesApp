@@ -5,6 +5,14 @@ public final class BuysDatabase: Sendable {
 
     public static let shared = BuysDatabase()
 
+    public static func corporateEntryID(for boothID: Int) -> Int {
+        -abs(boothID)
+    }
+
+    public static func corporateBoothID(from entryCircleID: Int) -> Int? {
+        entryCircleID < 0 ? -entryCircleID : nil
+    }
+
     let groupContainerURL: URL? = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.com.tsubuzaki.CiRCLES"
     )
@@ -252,6 +260,14 @@ public struct BuyEntry: Identifiable, Sendable {
     public let id: Int
     public let circleID: Int
     public var items: [BuyItem]
+
+    public var isCorporate: Bool {
+        circleID < 0
+    }
+
+    public var corporateBoothID: Int? {
+        BuysDatabase.corporateBoothID(from: circleID)
+    }
 
     public init(id: Int, circleID: Int, items: [BuyItem]) {
         self.id = id

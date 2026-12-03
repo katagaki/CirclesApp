@@ -47,7 +47,8 @@ data class RouteStopRequest(
     val spaceRect: RouteRect,
     val opensSideways: Boolean,
     val rank: Int,
-    val colorRawValue: Int
+    val colorRawValue: Int,
+    val isCorporate: Boolean = false
 )
 
 @Serializable
@@ -58,7 +59,8 @@ data class RouteStop(
     val spaceName: String,
     val accessPoint: RoutePoint,
     val spaceCenter: RoutePoint,
-    val colorRawValue: Int
+    val colorRawValue: Int,
+    val isCorporate: Boolean = false
 )
 
 @Serializable

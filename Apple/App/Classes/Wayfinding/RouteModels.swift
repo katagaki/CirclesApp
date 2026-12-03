@@ -23,6 +23,7 @@ nonisolated struct RouteStopRequest: Sendable {
     let opensSideways: Bool
     let rank: Int
     let colorRawValue: Int
+    var isCorporate: Bool = false
 }
 
 nonisolated struct RouteStop: Sendable, Identifiable, Hashable, Codable {
@@ -33,6 +34,43 @@ nonisolated struct RouteStop: Sendable, Identifiable, Hashable, Codable {
     let accessPoint: CGPoint
     let spaceCenter: CGPoint
     let colorRawValue: Int
+    var isCorporate: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id, circleID, name, spaceName, accessPoint, spaceCenter, colorRawValue, isCorporate
+    }
+
+    init(
+        id: Int,
+        circleID: Int,
+        name: String,
+        spaceName: String,
+        accessPoint: CGPoint,
+        spaceCenter: CGPoint,
+        colorRawValue: Int,
+        isCorporate: Bool = false
+    ) {
+        self.id = id
+        self.circleID = circleID
+        self.name = name
+        self.spaceName = spaceName
+        self.accessPoint = accessPoint
+        self.spaceCenter = spaceCenter
+        self.colorRawValue = colorRawValue
+        self.isCorporate = isCorporate
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        circleID = try container.decode(Int.self, forKey: .circleID)
+        name = try container.decode(String.self, forKey: .name)
+        spaceName = try container.decode(String.self, forKey: .spaceName)
+        accessPoint = try container.decode(CGPoint.self, forKey: .accessPoint)
+        spaceCenter = try container.decode(CGPoint.self, forKey: .spaceCenter)
+        colorRawValue = try container.decode(Int.self, forKey: .colorRawValue)
+        isCorporate = try container.decodeIfPresent(Bool.self, forKey: .isCorporate) ?? false
+    }
 }
 
 nonisolated enum RouteTurn: Sendable, Hashable, Codable {

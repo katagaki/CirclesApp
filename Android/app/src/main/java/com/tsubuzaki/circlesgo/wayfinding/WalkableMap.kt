@@ -142,7 +142,7 @@ class WalkableMap(
             return map.copy(doors = doors)
         }
 
-        private fun fill(mask: BooleanArray, rect: RouteRect, width: Int, height: Int) {
+        internal fun fill(mask: BooleanArray, rect: RouteRect, width: Int, height: Int) {
             val minX = max(0, rect.minX.toInt())
             val maxX = min(width, rect.maxX.toInt())
             val minY = max(0, rect.minY.toInt())
@@ -157,7 +157,7 @@ class WalkableMap(
          * Small regions closed off by edges, such as struck-out spaces and booths missing from
          * the catalog. The hall itself is open to the image border once walls are ignored.
          */
-        private fun enclosedRegions(edges: BooleanArray, walls: BooleanArray, width: Int, height: Int): BooleanArray {
+        internal fun enclosedRegions(edges: BooleanArray, walls: BooleanArray, width: Int, height: Int): BooleanArray {
             var edgeMask = BooleanArray(width * height) { edges[it] && !walls[it] }
             edgeMask = Morphology.dilate(edgeMask, width, height, 3, 3)
             val open = BooleanArray(edgeMask.size) { !edgeMask[it] }
@@ -233,7 +233,7 @@ class WalkableMap(
             return interior
         }
 
-        private fun distanceToObstacle(walkable: BooleanArray, rows: Int, columns: Int): FloatArray {
+        internal fun distanceToObstacle(walkable: BooleanArray, rows: Int, columns: Int): FloatArray {
             val far = 1_000_000f
             val distance = FloatArray(walkable.size) { if (walkable[it]) far else 0f }
             val diagonal = 1.41421356f
@@ -265,7 +265,7 @@ class WalkableMap(
             return distance
         }
 
-        private fun islandsOf(tables: List<RouteTable>, rows: Int, columns: Int): Pair<IntArray, List<Island>> {
+        internal fun islandsOf(tables: List<RouteTable>, rows: Int, columns: Int): Pair<IntArray, List<Island>> {
             val occupied = BooleanArray(rows * columns)
             val owners = mutableListOf<Pair<GridPoint, String>>()
             for (table in tables) {

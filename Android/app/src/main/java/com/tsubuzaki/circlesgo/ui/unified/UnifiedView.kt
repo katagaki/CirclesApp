@@ -51,6 +51,8 @@ import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.state.VisitsState
+import com.tsubuzaki.circlesgo.ui.map.corporate.CorporateMapView
+import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.state.CatalogCache
 import com.tsubuzaki.circlesgo.state.Events
 import com.tsubuzaki.circlesgo.state.FavoritesState
@@ -341,20 +343,34 @@ fun UnifiedView(
                     .fillMaxSize()
                     .padding(bottom = targetSheetHeight)
             ) {
-                MapView(
-                    database = database,
-                    mapper = mapper,
-                    selections = selections,
-                    favorites = favorites,
-                    useHighResolutionMaps = useHighResolutionMaps,
-                    showGenreOverlay = showGenreOverlay,
-                    visitsState = visitsState,
-                    events = events,
-                    topInset = toolbarAreaHeight,
-                    onCircleTapped = { circle ->
-                        unifier.showCircleDetail(circle)
-                    }
-                )
+                val isCorporate by selections.isCorporate.collectAsState()
+                val corporate = LocalCorporate.current
+                if (isCorporate && corporate != null) {
+                    CorporateMapView(
+                        database = database,
+                        corporate = corporate,
+                        mapper = mapper,
+                        selections = selections,
+                        unifier = unifier,
+                        eventNumber = events.activeEventNumber,
+                        topInset = toolbarAreaHeight
+                    )
+                } else {
+                    MapView(
+                        database = database,
+                        mapper = mapper,
+                        selections = selections,
+                        favorites = favorites,
+                        useHighResolutionMaps = useHighResolutionMaps,
+                        showGenreOverlay = showGenreOverlay,
+                        visitsState = visitsState,
+                        events = events,
+                        topInset = toolbarAreaHeight,
+                        onCircleTapped = { circle ->
+                            unifier.showCircleDetail(circle)
+                        }
+                    )
+                }
             }
         }
 

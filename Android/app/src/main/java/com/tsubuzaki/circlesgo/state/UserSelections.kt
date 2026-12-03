@@ -16,6 +16,7 @@ class UserSelections(context: Context) {
         private const val PREFS_NAME = "circles_prefs"
         private const val SELECTED_DATE_KEY = "Circles.SelectedDateID"
         private const val SELECTED_MAP_KEY = "Circles.SelectedMapID"
+        private const val SELECTED_CORPORATE_KEY = "Circles.SelectedCorporate"
         private const val SELECTED_BLOCKS_KEY = "Circles.SelectedBlockIDs"
         private const val SELECTED_GENRES_KEY = "Circles.SelectedGenreIDs"
         private const val SHOW_GENRE_OVERLAY_KEY = "Circles.ShowGenreOverlay"
@@ -41,6 +42,9 @@ class UserSelections(context: Context) {
 
     private val _map = MutableStateFlow<ComiketMap?>(null)
     val map: StateFlow<ComiketMap?> = _map
+
+    private val _isCorporate = MutableStateFlow(false)
+    val isCorporate: StateFlow<Boolean> = _isCorporate
 
     private val _blocks = MutableStateFlow<Set<ComiketBlock>>(emptySet())
     val blocks: StateFlow<Set<ComiketBlock>> = _blocks
@@ -207,7 +211,13 @@ class UserSelections(context: Context) {
         }
     }
 
+    fun setIsCorporate(isCorporate: Boolean, persist: Boolean = true) {
+        _isCorporate.value = isCorporate
+        if (persist) prefs.edit { putBoolean(SELECTED_CORPORATE_KEY, isCorporate) }
+    }
+
     fun setMap(map: ComiketMap?) {
+        setIsCorporate(false)
         if (_map.value != map) {
             _map.value = map
             prefs.edit { putInt(SELECTED_MAP_KEY, map?.id ?: 0) }
@@ -237,6 +247,7 @@ class UserSelections(context: Context) {
         val mapID = prefs.getInt(SELECTED_MAP_KEY, 0)
         _date.value = database.dates().firstOrNull { it.id == dateID }
         _map.value = database.maps().firstOrNull { it.id == mapID }
+        _isCorporate.value = database.corporate.hasData && prefs.getBoolean(SELECTED_CORPORATE_KEY, false)
 
         val blockIDs =
             prefs.getStringSet(SELECTED_BLOCKS_KEY, emptySet())?.mapNotNull { it.toIntOrNull() }
@@ -257,24 +268,26 @@ class UserSelections(context: Context) {
     }
 
     val fullMapID: String
-        get() = "M${_map.value?.id ?: -1},D${_date.value?.id ?: -1}"
+        get() = "M${_map.value?.id ?: -1},D${_date.value?.id ?: -1},C${if (_isCorporate.value) 1 else 0}"
 
     val catalogSelectionID: String
         get() {
             val genreIDs = _genres.value.map { it.id.toString() }.sorted().joinToString("-")
             val blockIDs = _blocks.value.map { it.id.toString() }.sorted().joinToString("-")
-            return "M${_map.value?.id ?: -1},D${_date.value?.id ?: -1},G[$genreIDs],B[$blockIDs]"
+            return "$fullMapID,G[$genreIDs],B[$blockIDs]"
         }
 
     fun resetSelections() {
         prefs.edit {
             putInt(SELECTED_DATE_KEY, 0)
                 .putInt(SELECTED_MAP_KEY, 0)
+                .putBoolean(SELECTED_CORPORATE_KEY, false)
                 .putStringSet(SELECTED_GENRES_KEY, emptySet())
                 .putStringSet(SELECTED_BLOCKS_KEY, emptySet())
         }
         _date.value = null
         _map.value = null
+        _isCorporate.value = false
         _genres.value = emptySet()
         _blocks.value = emptySet()
     }
@@ -283,6 +296,7 @@ class UserSelections(context: Context) {
         prefs.edit { clear() }
         _date.value = null
         _map.value = null
+        _isCorporate.value = false
         _blocks.value = emptySet()
         _genres.value = emptySet()
         _showGenreOverlay.value = false

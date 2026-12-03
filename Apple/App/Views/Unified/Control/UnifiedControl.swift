@@ -14,7 +14,9 @@ struct UnifiedControl: View {
                         .padding([.leading], 12.0)
                     Spacer()
                     HallPicker()
-                        .background(accentColorForMap(selections.map))
+                        .background(
+                            selections.isCorporate ? HallMinimap.corporateColor : accentColorForMap(selections.map)
+                        )
                         .clipShape(.capsule)
                 }
             }

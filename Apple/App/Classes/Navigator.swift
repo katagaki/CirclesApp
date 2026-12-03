@@ -13,12 +13,16 @@ final class Navigator {
         let eventNumber: Int
         let mapID: Int
         let mapName: String
-        let hall: ComiketHall
+        let hall: ComiketHall?
         let day: Int
         let layouts: Mapper.Layouts
         let favoriteColors: [Int: WebCatalogColor]
         let visitedCircleIDs: [Int]
         let colorPriority: [WebCatalogColor]?
+        var isCorporate: Bool = false
+        var corporateArea: String? = nil
+        var corporateBooths: [CorporateBooth] = []
+        var corporateLayouts: [CorporateLayout] = []
     }
 
     enum Mode {
@@ -129,7 +133,8 @@ final class Navigator {
             let route = await Self.makeRoute(
                 context: context, origin: origin, closures: activeClosures,
                 remainingStopIDs: remainingStopIDs, database: database,
-                cached: walkableMapKey == Self.cacheKey(context) ? walkableMap : nil
+                cached: walkableMapKey == Self.cacheKey(context) ? walkableMap : nil,
+                cachedHalls: walkableMapKey == Self.cacheKey(context) ? halls : []
             )
             guard !Task.isCancelled else { return }
             if let map = route.map {
@@ -214,7 +219,32 @@ final class Navigator {
     /// The lines where neighbouring halls meet. Where the printed ranges overlap, the
     /// boundary is taken as the middle of the overlap.
     var hallBoundaries: [CGFloat] {
-        zip(halls, halls.dropFirst()).map { left, right in (left.rect.maxX + right.rect.minX) / 2.0 }
+        guard context?.isCorporate != true, !(walkableMapKey?.hasPrefix("corporate-") ?? false) else {
+            return []
+        }
+        return zip(halls, halls.dropFirst()).map { left, right in (left.rect.maxX + right.rect.minX) / 2.0 }
+    }
+
+    /// Loads the corporate floor walkable map so closures and origin pins work before a
+    /// route has been planned on it.
+    func loadCorporateMap(
+        eventNumber: Int,
+        area: String,
+        layouts: [CorporateLayout],
+        booths: [CorporateBooth],
+        database: Database
+    ) {
+        Task {
+            let key = Self.corporateMapKey(eventNumber: eventNumber, area: area)
+            guard walkableMapKey != key else { return }
+            let tables = Self.corporateTables(layouts: layouts, booths: booths)
+            guard let built = await Self.buildCorporateMap(area: area, tables: tables, database: database) else {
+                return
+            }
+            walkableMap = built.map
+            walkableMapKey = key
+            halls = built.halls
+        }
     }
 
     /// Loads the halls of the open map, so their boundaries can be closed off before a
@@ -375,10 +405,15 @@ final class Navigator {
 
     func markVisitedAndContinue() {
         guard let currentStop, let eventNumber = context?.eventNumber else { return }
-        let circleID = currentStop.circleID
+        let targetID = currentStop.circleID
+        let isCorporate = currentStop.isCorporate
         Task.detached {
             let actor = VisitActor(modelContainer: sharedModelContainer)
-            await actor.markVisited(circleID: circleID, eventNumber: eventNumber)
+            if isCorporate {
+                await actor.markCorporateVisited(boothID: targetID, eventNumber: eventNumber)
+            } else {
+                await actor.markVisited(circleID: targetID, eventNumber: eventNumber)
+            }
         }
         skip()
     }
@@ -416,7 +451,8 @@ final class Navigator {
             favoriteColors: context.favoriteColors, visitedCircleIDs: context.visitedCircleIDs,
             colorPriority: context.colorPriority, route: route, stepIndex: stepIndex, origin: origin,
             closures: closures.filter(\.isActive), skippedSpaces: skippedSpaces,
-            remainingStopIDs: remainingStopIDs, isTrapped: isTrapped, isFinished: isFinished
+            remainingStopIDs: remainingStopIDs, isTrapped: isTrapped, isFinished: isFinished,
+            isCorporate: context.isCorporate, corporateArea: context.corporateArea
         ).save()
     }
 
@@ -427,12 +463,48 @@ final class Navigator {
         layouts: Mapper.Layouts, database: Database
     ) {
         guard let session = savedSession, !isActive, context == nil, !layouts.isEmpty,
+              session.isCorporate != true,
               session.eventNumber == eventNumber, session.mapID == mapID, session.day == day else { return }
         savedSession = nil
         context = Context(
             eventNumber: eventNumber, mapID: mapID, mapName: mapName, hall: hall, day: day,
             layouts: layouts, favoriteColors: session.favoriteColors,
             visitedCircleIDs: session.visitedCircleIDs, colorPriority: session.colorPriority
+        )
+        remainingStopIDs = session.remainingStopIDs
+        closures = session.closures.filter(\.isActive)
+        origin = session.origin
+        guard let route = session.route, !session.isTrapped, !route.steps.isEmpty else {
+            plan(database: database)
+            return
+        }
+        withAnimation(.smooth) {
+            self.route = route
+            stepIndex = min(max(session.stepIndex, 0), route.steps.count - 1)
+            skippedSpaces = session.skippedSpaces
+            isFinished = session.isFinished
+        }
+        guard !session.isFinished else { return }
+        Task {
+            await storeActivityCuts(for: route.stops, database: database)
+            updateActivity(hallName: mapName)
+        }
+    }
+
+    func resumeCorporate(
+        eventNumber: Int, area: String, mapName: String,
+        booths: [CorporateBooth], layouts: [CorporateLayout], database: Database
+    ) {
+        guard let session = savedSession, !isActive, context == nil, !layouts.isEmpty,
+              session.isCorporate == true,
+              session.eventNumber == eventNumber,
+              session.corporateArea == area else { return }
+        savedSession = nil
+        context = Context(
+            eventNumber: eventNumber, mapID: 0, mapName: mapName, hall: nil, day: 0,
+            layouts: [:], favoriteColors: session.favoriteColors,
+            visitedCircleIDs: session.visitedCircleIDs, colorPriority: session.colorPriority,
+            isCorporate: true, corporateArea: area, corporateBooths: booths, corporateLayouts: layouts
         )
         remainingStopIDs = session.remainingStopIDs
         closures = session.closures.filter(\.isActive)
@@ -463,11 +535,39 @@ final class Navigator {
     }
 
     private static func cacheKey(_ context: Context) -> String {
-        mapKey(mapID: context.mapID, day: context.day)
+        if context.isCorporate, let area = context.corporateArea {
+            return corporateMapKey(eventNumber: context.eventNumber, area: area)
+        }
+        return mapKey(mapID: context.mapID, day: context.day)
     }
 
     private static func mapKey(mapID: Int, day: Int) -> String {
         "\(day)-\(mapID)"
+    }
+
+    private static func corporateMapKey(eventNumber: Int, area: String) -> String {
+        "corporate-\(eventNumber)-\(area)"
+    }
+
+    private static func corporateTables(layouts: [CorporateLayout], booths: [CorporateBooth]) -> [RouteTable] {
+        let numbers = Dictionary(booths.map { ($0.id, String($0.boothNumber)) }, uniquingKeysWith: { first, _ in first })
+        return layouts.map { layout in
+            RouteTable(
+                rect: layout.rect,
+                blockName: numbers[layout.boothID] ?? "",
+                opensSideways: layout.rect.height >= layout.rect.width
+            )
+        }
+    }
+
+    private static func buildCorporateMap(
+        area: String, tables: [RouteTable], database: Database
+    ) async -> (map: WalkableMap, halls: [RouteHall])? {
+        guard let image = await database.corporateMapImageAsync(forArea: area),
+              let cgImage = image.cgImage else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            WalkableMap.buildCorporate(image: cgImage, tables: tables)
+        }.value
     }
 
     private static func tables(inMap mapID: Int, database: Database) async -> [RouteTable] {
@@ -497,8 +597,16 @@ final class Navigator {
 
     private static func makeRoute(
         context: Context, origin: CGPoint?, closures: [RouteClosure], remainingStopIDs: Set<Int>?,
-        database: Database, cached: WalkableMap?
+        database: Database, cached: WalkableMap?, cachedHalls: [RouteHall] = []
     ) async -> Outcome {
+        if context.isCorporate {
+            return await makeCorporateRoute(
+                context: context, origin: origin, closures: closures,
+                remainingStopIDs: remainingStopIDs, database: database,
+                cached: cached, cachedHalls: cachedHalls
+            )
+        }
+        guard let hall = context.hall else { return Outcome(route: nil, map: nil) }
         var stopIDs: [Int] = []
         var layoutsByStop: [Int: (LayoutCatalogMapping, Int)] = [:]
         for (layout, webCatalogIDs) in context.layouts {
@@ -557,12 +665,80 @@ final class Navigator {
 
         var map = cached
         if map == nil {
-            map = await buildMap(hall: context.hall, day: context.day, tables: tables, database: database)
+            map = await buildMap(hall: hall, day: context.day, tables: tables, database: database)
         }
         guard let map else { return Outcome(route: nil, map: nil) }
         let route = await Task.detached(priority: .userInitiated) {
             RoutePlanner.plan(map: map, stops: requests, origin: origin, closures: closures, halls: halls)
         }.value
         return Outcome(route: route, map: map, halls: halls)
+    }
+
+    private static func makeCorporateRoute(
+        context: Context, origin: CGPoint?, closures: [RouteClosure], remainingStopIDs: Set<Int>?,
+        database: Database, cached: WalkableMap?, cachedHalls: [RouteHall]
+    ) async -> Outcome {
+        guard let area = context.corporateArea else { return Outcome(route: nil, map: nil) }
+        let visited = Set(context.visitedCircleIDs)
+        let boothsByID = Dictionary(context.corporateBooths.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var rectsByBoothID: [Int: CGRect] = [:]
+        for layout in context.corporateLayouts {
+            if let existing = rectsByBoothID[layout.boothID] {
+                rectsByBoothID[layout.boothID] = existing.union(layout.rect)
+            } else {
+                rectsByBoothID[layout.boothID] = layout.rect
+            }
+        }
+
+        let requests = context.favoriteColors.compactMap { boothID, color -> RouteStopRequest? in
+            guard remainingStopIDs?.contains(boothID) ?? true,
+                  !visited.contains(boothID),
+                  let booth = boothsByID[boothID],
+                  let rect = rectsByBoothID[boothID] else { return nil }
+            if let priority = context.colorPriority, !priority.contains(color) {
+                return nil
+            }
+            return RouteStopRequest(
+                webCatalogID: boothID,
+                circleID: boothID,
+                name: booth.name,
+                spaceName: String(booth.boothNumber),
+                spaceRect: rect,
+                opensSideways: rect.height >= rect.width,
+                rank: context.colorPriority?.firstIndex(of: color) ?? 0,
+                colorRawValue: color.rawValue,
+                isCorporate: true
+            )
+        }
+        guard !requests.isEmpty else { return Outcome(route: nil, map: nil) }
+
+        let tables = corporateTables(layouts: context.corporateLayouts, booths: context.corporateBooths)
+        var map = cached
+        var halls: [RouteHall] = cachedHalls
+        if map == nil {
+            if let built = await buildCorporateMap(area: area, tables: tables, database: database) {
+                map = built.map
+                halls = built.halls
+            }
+        }
+        guard let map else { return Outcome(route: nil, map: nil) }
+        let floorRequests = requestsOnOneFloor(requests, halls: halls, origin: origin)
+        let route = await Task.detached(priority: .userInitiated) {
+            RoutePlanner.plan(map: map, stops: floorRequests, origin: origin, closures: closures, halls: halls)
+        }.value
+        return Outcome(route: route, map: map, halls: halls)
+    }
+
+    private static func requestsOnOneFloor(
+        _ requests: [RouteStopRequest], halls: [RouteHall], origin: CGPoint?
+    ) -> [RouteStopRequest] {
+        guard halls.count > 1 else { return requests }
+        let floorIndex: (CGPoint) -> Int? = { point in halls.firstIndex { $0.rect.contains(point) } }
+        let counts = Dictionary(grouping: requests) {
+            floorIndex(CGPoint(x: $0.spaceRect.midX, y: $0.spaceRect.midY))
+        }.mapValues(\.count)
+        guard let floor = origin.flatMap(floorIndex)
+                ?? counts.filter({ $0.key != nil }).max(by: { $0.value < $1.value })?.key else { return requests }
+        return requests.filter { floorIndex(CGPoint(x: $0.spaceRect.midX, y: $0.spaceRect.midY)) == floor }
     }
 }

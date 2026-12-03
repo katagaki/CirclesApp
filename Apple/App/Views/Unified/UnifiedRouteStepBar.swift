@@ -32,16 +32,23 @@ struct UnifiedRouteStepBar: View {
                     .multilineTextAlignment(.leading)
                     .contentTransition(.opacity)
                 Spacer(minLength: 0.0)
-                if isOnStep, let circle {
-                    CircleCutImage(
-                        circle,
-                        in: namespace,
-                        showVisitStatus: false,
-                        showSpaceName: .constant(false),
-                        showDay: .constant(false)
-                    )
-                    .frame(height: 48.0)
-                    .transition(.opacity)
+                if isOnStep, let stop = navigator.currentStop {
+                    if stop.isCorporate {
+                        CorporateCutImage(boothID: stop.circleID)
+                            .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                            .frame(height: 48.0)
+                            .transition(.opacity)
+                    } else if let circle {
+                        CircleCutImage(
+                            circle,
+                            in: namespace,
+                            showVisitStatus: false,
+                            showSpaceName: .constant(false),
+                            showDay: .constant(false)
+                        )
+                        .frame(height: 48.0)
+                        .transition(.opacity)
+                    }
                 }
             }
             .frame(height: 48.0)
@@ -53,11 +60,11 @@ struct UnifiedRouteStepBar: View {
         .animation(.easeInOut(duration: 0.2), value: navigator.stepIndex)
         .animation(.easeInOut(duration: 0.2), value: circle?.id)
         .task(id: navigator.currentStop?.circleID) {
-            guard let circleID = navigator.currentStop?.circleID else {
+            guard let stop = navigator.currentStop, !stop.isCorporate else {
                 circle = nil
                 return
             }
-            circle = database.circles([circleID]).first
+            circle = database.circles([stop.circleID]).first
         }
         .padding(.horizontal, 20.0)
         .padding(.top, 20.0)

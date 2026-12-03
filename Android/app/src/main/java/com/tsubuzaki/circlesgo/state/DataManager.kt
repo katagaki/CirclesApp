@@ -206,6 +206,9 @@ class DataManager(
 
     private suspend fun refreshFromNetwork(authToken: OpenIDToken) {
         if (authenticator.onlineState.value != OnlineState.ONLINE) return
+        events.activeEvent.value?.let { activeEvent ->
+            CatalogDatabaseDownloader(database).refreshCorporateDatabase(activeEvent, authToken)
+        }
         events.refresh(authToken)
         try {
             val (items, wcIDMappedItems) = favoritesAPI.all(authToken)

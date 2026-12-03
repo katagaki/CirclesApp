@@ -17,6 +17,10 @@ nonisolated enum RoutePlanner {
         let doorsByCell = Dictionary(doors.map { (map.index($0.cell), $0) }, uniquingKeysWith: { first, _ in first })
         let doorName: (GridPoint) -> String = { cell in
             guard let door = doorsByCell[map.index(cell)] else { return "" }
+            let point = CGPoint(x: door.sign.midX, y: door.sign.midY)
+            if let containing = halls.first(where: { $0.rect.contains(point) }) {
+                return containing.name
+            }
             return halls.first { $0.rect.minX <= door.sign.midX && door.sign.midX < $0.rect.maxX }?.name ?? ""
         }
         let outside: (GridPoint, GridPoint) -> [CGPoint] = { from, to in
@@ -82,7 +86,7 @@ nonisolated enum RoutePlanner {
                 plannedStops.append(RouteStop(
                     id: stop.request.webCatalogID, circleID: stop.request.circleID, name: stop.request.name,
                     spaceName: stop.request.spaceName, accessPoint: point, spaceCenter: center,
-                    colorRawValue: stop.request.colorRawValue
+                    colorRawValue: stop.request.colorRawValue, isCorporate: stop.request.isCorporate
                 ))
             }
             guard let from = current, let fromPoint = currentPoint else {

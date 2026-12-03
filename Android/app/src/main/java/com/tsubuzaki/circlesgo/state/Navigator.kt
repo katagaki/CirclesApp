@@ -24,6 +24,8 @@ import com.tsubuzaki.circlesgo.wayfinding.RouteStop
 import com.tsubuzaki.circlesgo.wayfinding.RouteStopRequest
 import com.tsubuzaki.circlesgo.wayfinding.RouteTable
 import com.tsubuzaki.circlesgo.wayfinding.WalkableMap
+import com.tsubuzaki.circlesgo.wayfinding.buildCorporate
+import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import com.tsubuzaki.circlesgo.wayfinding.closureCells
 import com.tsubuzaki.circlesgo.wayfinding.entrances
 import com.tsubuzaki.circlesgo.wayfinding.instruction
@@ -45,6 +47,7 @@ class Navigator(
     private val context: Context,
     private val database: CatalogDatabase,
     private val visitsState: VisitsState,
+    private val corporate: CorporateState,
     private val scope: CoroutineScope
 ) {
 
@@ -52,13 +55,17 @@ class Navigator(
         val eventNumber: Int,
         val mapID: Int,
         val mapName: String,
-        val hall: ComiketHall,
+        val hall: ComiketHall?,
         val day: Int,
         val layouts: Map<LayoutCatalogMapping, List<Int>>,
         val favoriteColors: Map<Int, WebCatalogColor>,
         val visitedCircleIDs: List<Int>,
-        val colorPriority: List<WebCatalogColor>?
-    )
+        val colorPriority: List<WebCatalogColor>?,
+        val corporateFloor: CorporateState.Floor? = null,
+        val corporateBooths: List<CorporateBooth> = emptyList()
+    ) {
+        val isCorporate: Boolean get() = corporateFloor != null
+    }
 
     enum class Mode { EFFICIENT, PRIORITIZED }
 
@@ -115,6 +122,8 @@ class Navigator(
     private var savedSession: GuideSession? = GuideSession.load(context)
 
     val isActive: Boolean get() = route != null || isPlanning || isTrapped
+
+    val isCorporateGuide: Boolean get() = guideContext?.isCorporate == true
 
     val currentStep: RouteStep?
         get() = route?.steps?.getOrNull(stepIndex)
@@ -194,7 +203,7 @@ class Navigator(
         planningJob?.cancel()
         isPlanning = true
         planningJob = scope.launch {
-            val key = mapKey(guide.mapID, guide.day)
+            val key = if (guide.isCorporate) corporateMapKey(guide.eventNumber) else mapKey(guide.mapID, guide.day)
             val outcome = makeRoute(
                 guide, origin, activeClosures, remainingStopIDs,
                 if (walkableMapKey == key) walkableMap else null
@@ -286,6 +295,38 @@ class Navigator(
             walkableMap = map
             walkableMapKey = key
         }
+    }
+
+    /**
+     * Loads the corporate floor plan as a walkable map, so closures and the origin pin work
+     * before a route has been planned on it.
+     */
+    fun loadCorporateMap(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
+        hallsJob?.cancel()
+        hallsJob = scope.launch {
+            val key = corporateMapKey(eventNumber)
+            if (walkableMapKey == key) return@launch
+            val built = buildCorporateMap(floor, booths) ?: return@launch
+            if (!this.isActive) return@launch
+            walkableMap = built.first
+            halls = built.second
+            walkableMapKey = key
+        }
+    }
+
+    private var openMapKey: String? = null
+
+    /**
+     * A route only makes sense on the map it was planned on, so opening another map ends it
+     * and drops its closures. The first map shown after launch is not a change.
+     */
+    fun enterMap(key: String) {
+        if (openMapKey == key) return
+        if (openMapKey != null) {
+            if (isActive) end()
+            clearClosures()
+        }
+        openMapKey = key
     }
 
     fun closeHallsAtHold() {
@@ -424,7 +465,11 @@ class Navigator(
     fun markVisitedAndContinue() {
         val stop = currentStop ?: return
         val eventNumber = guideContext?.eventNumber ?: return
-        visitsState.markVisited(stop.circleID, eventNumber)
+        if (stop.isCorporate) {
+            corporate.setVisited(stop.circleID, eventNumber, true)
+        } else {
+            visitsState.markVisited(stop.circleID, eventNumber)
+        }
         skip()
     }
 
@@ -461,7 +506,8 @@ class Navigator(
             colorPriority = guide.colorPriority?.map { it.value },
             route = route, stepIndex = stepIndex, origin = origin,
             closures = activeClosures, skippedSpaces = skippedSpaces,
-            remainingStopIDs = remainingStopIDs, isTrapped = isTrapped, isFinished = isFinished
+            remainingStopIDs = remainingStopIDs, isTrapped = isTrapped, isFinished = isFinished,
+            isCorporate = guide.isCorporate
         ).save(context)
     }
 
@@ -474,7 +520,7 @@ class Navigator(
         layouts: Map<LayoutCatalogMapping, List<Int>>
     ) {
         val session = savedSession ?: return
-        if (isActive || guideContext != null || layouts.isEmpty() ||
+        if (isActive || guideContext != null || layouts.isEmpty() || session.isCorporate ||
             session.eventNumber != eventNumber || session.mapID != mapID || session.day != day
         ) return
         savedSession = null
@@ -484,6 +530,34 @@ class Navigator(
             favoriteColors = session.favoriteColors.mapValues { WebCatalogColor.fromValue(it.value) },
             visitedCircleIDs = session.visitedCircleIDs,
             colorPriority = session.colorPriority?.map { WebCatalogColor.fromValue(it) }
+        )
+        remainingStopIDs = session.remainingStopIDs
+        closures = session.closures.filter { it.isActive }
+        origin = session.origin
+        val saved = session.route
+        if (saved == null || session.isTrapped || saved.steps.isEmpty()) {
+            plan()
+            return
+        }
+        route = saved
+        stepIndex = session.stepIndex.coerceIn(0, saved.steps.size - 1)
+        skippedSpaces = session.skippedSpaces
+        isFinished = session.isFinished
+    }
+
+    /** Picks up a corporate session left when the app last closed, once the booth map is open. */
+    fun resumeCorporate(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
+        val session = savedSession ?: return
+        if (isActive || guideContext != null || !session.isCorporate || session.eventNumber != eventNumber) return
+        savedSession = null
+        guideContext = GuideContext(
+            eventNumber = eventNumber, mapID = CORPORATE_MAP_ID, mapName = "", hall = null, day = CORPORATE_MAP_ID,
+            layouts = emptyMap(),
+            favoriteColors = session.favoriteColors.mapValues { WebCatalogColor.fromValue(it.value) },
+            visitedCircleIDs = session.visitedCircleIDs,
+            colorPriority = session.colorPriority?.map { WebCatalogColor.fromValue(it) },
+            corporateFloor = floor,
+            corporateBooths = booths
         )
         remainingStopIDs = session.remainingStopIDs
         closures = session.closures.filter { it.isActive }
@@ -529,10 +603,92 @@ class Navigator(
             runCatching { WalkableMap.build(image, tables, hall.entrances) }.getOrNull()
         }
 
+    private suspend fun buildCorporateMap(
+        floor: CorporateState.Floor,
+        booths: List<CorporateBooth>
+    ): Pair<WalkableMap, List<RouteHall>>? = withContext(Dispatchers.Default) {
+        val image = database.corporate.mapImage(floor.map.area) ?: return@withContext null
+        runCatching { WalkableMap.buildCorporate(image, corporateTables(floor, booths)) }.getOrNull()
+    }
+
+    private fun corporateTables(floor: CorporateState.Floor, booths: List<CorporateBooth>): List<RouteTable> {
+        val numbers = booths.associate { it.id to it.boothNumber.toString() }
+        return floor.layouts.map { layout ->
+            RouteTable(
+                rect = RouteRect(
+                    layout.left.toDouble(), layout.top.toDouble(),
+                    layout.width.toDouble(), layout.height.toDouble()
+                ),
+                blockName = numbers[layout.boothID] ?: "",
+                opensSideways = layout.height >= layout.width
+            )
+        }
+    }
+
+    private suspend fun makeCorporateRoute(
+        guide: GuideContext, origin: RoutePoint?, closures: List<RouteClosure>,
+        remainingStopIDs: Set<Int>?, cached: WalkableMap?
+    ): Outcome {
+        val floor = guide.corporateFloor ?: return Outcome(null, null)
+        val visited = guide.visitedCircleIDs.toSet()
+        val boothsByID = guide.corporateBooths.associateBy { it.id }
+        val rectsByBoothID = HashMap<Int, RouteRect>()
+        for (layout in floor.layouts) {
+            val rect = RouteRect(
+                layout.left.toDouble(), layout.top.toDouble(), layout.width.toDouble(), layout.height.toDouble()
+            )
+            rectsByBoothID[layout.boothID] = rectsByBoothID[layout.boothID]?.union(rect) ?: rect
+        }
+        val requests = guide.favoriteColors.mapNotNull { (boothID, color) ->
+            if (remainingStopIDs != null && boothID !in remainingStopIDs) return@mapNotNull null
+            if (boothID in visited) return@mapNotNull null
+            if (guide.colorPriority != null && color !in guide.colorPriority) return@mapNotNull null
+            val booth = boothsByID[boothID] ?: return@mapNotNull null
+            val rect = rectsByBoothID[boothID] ?: return@mapNotNull null
+            RouteStopRequest(
+                webCatalogID = boothID, circleID = boothID, name = booth.name,
+                spaceName = booth.boothNumber.toString(), spaceRect = rect,
+                opensSideways = rect.height >= rect.width,
+                rank = guide.colorPriority?.indexOf(color)?.takeIf { it >= 0 } ?: 0,
+                colorRawValue = color.value, isCorporate = true
+            )
+        }
+        if (requests.isEmpty()) return Outcome(null, null)
+
+        var map = cached
+        var halls = if (cached != null) this.halls else emptyList()
+        if (map == null) {
+            val built = buildCorporateMap(floor, guide.corporateBooths) ?: return Outcome(null, null)
+            map = built.first
+            halls = built.second
+        }
+        val floorRequests = requestsOnOneFloor(requests, halls, origin)
+        val route = withContext(Dispatchers.Default) {
+            RoutePlanner.plan(map, floorRequests, origin, closures, halls)
+        }
+        return Outcome(route, map, halls)
+    }
+
+    private fun requestsOnOneFloor(
+        requests: List<RouteStopRequest>, halls: List<RouteHall>, origin: RoutePoint?
+    ): List<RouteStopRequest> {
+        if (halls.size < 2) return requests
+        fun floorIndex(x: Double, y: Double): Int? =
+            halls.indexOfFirst { x >= it.rect.minX && x < it.rect.maxX && y >= it.rect.minY && y < it.rect.maxY }
+                .takeIf { it >= 0 }
+        fun requestFloor(request: RouteStopRequest): Int? =
+            floorIndex(request.spaceRect.x + request.spaceRect.width / 2, request.spaceRect.y + request.spaceRect.height / 2)
+        val floor = origin?.let { floorIndex(it.x, it.y) }
+            ?: requests.mapNotNull { requestFloor(it) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            ?: return requests
+        return requests.filter { requestFloor(it) == floor }
+    }
+
     private suspend fun makeRoute(
         guide: GuideContext, origin: RoutePoint?, closures: List<RouteClosure>,
         remainingStopIDs: Set<Int>?, cached: WalkableMap?
     ): Outcome {
+        if (guide.isCorporate) return makeCorporateRoute(guide, origin, closures, remainingStopIDs, cached)
         val stopIDs = mutableListOf<Int>()
         val layoutsByStop = HashMap<Int, Pair<LayoutCatalogMapping, Int>>()
         for ((layout, webCatalogIDs) in guide.layouts) {
@@ -583,7 +739,8 @@ class Navigator(
         }
         if (requests.isEmpty()) return Outcome(null, null)
 
-        val map = cached ?: buildMap(guide.hall, guide.day, tables) ?: return Outcome(null, null)
+        val hall = guide.hall ?: return Outcome(null, null)
+        val map = cached ?: buildMap(hall, guide.day, tables) ?: return Outcome(null, null)
         val route = withContext(Dispatchers.Default) {
             RoutePlanner.plan(map, requests, origin, closures, halls)
         }
@@ -599,7 +756,11 @@ class Navigator(
         private const val COLOR_PRIORITY_KEY = "Route.ColorPriority"
         private const val COLOR_EXCLUDED_KEY = "Route.ColorExcluded"
 
+        const val CORPORATE_MAP_ID: Int = -1
+
         private fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
+
+        private fun corporateMapKey(eventNumber: Int): String = "corporate-$eventNumber"
 
         private val LayoutCatalogMapping.opensSideways: Boolean
             get() = layoutType != LayoutType.A_ON_TOP && layoutType != LayoutType.A_ON_BOTTOM
