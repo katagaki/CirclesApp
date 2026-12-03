@@ -65,6 +65,8 @@ class Authenticator(
     private var code: String? = null
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile
+    private var isTornDown: Boolean = false
 
     val authURL: String
         get() {
@@ -106,16 +108,21 @@ class Authenticator(
                     handleUnreachable()
                 }
             }
-            networkCallback = callback
 
-            val request = NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-            connectivityManager.registerNetworkCallback(request, callback)
+            synchronized(this@Authenticator) {
+                if (isTornDown) return@launch
+                networkCallback = callback
+                val request = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                connectivityManager.registerNetworkCallback(request, callback)
+            }
         }
     }
 
+    @Synchronized
     fun teardownReachability() {
+        isTornDown = true
         networkCallback?.let {
             val connectivityManager =
                 context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -134,15 +141,27 @@ class Authenticator(
             } else {
                 _isReady.value = true
             }
+        } else if (_token.value?.accessToken.isNullOrEmpty()) {
+            restoreAuthenticationFromStore()
         }
     }
 
     @Synchronized
     private fun handleUnreachable() {
         _onlineState.value = OnlineState.OFFLINE
-        useOfflineAuthenticationToken()
         if (!_isReady.value) {
+            if (!restoreAuthenticationFromStore()) {
+                val stored = if (tokenStore.hasStoredToken()) tokenStore.getToken() else null
+                if (stored != null && stored.accessToken.isNotEmpty()) {
+                    _token.value = stored
+                    _tokenExpiryDate.value = tokenStore.getTokenExpiryDate()
+                } else {
+                    useOfflineAuthenticationToken()
+                }
+            }
             _isReady.value = true
+        } else {
+            useOfflineAuthenticationToken()
         }
     }
 
@@ -201,7 +220,9 @@ class Authenticator(
     }
 
     private fun useOfflineAuthenticationToken() {
-        _token.value = OpenIDToken()
+        if (_token.value == null) {
+            _token.value = OpenIDToken()
+        }
     }
 
     suspend fun refreshAuthenticationToken() {

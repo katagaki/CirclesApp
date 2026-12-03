@@ -300,7 +300,8 @@ class MainActivity : ComponentActivity() {
         val deadline = SystemClock.uptimeMillis() + FIRST_FRAME_HOLD_LIMIT_MS
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!auth.isReady.value && SystemClock.uptimeMillis() < deadline) return false
+                val ready = auth.isReady.value && (sharedBuys?.isIdentityLoaded != false)
+                if (!ready && SystemClock.uptimeMillis() < deadline) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
                 return true
             }

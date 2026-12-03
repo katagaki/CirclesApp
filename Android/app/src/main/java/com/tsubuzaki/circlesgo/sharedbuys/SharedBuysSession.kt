@@ -43,6 +43,9 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
      */
     var isGuest by mutableStateOf(false)
         private set
+    @Volatile
+    var isIdentityLoaded: Boolean = false
+        private set
     var isDebugVisible by mutableStateOf(false)
     var bluetoothPeers by mutableStateOf(0)
         private set
@@ -314,6 +317,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                 if (!details.second.isNullOrEmpty()) nickname = details.second!!
                 if (nickname.isEmpty()) nickname = context.getString(R.string.buys_shared_you)
             }
+            isIdentityLoaded = true
             if (snapshot != null) {
                 applySnapshot(snapshot)
             }
@@ -323,6 +327,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     fun restore() {
         if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl(context)
         adoptIdentity()
+        isIdentityLoaded = true
         val snapshot = store.load() ?: return
         applySnapshot(snapshot)
     }

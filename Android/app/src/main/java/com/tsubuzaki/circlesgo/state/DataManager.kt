@@ -207,7 +207,7 @@ class DataManager(
     }
 
     private suspend fun refreshFromNetwork(authToken: OpenIDToken) {
-        if (authenticator.onlineState.value != OnlineState.ONLINE) return
+        if (authenticator.onlineState.value != OnlineState.ONLINE || authToken.accessToken.isEmpty()) return
         events.activeEvent.value?.let { activeEvent ->
             CatalogDatabaseDownloader(database).refreshCorporateDatabase(activeEvent, authToken)
         }
