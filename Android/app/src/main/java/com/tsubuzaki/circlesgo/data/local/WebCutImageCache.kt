@@ -17,9 +17,7 @@ class WebCutImageCache(context: Context) {
         private const val CACHE_DIR = "web_cut_cache"
     }
 
-    private val cacheDir: File = File(context.filesDir, CACHE_DIR).also {
-        if (!it.exists()) it.mkdirs()
-    }
+    private val cacheDir: File = File(context.filesDir, CACHE_DIR)
 
     private val memoryCache: LruCache<Int, Bitmap> = run {
         val maxMemory = (Runtime.getRuntime().maxMemory() / 1024).toInt()
@@ -30,6 +28,8 @@ class WebCutImageCache(context: Context) {
             }
         }
     }
+
+    fun getMemoryCached(circleID: Int): Bitmap? = memoryCache.get(circleID)
 
     fun getCached(circleID: Int): Bitmap? {
         memoryCache.get(circleID)?.let { return it }
@@ -72,6 +72,7 @@ class WebCutImageCache(context: Context) {
             }
             val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
             if (bitmap != null) {
+                cacheDir.mkdirs()
                 File(cacheDir, circleID.toString()).writeBytes(data)
                 memoryCache.put(circleID, bitmap)
             }
@@ -84,6 +85,7 @@ class WebCutImageCache(context: Context) {
 
     private fun saveEmpty(circleID: Int) {
         try {
+            cacheDir.mkdirs()
             File(cacheDir, circleID.toString()).writeBytes(ByteArray(0))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save empty marker for circle $circleID", e)

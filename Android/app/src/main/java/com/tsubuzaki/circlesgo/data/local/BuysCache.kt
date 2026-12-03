@@ -47,10 +47,11 @@ class BuysCache(context: Context) {
         val items: List<BuyItem> = emptyList()
     )
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     /** Photos live in files: SharedPreferences rewrites its whole store on every save. */
-    private val imageDirectory = File(context.filesDir, "buys-images").apply { mkdirs() }
+    private val imageDirectory = File(context.filesDir, "buys-images")
 
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
@@ -67,6 +68,7 @@ class BuysCache(context: Context) {
         runCatching { File(imageDirectory, itemID).readBytes() }.getOrNull()
 
     fun setImage(itemID: String, image: ByteArray) {
+        imageDirectory.mkdirs()
         File(imageDirectory, itemID).writeBytes(image)
         _version.value += 1
     }

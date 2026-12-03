@@ -77,8 +77,8 @@ fun CircleCutImage(
         }
     }
 
-    var webCutImageBitmap by remember(circle.id) {
-        mutableStateOf(webCutImageCache.getCached(circle.id)?.asImageBitmap())
+    var webCutImageBitmap by remember(circle.id, showWebCuts) {
+        mutableStateOf(if (showWebCuts) webCutImageCache.getMemoryCached(circle.id)?.asImageBitmap() else null)
     }
     LaunchedEffect(circle.id, showWebCuts) {
         if (!showWebCuts) return@LaunchedEffect

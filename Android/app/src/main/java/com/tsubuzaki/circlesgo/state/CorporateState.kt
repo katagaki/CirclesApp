@@ -6,9 +6,11 @@ import com.tsubuzaki.circlesgo.database.CorporateDatabase
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import com.tsubuzaki.circlesgo.database.tables.CorporateLayout
 import com.tsubuzaki.circlesgo.database.tables.CorporateMap
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class CorporateState(
@@ -27,11 +29,18 @@ class CorporateState(
     private val _floor = MutableStateFlow<Floor?>(null)
     val floor: StateFlow<Floor?> = _floor
 
-    private val _favorites = MutableStateFlow<List<CorporateCache.Favorite>>(cache.favorites())
+    private val _favorites = MutableStateFlow<List<CorporateCache.Favorite>>(emptyList())
     val favorites: StateFlow<List<CorporateCache.Favorite>> = _favorites
 
-    private val _visits = MutableStateFlow<List<CorporateCache.Visit>>(cache.visits())
+    private val _visits = MutableStateFlow<List<CorporateCache.Visit>>(emptyList())
     val visits: StateFlow<List<CorporateCache.Visit>> = _visits
+
+    fun loadCacheAsync(scope: CoroutineScope) {
+        scope.launch(Dispatchers.IO) {
+            _favorites.value = cache.favorites()
+            _visits.value = cache.visits()
+        }
+    }
 
     val hasSeenSyncNotice: Boolean get() = cache.hasSeenSyncNotice
 

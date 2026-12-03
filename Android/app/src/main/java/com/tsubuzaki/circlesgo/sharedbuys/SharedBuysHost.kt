@@ -29,5 +29,15 @@ object SharedBuysHost {
     }
 
     @Synchronized
+    fun sessionAsync(context: Context): SharedBuysSession {
+        val existing = session
+        if (existing != null) return existing
+        val created = SharedBuysSession(context.applicationContext, scope)
+        session = created
+        created.restoreAsync()
+        return created
+    }
+
+    @Synchronized
     fun sessionOrNull(): SharedBuysSession? = session
 }

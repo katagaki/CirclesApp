@@ -38,7 +38,7 @@ import com.tsubuzaki.circlesgo.R
 
 @Composable
 fun LoginView(
-    authURL: String,
+    authURL: () -> String,
     onLoginTapped: () -> Unit = {},
     onGuestTapped: () -> Unit = {}
 ) {
@@ -103,7 +103,7 @@ fun LoginView(
                 val customTabsIntent = CustomTabsIntent.Builder()
                     .setDefaultColorSchemeParams(colorSchemeParams)
                     .build()
-                customTabsIntent.launchUrl(context, authURL.toUri())
+                customTabsIntent.launchUrl(context, authURL().toUri())
             },
 
             modifier = Modifier

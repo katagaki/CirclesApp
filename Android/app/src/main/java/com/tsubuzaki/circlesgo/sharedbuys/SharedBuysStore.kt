@@ -21,9 +21,11 @@ data class SharedBuysSnapshot(
 
 class SharedBuysStore(context: Context) {
 
-    private val preferences =
-        context.getSharedPreferences("shared_buys", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private val appContext = context.applicationContext
+    private val preferences by lazy {
+        appContext.getSharedPreferences("shared_buys", Context.MODE_PRIVATE)
+    }
+    private val json by lazy { Json { ignoreUnknownKeys = true; explicitNulls = false } }
 
     fun load(): SharedBuysSnapshot? {
         val raw = preferences.getString("snapshot", null) ?: return null

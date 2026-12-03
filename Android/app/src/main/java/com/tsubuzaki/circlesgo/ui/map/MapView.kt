@@ -83,15 +83,27 @@ fun MapView(
                 mapImage = withContext(Dispatchers.Default) {
                     database.mapImage(hall.value, date.id, useHighResolutionMaps)
                 }
-                genreImage = withContext(Dispatchers.Default) {
-                    database.genreImage(hall.value, date.id, useHighResolutionMaps)
-                }
             } else {
                 mapImage = null
-                genreImage = null
             }
         } else {
             mapImage = null
+        }
+    }
+
+    LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps, showGenreOverlay) {
+        val date = selectedDate
+        val map = selectedMap
+        if (showGenreOverlay && date != null && map != null) {
+            val hall = ComiketHall.fromValue(map.filename)
+            genreImage = if (hall != null) {
+                withContext(Dispatchers.Default) {
+                    database.genreImage(hall.value, date.id, useHighResolutionMaps)
+                }
+            } else {
+                null
+            }
+        } else {
             genreImage = null
         }
     }
@@ -132,10 +144,10 @@ fun MapView(
         }
     }
 
-    LaunchedEffect(selectedDate, selectedMap, mapImage) {
+    LaunchedEffect(selectedDate, selectedMap, useHighResolutionMaps) {
         val map = selectedMap
         val date = selectedDate
-        if (map != null && date != null && mapImage != null) {
+        if (map != null && date != null) {
             withContext(Dispatchers.IO) {
                 val fetcher = DataFetcher(database.getTextDatabase())
                 val mappings = fetcher.layoutMappings(map.id, useHighResolutionMaps)

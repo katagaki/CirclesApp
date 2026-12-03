@@ -13,6 +13,8 @@ import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.demo.DemoData
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 class DataManager(
@@ -35,7 +37,7 @@ class DataManager(
         private const val DATABASE_INITIALIZED_KEY = "Database.Initialized"
     }
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs by lazy { context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     @Volatile
     private var isReloadingData = false
@@ -127,7 +129,7 @@ class DataManager(
         }
     }
 
-    private fun finishReload(shouldResetSelections: Boolean = false) {
+    private suspend fun finishReload(shouldResetSelections: Boolean = false) {
         oasis.close()
 
         if (shouldResetSelections) {
@@ -136,17 +138,16 @@ class DataManager(
 
         catalogCache.invalidate()
 
-        if (shouldResetSelections || selections.date.value == null) {
-            val defaultDate = selections.fetchDefaultDateSelection(database)
-            if (defaultDate != null) {
-                selections.setDate(defaultDate)
+        val needDate = shouldResetSelections || selections.date.value == null
+        val needMap = shouldResetSelections || selections.map.value == null
+        if (needDate || needMap) {
+            val (defaultDate, defaultMap) = withContext(Dispatchers.IO) {
+                val date = if (needDate) selections.fetchDefaultDateSelection(database) else null
+                val map = if (needMap) selections.fetchDefaultMapSelection(database) else null
+                date to map
             }
-        }
-        if (shouldResetSelections || selections.map.value == null) {
-            val defaultMap = selections.fetchDefaultMapSelection(database)
-            if (defaultMap != null) {
-                selections.setMap(defaultMap)
-            }
+            if (defaultDate != null) selections.setDate(defaultDate)
+            if (defaultMap != null) selections.setMap(defaultMap)
         }
 
         if (!authenticator.isAuthenticating.value) {
@@ -180,7 +181,12 @@ class DataManager(
             oasis.setBodyText(context.getString(R.string.loading_database))
         }
 
-        withContext(Dispatchers.IO) { selections.reloadData(database) }
+        coroutineScope {
+            val selectionsJob = async(Dispatchers.IO) { selections.reloadData(database) }
+            val favoritesJob = async { loadCachedFavorites() }
+            selectionsJob.await()
+            favoritesJob.await()
+        }
 
         if (oasis.isShowing.value) {
             oasis.setHeaderText(context.getString(R.string.loading))
@@ -190,12 +196,8 @@ class DataManager(
             isDatabaseInitialized = true
         }
 
-        withContext(Dispatchers.IO) {
-            database.loadCommonImages()
-            database.loadCircleImages()
-        }
-
-        loadCachedFavorites()
+        database.loadCommonImages()
+        database.loadCircleImages()
     }
 
     private suspend fun loadCachedFavorites() {

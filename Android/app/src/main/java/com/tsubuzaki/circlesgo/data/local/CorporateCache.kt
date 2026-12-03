@@ -12,7 +12,7 @@ class CorporateCache(context: Context) {
         private const val FAVORITES_KEY = "favorites"
         private const val VISITS_KEY = "visits"
         private const val HAS_SEEN_SYNC_NOTICE_KEY = "has_seen_sync_notice"
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json by lazy { Json { ignoreUnknownKeys = true } }
     }
 
     @Serializable
@@ -31,7 +31,8 @@ class CorporateCache(context: Context) {
         val visitDate: Long
     )
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     var hasSeenSyncNotice: Boolean
         get() = prefs.getBoolean(HAS_SEEN_SYNC_NOTICE_KEY, false)

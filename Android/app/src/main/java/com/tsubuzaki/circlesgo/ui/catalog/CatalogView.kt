@@ -43,6 +43,7 @@ import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -313,8 +314,10 @@ private suspend fun reloadDisplayedCircles(
     )
 
     val firstPageIDs = circleIDs.take(50)
-    database.prefetchCircleImages(firstPageIDs)
-    val circles = database.circles(firstPageIDs)
+    val circles = withContext(Dispatchers.IO) {
+        database.prefetchCircleImages(firstPageIDs)
+        database.circles(firstPageIDs)
+    }
     catalogCache.setDisplayedCircles(circles, circleIDs)
     catalogCache.setIsLoading(false)
 }

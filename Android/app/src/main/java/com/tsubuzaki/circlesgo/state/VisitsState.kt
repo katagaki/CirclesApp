@@ -1,16 +1,21 @@
 package com.tsubuzaki.circlesgo.state
 
 import com.tsubuzaki.circlesgo.data.local.VisitEntryCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class VisitsState(private val cache: VisitEntryCache) {
 
     private val _visits = MutableStateFlow<List<VisitEntryCache.VisitEntry>>(emptyList())
     val visits: StateFlow<List<VisitEntryCache.VisitEntry>> = _visits
 
-    init {
-        reload()
+    fun loadAsync(scope: CoroutineScope) {
+        scope.launch(Dispatchers.IO) {
+            _visits.value = cache.all()
+        }
     }
 
     fun isVisited(circleID: Int, eventNumber: Int): Boolean {

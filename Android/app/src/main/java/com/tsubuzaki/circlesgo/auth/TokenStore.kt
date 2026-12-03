@@ -26,10 +26,14 @@ class TokenStore(context: Context) {
         private const val GCM_TAG_LENGTH = 128
     }
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val appContext = context.applicationContext
+    private val json by lazy { Json { ignoreUnknownKeys = true } }
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    fun hasStoredToken(): Boolean = prefs.contains(KEY_AUTH_TOKEN)
 
     private fun getOrCreateSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)

@@ -12,6 +12,11 @@ import com.google.firebase.messaging.RemoteMessage
  */
 class SharedBuysMessagingService : FirebaseMessagingService() {
 
+    override fun onCreate() {
+        SharedBuysPush.ensureInitialized(this)
+        super.onCreate()
+    }
+
     override fun onNewToken(token: String) {
         SharedBuysPush.store(this, token)
         val session = SharedBuysHost.sessionOrNull() ?: return
