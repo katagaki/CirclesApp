@@ -39,12 +39,10 @@ class CatalogCache {
     }
 
     static func searchCircles(_ searchTerm: String, database: Database) async -> [Int]? {
-        let actor = DataFetcher(database: await database.newReadOnlyTextConnection())
-        if searchTerm.trimmingCharacters(in: .whitespaces).count >= 2 {
-            let circleIdentifiers = await actor.circles(containing: searchTerm)
-            return circleIdentifiers
-        } else {
+        guard searchTerm.trimmingCharacters(in: .whitespaces).count >= 2 else {
             return nil
         }
+        let actor = DataFetcher(database: await database.newReadOnlyTextConnection())
+        return await actor.circles(containing: searchTerm)
     }
 }

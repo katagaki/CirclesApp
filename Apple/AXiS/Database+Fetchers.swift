@@ -5,46 +5,54 @@ extension Database {
     // MARK: Text Data
 
     public func circles(_ identifiers: [Int], reversed: Bool = false) -> [ComiketCircle] {
-        if let textDatabase = getTextDatabase() {
-            do {
-                let circlesTable = Table("ComiketCircleWC")
-                let circleExtendedInformationTable = Table("ComiketCircleExtend")
-                let id = Expression<Int>("id")
+        guard let textDatabase = getTextDatabase() else { return [] }
+        return Self.circles(identifiers, reversed: reversed, from: textDatabase)
+    }
 
-                let joinedTable = circlesTable.join(
-                    .leftOuter,
-                    circleExtendedInformationTable,
-                    on: circlesTable[id] == circleExtendedInformationTable[id]
-                )
+    public nonisolated static func circles(
+        _ identifiers: [Int],
+        reversed: Bool = false,
+        from textDatabase: Connection
+    ) -> [ComiketCircle] {
+        guard !identifiers.isEmpty else { return [] }
+        do {
+            let circlesTable = Table("ComiketCircleWC")
+            let circleExtendedInformationTable = Table("ComiketCircleExtend")
+            let id = Expression<Int>("id")
 
-                let query = joinedTable
-                    .filter(identifiers.contains(circlesTable[id]))
-                    .order(reversed ? circlesTable[id].desc : circlesTable[id].asc)
-                let circles = try textDatabase.prepare(query).map { row in
-                    let circle = ComiketCircle(from: row)
-                    let extendedInformation = ComiketCircleExtendedInformation(from: row)
-                    circle.extendedInformation = extendedInformation
-                    return circle
-                }
+            let joinedTable = circlesTable.join(
+                .leftOuter,
+                circleExtendedInformationTable,
+                on: circlesTable[id] == circleExtendedInformationTable[id]
+            )
 
-                let blockIDs = Set(circles.map { $0.blockID })
-                if !blockIDs.isEmpty {
-                    let blocksTable = Table("ComiketBlockWC")
-                    let blockIDCol = Expression<Int>("id")
-
-                    let blockQuery = blocksTable.filter(blockIDs.contains(blockIDCol))
-                    let blocks = try textDatabase.prepare(blockQuery).map { ComiketBlock(from: $0) }
-                    let blockDict = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0) })
-
-                    for circle in circles {
-                        circle.block = blockDict[circle.blockID]
-                    }
-                }
-
-                return circles
-            } catch {
-                debugPrint(error.localizedDescription)
+            let query = joinedTable
+                .filter(identifiers.contains(circlesTable[id]))
+                .order(reversed ? circlesTable[id].desc : circlesTable[id].asc)
+            let circles = try textDatabase.prepare(query).map { row in
+                let circle = ComiketCircle(from: row)
+                let extendedInformation = ComiketCircleExtendedInformation(from: row)
+                circle.extendedInformation = extendedInformation
+                return circle
             }
+
+            let blockIDs = Set(circles.map { $0.blockID })
+            if !blockIDs.isEmpty {
+                let blocksTable = Table("ComiketBlockWC")
+                let blockIDCol = Expression<Int>("id")
+
+                let blockQuery = blocksTable.filter(blockIDs.contains(blockIDCol))
+                let blocks = try textDatabase.prepare(blockQuery).map { ComiketBlock(from: $0) }
+                let blockDict = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0) })
+
+                for circle in circles {
+                    circle.block = blockDict[circle.blockID]
+                }
+            }
+
+            return circles
+        } catch {
+            debugPrint(error.localizedDescription)
         }
         return []
     }
@@ -145,7 +153,10 @@ extension Database {
         if let cachedImage = cachedDecodedImage(key) {
             return cachedImage
         }
-        guard circleImageIDs.contains(id), let imageDatabase = getImageDatabase() else {
+        if !circleImageIDs.isEmpty && !circleImageIDs.contains(id) {
+            return nil
+        }
+        guard let imageDatabase = getImageDatabase() else {
             return nil
         }
         let decoded = await Task.detached(priority: .userInitiated) {

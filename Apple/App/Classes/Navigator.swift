@@ -59,7 +59,19 @@ final class Navigator {
     @ObservationIgnored var activity: AnyObject?
     @ObservationIgnored private var planningTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    @ObservationIgnored private var savedSession: GuideSession? = GuideSession.load()
+    @ObservationIgnored private var savedSession: GuideSession?
+    @ObservationIgnored private var didLoadSavedSession: Bool = false
+
+    init() {
+        Task.detached(priority: .utility) { [weak self] in
+            let loaded = GuideSession.load()
+            await MainActor.run {
+                guard let self, !self.didLoadSavedSession else { return }
+                self.savedSession = loaded
+                self.didLoadSavedSession = true
+            }
+        }
+    }
 
     var isActive: Bool { route != nil || isPlanning || isTrapped }
 
@@ -254,13 +266,6 @@ final class Navigator {
             let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
             let halls = await fetcher.hallAreas(inMap: mapID)
             self.halls = halls
-            guard let hall, let day else { return }
-            let key = Self.mapKey(mapID: mapID, day: day)
-            guard walkableMapKey != key else { return }
-            let tables = await Self.tables(inMap: mapID, database: database)
-            guard let map = await Self.buildMap(hall: hall, day: day, tables: tables, database: database) else { return }
-            walkableMap = map
-            walkableMapKey = key
         }
     }
 

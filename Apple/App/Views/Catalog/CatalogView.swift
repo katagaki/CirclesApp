@@ -172,7 +172,13 @@ struct CatalogView: View {
             }
         }
         .task(id: database.corporateLoadCount) {
+            guard selections.isCorporate else { return }
             corporateBooths = database.corporateBooths()
+        }
+        .onChange(of: selections.isCorporate) { _, isCorporate in
+            if isCorporate && corporateBooths.isEmpty {
+                corporateBooths = database.corporateBooths()
+            }
         }
         .onChange(of: isDatabaseInitialized) {
             if !isDatabaseInitialized {
@@ -219,9 +225,15 @@ struct CatalogView: View {
                     dayID: selectedDayID,
                     database: database
                 )
+                let circles: [ComiketCircle]
+                if let connection = await database.newReadOnlyTextConnection() {
+                    circles = Database.circles(circleIdentifiers, from: connection)
+                } else {
+                    circles = []
+                }
 
                 await MainActor.run {
-                    catalogCache.displayedCircles = database.circles(circleIdentifiers)
+                    catalogCache.displayedCircles = circles
                     if animated {
                         withAnimation(.smooth.speed(2.0)) {
                             catalogCache.isLoading = false

@@ -90,9 +90,12 @@ class Events {
             participation = [:]
             participationUserDefault = participation
         }
-        // Sync to shared UserDefaults after all stored properties are initialized
-        UserDefaults(suiteName: "group.com.tsubuzaki.CiRCLES")?
-            .set(storedEventNumber, forKey: activeEventNumberKey)
+        // Sync to shared UserDefaults off the main thread after init
+        let key = activeEventNumberKey
+        Task.detached(priority: .utility) {
+            UserDefaults(suiteName: "group.com.tsubuzaki.CiRCLES")?
+                .set(storedEventNumber, forKey: key)
+        }
     }
 
     @MainActor

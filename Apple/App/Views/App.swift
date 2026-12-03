@@ -60,7 +60,7 @@ struct CirclesApp: App {
                 orientation.update()
                 navigator.connectActivityButtons(database: database)
                 sharedBuys.connectActivityButtons()
-                sharedBuys.restore()
+                sharedBuys.restoreAsync()
                 appDelegate.onSharedBuysEvent = { token in
                     if let token {
                         sharedBuys.applyPushToken(token, environment: Self.pushEnvironment)
