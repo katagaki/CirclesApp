@@ -37,6 +37,7 @@ class Authenticator {
     var isFetchingLoginInformation: Bool = false
 
     @ObservationIgnored var client: OpenIDClient?
+    @ObservationIgnored private var isPrefetchingCredentials: Bool = false
 
     var canLogin: Bool {
         isAuthEnabled && isLoginAvailable && client != nil
@@ -171,6 +172,7 @@ class Authenticator {
         let clientKey = keychainClientKey
         let tokenKey = keychainAuthTokenKey
         let storedExpiry = UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date
+        isPrefetchingCredentials = true
 
         Task.detached(priority: .userInitiated) { [weak self] in
             let keychain = Keychain(service: keychainService)
@@ -187,11 +189,13 @@ class Authenticator {
             }()
             await MainActor.run {
                 guard let self else { return }
+                self.isPrefetchingCredentials = false
                 if self.client == nil {
                     self.client = restoredClient
                 }
                 self.bootstrap(
                     isConnected: self.onlineState == .undetermined ? isConnected : (self.onlineState == .online),
+                    hasPrefetchedCredentials: true,
                     prefetchedToken: restoredToken,
                     prefetchedExpiry: storedExpiry
                 )
@@ -201,6 +205,7 @@ class Authenticator {
 
     func bootstrap(
         isConnected: Bool,
+        hasPrefetchedCredentials: Bool = false,
         prefetchedToken: OpenIDToken? = nil,
         prefetchedExpiry: Date? = nil
     ) {
@@ -208,19 +213,24 @@ class Authenticator {
         onlineState = isConnected ? .online : .offline
 
         if isOfflineModeActive {
-            restoreOfflineModeSession()
+            restoreOfflineModeSession(
+                prefetchedToken: hasPrefetchedCredentials ? prefetchedToken : nil,
+                prefetchedExpiry: hasPrefetchedCredentials ? prefetchedExpiry : nil
+            )
             isReady = true
             return
         }
 
         let didRestore: Bool
-        if let prefetchedToken, let prefetchedExpiry, prefetchedExpiry > .now {
-            self.token = prefetchedToken
-            self.tokenExpiryDate = prefetchedExpiry
-            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
-            didRestore = true
-        } else if prefetchedToken == nil && prefetchedExpiry == nil {
-            didRestore = false
+        if hasPrefetchedCredentials {
+            if let prefetchedToken, let prefetchedExpiry, prefetchedExpiry > .now {
+                self.token = prefetchedToken
+                self.tokenExpiryDate = prefetchedExpiry
+                UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+                didRestore = true
+            } else {
+                didRestore = false
+            }
         } else {
             didRestore = restoreAuthenticationFromKeychainAndDefaults()
         }
@@ -230,7 +240,8 @@ class Authenticator {
                 Task { await refreshAuthenticationToken() }
             }
         } else if !isConnected {
-            if let storedToken = prefetchedToken ?? loadStoredToken(), !storedToken.accessToken.isEmpty {
+            let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
+            if let storedToken, !storedToken.accessToken.isEmpty {
                 token = storedToken
                 tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
             } else {
@@ -245,6 +256,7 @@ class Authenticator {
 
     private func handleReachable() async {
         onlineState = .online
+        if isPrefetchingCredentials { return }
         if !isReady {
             bootstrap(isConnected: true)
             return
@@ -258,6 +270,7 @@ class Authenticator {
 
     private func handleUnreachable() {
         onlineState = .offline
+        if isPrefetchingCredentials { return }
         if !isReady {
             bootstrap(isConnected: false)
             return
