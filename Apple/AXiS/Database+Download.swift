@@ -95,6 +95,7 @@ extension Database {
             .joined(separator: "&")
             .data(using: .utf8)
 
+        async let corporateInfo = corporateDatabaseInformation(for: event, authToken: authToken)
         guard let (data, _) = try? await URLSession.shared.data(for: request),
               let info = try? JSONDecoder().decode(WebCatalogDatabase.self, from: data) else {
             return nil
@@ -104,7 +105,8 @@ extension Database {
 
         let urls = [
             info.response.databaseForText(),
-            info.response.databaseFor211By300Images()
+            info.response.databaseFor211By300Images(),
+            await corporateInfo?.response.databaseForCorporateBooths()
         ].compactMap { $0 }
 
         var totalSize: Int64 = 0

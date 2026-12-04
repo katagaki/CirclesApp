@@ -273,13 +273,16 @@ extension DataLifecycleModifier {
                     UIApplication.shared.isIdleTimerDisabled = false
                     return false
                 }
+                await oasis.setBodyText("Loading.DownloadCorporateDatabase")
+                await database.refreshCorporateDatabase(for: activeEvent, authToken: token) { progress in
+                    await oasis.setProgress(progress)
+                }
             } else {
                 database.prepare(for: activeEvent)
-            }
-
-            if !authenticator.isOfflineModeActive {
-                Task {
-                    await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
+                if !authenticator.isOfflineModeActive {
+                    Task {
+                        await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
+                    }
                 }
             }
 
