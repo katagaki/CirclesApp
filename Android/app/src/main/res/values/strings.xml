@@ -123,6 +123,7 @@
     <string name="downloading">Updating Data</string>
     <string name="downloading_text_database">Downloading event data…</string>
     <string name="downloading_image_database">Downloading images…</string>
+    <string name="downloading_corporate_database">Downloading corporate booth data…</string>
     <string name="loading_database">Loading data…</string>
 
     <!-- Toolbar -->
@@ -375,4 +376,10 @@
     <string name="corporate_no_favorites_description">Once you have added a corporate booth to your favorites, it will show up here.</string>
     <string name="corporate_favorite_sync_title">Corporate Booth Favorites</string>
     <string name="corporate_favorite_sync_message">Corporate booth favorites are stored only in this app and are not synced with Comiket Web Catalog favorites.</string>
+    <string name="corporate_download_title">Corporate Booth Support</string>
+    <string name="corporate_download_message">Browse corporate booths, view their maps, and save favorites right alongside circles. Download corporate booth data for this event now?</string>
+    <string name="download_failed_title">Couldn’t Download Event Data</string>
+    <string name="download_failed_message">Check your connection and try again.</string>
+    <string name="not_now">Not Now</string>
+    <string name="retry">Retry</string>
 </resources>

@@ -25,6 +25,10 @@ struct DataLifecycleModifier: ViewModifier {
     @State var isUpdatingData: Bool = false
     @State var isOfflineModeDownloadAlertShowing: Bool = false
     @State var isDownloadFailedAlertShowing: Bool = false
+    @State var pendingCorporateDownloadEvent: WebCatalogEvent.Response.Event?
+    @State var pendingCorporateDownloadInfo: WebCatalogDatabase?
+    @State var isCorporateDownloadPromptShowing: Bool = false
+    @State var isCorporateDownloadFailedAlertShowing: Bool = false
 
     @AppStorage(wrappedValue: false, "Database.Initialized") var isDatabaseInitialized: Bool
 
@@ -83,6 +87,28 @@ struct DataLifecycleModifier: ViewModifier {
                 }
             } message: {
                 Text("Alerts.OfflineMode.Download.Message")
+            }
+            .alert("Alerts.CorporateDownload.Title", isPresented: $isCorporateDownloadPromptShowing) {
+                Button("Shared.Download") {
+                    startPendingCorporateDownload()
+                }
+                Button("Shared.NotNow", role: .cancel) {
+                    dismissCorporateDownloadPrompt()
+                }
+            } message: {
+                Text("Alerts.CorporateDownload.Message")
+            }
+            .alert("Alerts.DownloadFailed.Title", isPresented: $isCorporateDownloadFailedAlertShowing) {
+                Button("Shared.Retry") {
+                    startPendingCorporateDownload()
+                }
+                Button("Shared.Cancel", role: .cancel) {
+                    pendingCorporateDownloadEvent = nil
+                    pendingCorporateDownloadInfo = nil
+                    unifier.show()
+                }
+            } message: {
+                Text("Alerts.DownloadFailed.Message")
             }
     }
 
@@ -185,6 +211,10 @@ extension DataLifecycleModifier {
             isReloadingData = true
             unifier.isDataReady = false
             unifier.animatesReload = animated
+            isCorporateDownloadPromptShowing = false
+            isCorporateDownloadFailedAlertShowing = false
+            pendingCorporateDownloadEvent = nil
+            pendingCorporateDownloadInfo = nil
             database.reset()
             if forceDownload {
                 isDatabaseInitialized = false
@@ -212,6 +242,7 @@ extension DataLifecycleModifier {
                             await loadDataFromDatabase(for: activeEvent)
                             await MainActor.run {
                                 finishReload(shouldResetSelections: shouldResetSelections)
+                                checkCorporateDownloadPrompt(for: activeEvent)
                             }
                         }
                     }
@@ -279,7 +310,7 @@ extension DataLifecycleModifier {
                 }
             } else {
                 database.prepare(for: activeEvent)
-                if !authenticator.isOfflineModeActive {
+                if !authenticator.isOfflineModeActive && database.hasCorporateData {
                     Task {
                         await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
                     }
@@ -319,6 +350,87 @@ extension DataLifecycleModifier {
         if !authenticator.isOfflineModeActive {
             await favorites.refresh(authToken: authenticator.token)
         }
+    }
+
+    private func corporatePromptDismissedKey(for eventNumber: Int) -> String {
+        "Corporate.DismissedDownloadPrompt.\(eventNumber)"
+    }
+
+    private func hasDismissedCorporatePrompt(for eventNumber: Int) -> Bool {
+        UserDefaults.standard.bool(forKey: corporatePromptDismissedKey(for: eventNumber))
+    }
+
+    private func markCorporatePromptDismissed(for eventNumber: Int) {
+        UserDefaults.standard.set(true, forKey: corporatePromptDismissedKey(for: eventNumber))
+    }
+
+    @MainActor
+    func checkCorporateDownloadPrompt(for event: WebCatalogEvent.Response.Event) {
+        guard !authenticator.isOfflineModeActive,
+              !authenticator.isAuthenticating,
+              backupManager.restorablePID == nil,
+              !database.hasCorporateData,
+              !hasDismissedCorporatePrompt(for: event.number),
+              !isCorporateDownloadPromptShowing,
+              let token = authenticator.token else {
+            return
+        }
+        Task {
+            let info = await database.corporateDatabaseInformation(for: event, authToken: token)
+            guard let info,
+                  planner.activeEvent?.number == event.number,
+                  !database.hasCorporateData,
+                  !isReloadingData,
+                  !authenticator.isOfflineModeActive,
+                  !authenticator.isAuthenticating,
+                  backupManager.restorablePID == nil else {
+                return
+            }
+            pendingCorporateDownloadEvent = event
+            pendingCorporateDownloadInfo = info
+            unifier.hide()
+            try? await Task.sleep(for: .seconds(0.5))
+            isCorporateDownloadPromptShowing = true
+        }
+    }
+
+    func startPendingCorporateDownload() {
+        guard let event = pendingCorporateDownloadEvent else { return }
+        let info = pendingCorporateDownloadInfo
+        let token = authenticator.token ?? OpenIDToken()
+        oasis.open {
+            Task {
+                UIApplication.shared.isIdleTimerDisabled = true
+                await oasis.setHeaderText("Shared.LoadingHeader.Download")
+                await oasis.setBodyText("Loading.DownloadCorporateDatabase")
+                let didDownload = await database.refreshCorporateDatabase(
+                    for: event,
+                    authToken: token,
+                    information: info,
+                    isActiveEvent: planner.activeEvent?.number == event.number
+                ) { progress in
+                    await oasis.setProgress(progress)
+                }
+                UIApplication.shared.isIdleTimerDisabled = false
+                oasis.close()
+                if didDownload || database.hasCorporateData {
+                    pendingCorporateDownloadEvent = nil
+                    pendingCorporateDownloadInfo = nil
+                    unifier.show()
+                } else {
+                    isCorporateDownloadFailedAlertShowing = true
+                }
+            }
+        }
+    }
+
+    func dismissCorporateDownloadPrompt() {
+        if let event = pendingCorporateDownloadEvent {
+            markCorporatePromptDismissed(for: event.number)
+        }
+        pendingCorporateDownloadEvent = nil
+        pendingCorporateDownloadInfo = nil
+        unifier.show()
     }
 
 }

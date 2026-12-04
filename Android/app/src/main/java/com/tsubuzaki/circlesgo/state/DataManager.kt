@@ -7,6 +7,7 @@ import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
+import com.tsubuzaki.circlesgo.api.catalog.WebCatalogDatabase
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogEvent
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -15,6 +16,8 @@ import com.tsubuzaki.circlesgo.demo.DemoData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 class DataManager(
@@ -31,13 +34,27 @@ class DataManager(
     private val demoState: DemoState
 ) {
 
+    data class PendingCorporateDownload(
+        val event: WebCatalogEvent.Response.Event,
+        val info: WebCatalogDatabase
+    )
+
     companion object {
         private const val TAG = "DataManager"
         private const val PREFS_NAME = "circles_prefs"
         private const val DATABASE_INITIALIZED_KEY = "Database.Initialized"
+        private const val CORPORATE_PROMPT_DISMISSED_PREFIX = "Corporate.DismissedDownloadPrompt."
     }
 
     private val prefs by lazy { context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+
+    private var pendingCorporateDownload: PendingCorporateDownload? = null
+
+    private val _isCorporateDownloadPromptShowing = MutableStateFlow(false)
+    val isCorporateDownloadPromptShowing: StateFlow<Boolean> = _isCorporateDownloadPromptShowing
+
+    private val _isCorporateDownloadFailed = MutableStateFlow(false)
+    val isCorporateDownloadFailed: StateFlow<Boolean> = _isCorporateDownloadFailed
 
     @Volatile
     private var isReloadingData = false
@@ -45,6 +62,13 @@ class DataManager(
     private var isDatabaseInitialized: Boolean
         get() = prefs.getBoolean(DATABASE_INITIALIZED_KEY, false)
         set(value) = prefs.edit { putBoolean(DATABASE_INITIALIZED_KEY, value) }
+
+    private fun hasDismissedCorporatePrompt(eventNumber: Int): Boolean =
+        prefs.getBoolean("$CORPORATE_PROMPT_DISMISSED_PREFIX$eventNumber", false)
+
+    private fun markCorporatePromptDismissed(eventNumber: Int) {
+        prefs.edit { putBoolean("$CORPORATE_PROMPT_DISMISSED_PREFIX$eventNumber", true) }
+    }
 
     suspend fun reloadData(
         forceDownload: Boolean = false,
@@ -54,6 +78,9 @@ class DataManager(
         isReloadingData = true
 
         try {
+            pendingCorporateDownload = null
+            _isCorporateDownloadPromptShowing.value = false
+            _isCorporateDownloadFailed.value = false
             database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
             database.reset()
             if (forceDownload) {
@@ -67,9 +94,10 @@ class DataManager(
 
             events.updateActiveEvent(authenticator.onlineState.value)
             val activeEvent = events.activeEvent.value
+            val wasAlreadyDownloaded = activeEvent != null && database.isDownloaded(activeEvent)
 
             if (activeEvent != null) {
-                if (!database.isDownloaded(activeEvent)) {
+                if (!wasAlreadyDownloaded) {
                     oasis.open()
                     try {
                         loadDataFromDatabase(activeEvent, authToken)
@@ -83,7 +111,7 @@ class DataManager(
             } else {
                 finishReload(shouldResetSelections = shouldResetSelections)
             }
-            refreshFromNetwork(authToken)
+            refreshFromNetwork(authToken, wasAlreadyDownloaded)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to reload data", e)
             oasis.close()
@@ -206,10 +234,22 @@ class DataManager(
         favorites.setWcIDMappedItems(wcIDMappedItems)
     }
 
-    private suspend fun refreshFromNetwork(authToken: OpenIDToken) {
+    private suspend fun refreshFromNetwork(authToken: OpenIDToken, wasAlreadyDownloaded: Boolean) {
         if (authenticator.onlineState.value != OnlineState.ONLINE || authToken.accessToken.isEmpty()) return
         events.activeEvent.value?.let { activeEvent ->
-            CatalogDatabaseDownloader(database).refreshCorporateDatabase(activeEvent, authToken)
+            val downloader = CatalogDatabaseDownloader(database)
+            if (!wasAlreadyDownloaded || database.corporate.hasData) {
+                downloader.refreshCorporateDatabase(activeEvent, authToken)
+            } else if (!hasDismissedCorporatePrompt(activeEvent.number)) {
+                val info = downloader.fetchCorporateDatabaseInformation(activeEvent, authToken)
+                if (info != null &&
+                    events.activeEvent.value?.number == activeEvent.number &&
+                    !database.corporate.hasData
+                ) {
+                    pendingCorporateDownload = PendingCorporateDownload(activeEvent, info)
+                    _isCorporateDownloadPromptShowing.value = true
+                }
+            }
         }
         events.refresh(authToken)
         try {
@@ -219,5 +259,43 @@ class DataManager(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load favorites", e)
         }
+    }
+
+    suspend fun confirmCorporateDownload() {
+        val pending = pendingCorporateDownload ?: return
+        val authToken = authenticator.token.value ?: OpenIDToken()
+        _isCorporateDownloadPromptShowing.value = false
+        _isCorporateDownloadFailed.value = false
+        oasis.open()
+        oasis.setHeaderText(context.getString(R.string.downloading))
+        oasis.setBodyText(context.getString(R.string.downloading_corporate_database))
+        val didDownload = try {
+            CatalogDatabaseDownloader(database).refreshCorporateDatabase(
+                event = pending.event,
+                authToken = authToken,
+                informationOverride = pending.info,
+                isActiveEvent = events.activeEvent.value?.number == pending.event.number
+            ) { progress ->
+                oasis.setProgress(progress)
+            }
+        } finally {
+            oasis.close()
+        }
+        if (didDownload || database.corporate.hasData) {
+            pendingCorporateDownload = null
+        } else {
+            _isCorporateDownloadFailed.value = true
+        }
+    }
+
+    fun dismissCorporateDownloadPrompt() {
+        pendingCorporateDownload?.let { markCorporatePromptDismissed(it.event.number) }
+        pendingCorporateDownload = null
+        _isCorporateDownloadPromptShowing.value = false
+    }
+
+    fun dismissCorporateDownloadFailure() {
+        _isCorporateDownloadFailed.value = false
+        pendingCorporateDownload = null
     }
 }

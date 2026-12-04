@@ -129,6 +129,7 @@
     <string name="downloading">データ更新中</string>
     <string name="downloading_text_database">イベントデータをダウンロード中…</string>
     <string name="downloading_image_database">画像データをダウンロード中…</string>
+    <string name="downloading_corporate_database">企業ブースデータをダウンロード中…</string>
     <string name="switch_to_list">リスト表示に切り替える</string>
     <string name="switch_to_grid">グリッド表示に切り替える</string>
 
@@ -368,4 +369,10 @@
     <string name="corporate_no_favorites_description">企業ブースをお気に入りに追加すると、この画面に表示されます。</string>
     <string name="corporate_favorite_sync_title">企業ブースのお気に入り</string>
     <string name="corporate_favorite_sync_message">企業ブースのお気に入りはアプリ内にのみ保存され、コミケWebカタログのお気に入りとは同期されません。</string>
+    <string name="corporate_download_title">企業ブースに対応しました</string>
+    <string name="corporate_download_message">サークルと同じように、企業ブースの閲覧やマップ表示、お気に入り登録ができるようになりました。このイベントの企業ブースデータをダウンロードしますか？</string>
+    <string name="download_failed_title">イベントデータをダウンロードできませんでした</string>
+    <string name="download_failed_message">通信環境を確認して、もう一度お試しください。</string>
+    <string name="not_now">あとで</string>
+    <string name="retry">再試行</string>
 </resources>
