@@ -2,8 +2,6 @@ import SwiftUI
 
 private let webCatalogJPURL = "https://webcatalog.circle.ms"
 private let webCatalogENURL = "https://int.webcatalog.circle.ms"
-private let corporateBoothsJPURL = "https://webcatalog.circle.ms/booth/list"
-private let corporateBoothsENURL = "https://int.webcatalog.circle.ms/booth"
 private let comiketURL = "https://comiket.co.jp"
 private let officialXJPURL = "https://x.com/comiketofficial"
 private let officialXENURL = "https://x.com/comiket_intl"
@@ -20,8 +18,6 @@ struct MyUsefulInformationSection: View {
         Section {
             MyLinkRow(url: isJapanese ? webCatalogJPURL : webCatalogENURL,
                       title: "More.UsefulResources.WebCatalog", image: "ListIcon.WebCatalog")
-            MyLinkRow(url: isJapanese ? corporateBoothsJPURL : corporateBoothsENURL,
-                      title: "More.UsefulResources.CorporateBooths", image: "ListIcon.WebCatalog")
             MyLinkRow(url: comiketURL,
                       title: "More.UsefulResources.Comiket", image: "ListIcon.Comiket")
             MyLinkRow(url: isJapanese ? officialXJPURL : officialXENURL,

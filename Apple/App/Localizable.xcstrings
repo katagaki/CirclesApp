@@ -9916,41 +9916,6 @@
         }
       }
     },
-    "More.UsefulResources.CorporateBooths": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corporate Booths"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "企業ブース情報"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기업 부스 정보"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "企业展位信息"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "企業攤位資訊"
-          }
-        }
-      }
-    },
     "More.UsefulResources.Links": {
       "extractionState": "manual",
       "localizations": {
