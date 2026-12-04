@@ -2,6 +2,8 @@ package com.tsubuzaki.circlesgo.ui.map
 
 import android.graphics.PointF
 import android.graphics.RectF
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -12,10 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,6 +33,8 @@ import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
 import com.tsubuzaki.circlesgo.database.types.LayoutType
 import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.PopoverData
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @Composable
 fun MapGestureLayer(
@@ -81,6 +87,24 @@ fun MapGestureLayer(
         appliedTopInsetPx = topInsetPx
     }
 
+    val scope = rememberCoroutineScope()
+    var zoomJob by remember { mutableStateOf<Job?>(null) }
+    fun zoomAt(tapOffset: Offset) {
+        val startZoom = currentZoom
+        val startOffset = offset
+        val targetZoom = if (startZoom >= 3.0f - 0.01f) 1.0f else (startZoom * 2).coerceAtMost(3.0f)
+        val mapPoint = (tapOffset - startOffset) / startZoom
+        val targetOffset = Offset(viewportSize.width / 2f, viewportSize.height / 2f) - mapPoint * targetZoom
+        zoomJob?.cancel()
+        zoomJob = scope.launch {
+            animate(0f, 1f, animationSpec = tween(300)) { progress, _ ->
+                currentZoom = startZoom + (targetZoom - startZoom) * progress
+                offset = getCoercedOffset(lerp(startOffset, targetOffset, progress))
+            }
+            onZoomChange(targetZoom)
+        }
+    }
+
     LaunchedEffect(scrollToPosition, currentZoom, viewportSize, canvasWidth, canvasHeight, topInset) {
         scrollToPosition?.let {
             if (viewportSize != IntSize.Zero && canvasWidth.value > 0 && canvasHeight.value > 0) {
@@ -107,6 +131,7 @@ fun MapGestureLayer(
             .onSizeChanged { viewportSize = it }
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
+                    zoomJob?.cancel()
                     val oldZoom = currentZoom
                     val newZoom = (currentZoom * zoom).coerceIn(0.5f, 3.0f)
                     onZoomChange(newZoom)
@@ -124,6 +149,8 @@ fun MapGestureLayer(
                     val mapX = (pressOffset.x - offset.x) / currentZoom / density.density
                     val mapY = (pressOffset.y - offset.y) / currentZoom / density.density
                     currentOnLongPress(mapX, mapY)
+                }, onDoubleTap = { tapOffset ->
+                    zoomAt(tapOffset)
                 }) { tapOffset ->
                     val mapX = (tapOffset.x - offset.x) / currentZoom
                     val mapY = (tapOffset.y - offset.y) / currentZoom

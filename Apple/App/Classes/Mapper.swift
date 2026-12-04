@@ -20,6 +20,7 @@ class Mapper {
     var popoverData: PopoverData?
     var popoverPosition: CGPoint?
     var scrollToPosition: CGPoint?
+    var zoomToPosition: CGPoint?
 
     var highlightData: HighlightData?
     var highlightTarget: ComiketCircle?

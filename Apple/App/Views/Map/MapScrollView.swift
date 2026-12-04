@@ -86,6 +86,13 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             }
         }
 
+        if let position = mapper.zoomToPosition {
+            zoom(scrollView, to: position)
+            Task {
+                mapper.zoomToPosition = nil
+            }
+        }
+
         if let position = mapper.scrollToPosition {
             let zoomScale = scrollView.zoomScale
 
@@ -112,6 +119,23 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
                 mapper.scrollToPosition = nil
             }
         }
+    }
+
+    private func zoom(_ scrollView: UIScrollView, to position: CGPoint) {
+        let targetScale = scrollView.zoomScale >= scrollView.maximumZoomScale - 0.01
+            ? 1.0
+            : min(scrollView.zoomScale * 2.0, scrollView.maximumZoomScale)
+        let size = CGSize(
+            width: scrollView.bounds.width / targetScale,
+            height: scrollView.bounds.height / targetScale
+        )
+        let rect = CGRect(
+            x: position.x - size.width / 2,
+            y: position.y - size.height / 2,
+            width: size.width,
+            height: size.height
+        )
+        scrollView.zoom(to: rect, animated: true)
     }
 
     func makeCoordinator() -> Coordinator {
