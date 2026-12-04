@@ -105,6 +105,7 @@ struct DataLifecycleModifier: ViewModifier {
                 Button("Shared.Cancel", role: .cancel) {
                     pendingCorporateDownloadEvent = nil
                     pendingCorporateDownloadInfo = nil
+                    unifier.show()
                 }
             } message: {
                 Text("Alerts.DownloadFailed.Message")
@@ -385,6 +386,8 @@ extension DataLifecycleModifier {
             }
             pendingCorporateDownloadEvent = event
             pendingCorporateDownloadInfo = info
+            unifier.hide()
+            try? await Task.sleep(for: .seconds(0.5))
             isCorporateDownloadPromptShowing = true
         }
     }
@@ -411,6 +414,7 @@ extension DataLifecycleModifier {
                 if didDownload || database.hasCorporateData {
                     pendingCorporateDownloadEvent = nil
                     pendingCorporateDownloadInfo = nil
+                    unifier.show()
                 } else {
                     isCorporateDownloadFailedAlertShowing = true
                 }
@@ -424,6 +428,7 @@ extension DataLifecycleModifier {
         }
         pendingCorporateDownloadEvent = nil
         pendingCorporateDownloadInfo = nil
+        unifier.show()
     }
 
 }
