@@ -56,6 +56,7 @@ import com.tsubuzaki.circlesgo.ui.theme.CirclesGoTheme
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysHost
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import com.tsubuzaki.circlesgo.ui.guest.GuestView
+import com.tsubuzaki.circlesgo.ui.shared.CorporateDownloadDialog
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysDebugScreen
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedView
 import kotlinx.coroutines.flow.first
@@ -286,6 +287,8 @@ class MainActivity : ComponentActivity() {
                                     auth.resetAuthentication()
                                 }
                             )
+
+                            CorporateDownloadDialog(dataManager = dataManager)
                         }
                     }
                 }

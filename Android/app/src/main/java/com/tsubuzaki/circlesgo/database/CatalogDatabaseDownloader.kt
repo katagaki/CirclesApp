@@ -69,10 +69,14 @@ class CatalogDatabaseDownloader(
     suspend fun refreshCorporateDatabase(
         event: WebCatalogEvent.Response.Event,
         authToken: OpenIDToken,
-        isActiveEvent: Boolean = true
+        informationOverride: WebCatalogDatabase? = null,
+        isActiveEvent: Boolean = true,
+        updateProgress: suspend (Double?) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         val corporate = catalogDatabase.corporate
-        val information = fetchCorporateDatabaseInformation(event, authToken) ?: return@withContext false
+        val information = informationOverride
+            ?: fetchCorporateDatabaseInformation(event, authToken)
+            ?: return@withContext false
         val downloadURL = information.response.databaseForCorporateBooths() ?: return@withContext false
         val destination = corporate.file(event.number)
         if (destination.exists() && corporate.updateDate(event.number) == information.response.updateDate) {
@@ -80,11 +84,14 @@ class CatalogDatabaseDownloader(
         }
         val dataStoreDir = catalogDatabase.dataStoreDir
         val zipped = try {
-            Downloader().download(downloadURL, dataStoreDir)
+            Downloader().download(downloadURL, dataStoreDir) { progress ->
+                updateProgress(progress)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Corporate database download failed", e)
             return@withContext false
         }
+        updateProgress(null)
         if (isActiveEvent) corporate.disconnect()
         val unzipped = unzip(zipped, dataStoreDir) {} ?: return@withContext false
         if (unzipped.name != destination.name) {
@@ -96,11 +103,11 @@ class CatalogDatabaseDownloader(
         true
     }
 
-    private fun fetchCorporateDatabaseInformation(
+    suspend fun fetchCorporateDatabaseInformation(
         event: WebCatalogEvent.Response.Event,
         authToken: OpenIDToken
-    ): WebCatalogDatabase? {
-        return try {
+    ): WebCatalogDatabase? = withContext(Dispatchers.IO) {
+        try {
             val url = URL(
                 "${Endpoints.circleMsAPIEndpoint}/CatalogBase/Booth/?event_id=${event.id}&event_no=${event.number}"
             )
@@ -108,7 +115,7 @@ class CatalogDatabaseDownloader(
             connection.requestMethod = "GET"
             connection.setRequestProperty("Authorization", "Bearer ${authToken.accessToken}")
             try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
                 val body = connection.inputStream.bufferedReader().readText()
                 json.decodeFromString<WebCatalogDatabase>(body)
                     .takeIf { it.response.databaseForCorporateBooths() != null }
