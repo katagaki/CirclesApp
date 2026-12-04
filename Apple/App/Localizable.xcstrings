@@ -261,6 +261,76 @@
         }
       }
     },
+    "Alerts.CorporateDownload.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse corporate booths, view their maps, and save favorites right alongside circles. Download corporate booth data for this event now?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サークルと同じように、企業ブースの閲覧やマップ表示、お気に入り登録ができるようになりました。このイベントの企業ブースデータをダウンロードしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서클과 함께 기업 부스를 둘러보고, 지도를 확인하며, 즐겨찾기에 저장할 수 있습니다. 이 이벤트의 기업 부스 데이터를 지금 다운로드할까요?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在可以与社团一起浏览企业展位、查看地图并添加收藏。要立即下载此活动的企业展位数据吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在可以與社團一起瀏覽企業展位、查看地圖並加入收藏。要立即下載此活動的企業展位資料嗎？"
+          }
+        }
+      }
+    },
+    "Alerts.CorporateDownload.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corporate Booth Support"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業ブースに対応しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기업 부스 지원"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企业展位支持"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業展位支援"
+          }
+        }
+      }
+    },
     "Alerts.CorporateFavoriteSync.Message": {
       "extractionState": "manual",
       "localizations": {
@@ -7063,6 +7133,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在載入資料…"
+          }
+        }
+      }
+    },
+    "Loading.DownloadCorporateDatabase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading corporate booth data…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企業ブースデータをダウンロード中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기업 부스 데이터 다운로드 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载企业展位数据…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下載企業展位資料…"
           }
         }
       }
@@ -15398,6 +15503,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入備註（選填）"
+          }
+        }
+      }
+    },
+    "Shared.NotNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後再說"
           }
         }
       }

@@ -41,18 +41,25 @@ extension Database {
     public func refreshCorporateDatabase(
         for event: WebCatalogEvent.Response.Event,
         authToken: OpenIDToken,
+        information: WebCatalogDatabase? = nil,
         isActiveEvent: Bool = true,
         updateProgress: @escaping (Double?) async -> Void = { _ in }
     ) async -> Bool {
-        guard let dataStoreURL,
-              let information = await corporateDatabaseInformation(for: event, authToken: authToken),
-              let downloadURL = information.response.databaseForCorporateBooths() else {
+        guard let dataStoreURL else { return false }
+        let resolvedInformation: WebCatalogDatabase?
+        if let information {
+            resolvedInformation = information
+        } else {
+            resolvedInformation = await corporateDatabaseInformation(for: event, authToken: authToken)
+        }
+        guard let resolvedInformation,
+              let downloadURL = resolvedInformation.response.databaseForCorporateBooths() else {
             return false
         }
         let destinationURL = dataStoreURL.appending(path: Database.corporateDatabaseName(for: event.number))
         let updateDateKey = Database.corporateUpdateDateKey(forEvent: event.number)
         let isPresent = FileManager.default.fileExists(atPath: destinationURL.path(percentEncoded: false))
-        if isPresent, UserDefaults.standard.string(forKey: updateDateKey) == information.response.updateDate {
+        if isPresent, UserDefaults.standard.string(forKey: updateDateKey) == resolvedInformation.response.updateDate {
             return false
         }
 
@@ -68,7 +75,7 @@ extension Database {
                 return false
             }
         }
-        UserDefaults.standard.set(information.response.updateDate, forKey: updateDateKey)
+        UserDefaults.standard.set(resolvedInformation.response.updateDate, forKey: updateDateKey)
         if isActiveEvent {
             corporateDatabaseURL = destinationURL
             clearDecodedImages()
