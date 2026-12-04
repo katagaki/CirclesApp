@@ -69,7 +69,7 @@ class Navigator(
 
     enum class Mode { EFFICIENT, PRIORITIZED }
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs by lazy { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     var route by mutableStateOf<PlannedRoute?>(null)
         private set
@@ -108,9 +108,9 @@ class Navigator(
     var priorityRequest by mutableStateOf<((List<WebCatalogColor>) -> Unit)?>(null)
         private set
 
-    var hasSeenOnboarding by mutableStateOf(prefs.getBoolean(HAS_SEEN_ONBOARDING_KEY, false))
+    var hasSeenOnboarding by mutableStateOf(false)
         private set
-    var hidesSafetyAlert by mutableStateOf(prefs.getBoolean(HIDES_SAFETY_ALERT_KEY, false))
+    var hidesSafetyAlert by mutableStateOf(false)
         private set
 
     private var guideContext: GuideContext? = null
@@ -119,7 +119,22 @@ class Navigator(
     private var planningJob: Job? = null
     private var retryJob: Job? = null
     private var hallsJob: Job? = null
-    private var savedSession: GuideSession? = GuideSession.load(context)
+    private var savedSession: GuideSession? = null
+
+    init {
+        scope.launch {
+            val (seen, hides, session) = withContext(Dispatchers.IO) {
+                Triple(
+                    prefs.getBoolean(HAS_SEEN_ONBOARDING_KEY, false),
+                    prefs.getBoolean(HIDES_SAFETY_ALERT_KEY, false),
+                    GuideSession.load(context)
+                )
+            }
+            hasSeenOnboarding = seen
+            hidesSafetyAlert = hides
+            savedSession = session
+        }
+    }
 
     val isActive: Boolean get() = route != null || isPlanning || isTrapped
 
@@ -286,14 +301,7 @@ class Navigator(
         hallsJob?.cancel()
         hallsJob = scope.launch {
             val fetcher = DataFetcher(database.getTextDatabase())
-            halls = fetcher.hallAreas(mapID)
-            if (hall == null || day == null) return@launch
-            val key = mapKey(mapID, day)
-            if (walkableMapKey == key) return@launch
-            val map = buildMap(hall, day, tables(mapID)) ?: return@launch
-            if (!this.isActive) return@launch
-            walkableMap = map
-            walkableMapKey = key
+            halls = withContext(Dispatchers.IO) { fetcher.hallAreas(mapID) }
         }
     }
 

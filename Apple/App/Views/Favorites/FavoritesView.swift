@@ -131,31 +131,36 @@ struct FavoritesView: View {
     func prepareCircles(using favoriteItems: [UserFavorites.Response.FavoriteItem]) async {
         let favoriteCircleIdentifiers = await Favorites.mapped(using: favoriteItems, database: database)
         let mapIDsByBlockID = await mapIDsByBlockID()
+        let selectedDateID = selections.date?.id
 
-        await MainActor.run {
-            var favoriteCircles: [String: [ComiketCircle]] = [:]
-            var hasUncoloredFavorites: Bool = false
+        await Task.detached(priority: .userInitiated) {
+            var grouped: [String: [ComiketCircle]] = [:]
+            var hasUncolored: Bool = false
 
-            for colorKey in favoriteCircleIdentifiers.keys.sorted() {
-                if let circleIdentifiers = favoriteCircleIdentifiers[colorKey] {
-                    var circles = database.circles(circleIdentifiers)
-                    circles.sort(by: {$0.id < $1.id})
-                    if let selectedDate = selections.date {
-                        circles = circles.filter({ $0.day == selectedDate.id })
+            if let connection = await database.newReadOnlyTextConnection() {
+                for colorKey in favoriteCircleIdentifiers.keys.sorted() {
+                    if let circleIdentifiers = favoriteCircleIdentifiers[colorKey] {
+                        var circles = Database.circles(circleIdentifiers, from: connection)
+                        circles.sort(by: { $0.id < $1.id })
+                        if let selectedDateID {
+                            circles = circles.filter({ $0.day == selectedDateID })
+                        }
+                        if colorKey == WebCatalogColor.uncolored.rawValue && !circles.isEmpty {
+                            hasUncolored = true
+                        }
+                        grouped[String(colorKey)] = circles
                     }
-                    if colorKey == WebCatalogColor.uncolored.rawValue && !circles.isEmpty {
-                        hasUncoloredFavorites = true
-                    }
-                    favoriteCircles[String(colorKey)] = circles
                 }
             }
 
-            self.filters.mapIDsByBlockID = mapIDsByBlockID
-            self.filters.hasUncoloredFavorites = hasUncoloredFavorites
-            withAnimation(.smooth.speed(2.0)) {
-                self.favorites.circles = favoriteCircles
+            await MainActor.run {
+                self.filters.mapIDsByBlockID = mapIDsByBlockID
+                self.filters.hasUncoloredFavorites = hasUncolored
+                withAnimation(.smooth.speed(2.0)) {
+                    self.favorites.circles = grouped
+                }
             }
-        }
+        }.value
     }
 
     func mapIDsByBlockID() async -> [Int: Int] {

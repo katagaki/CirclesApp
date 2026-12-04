@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.sharedbuys
 
 import android.content.Context
+import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
 /**
@@ -27,8 +28,16 @@ object SharedBuysPush {
             .apply()
     }
 
+    fun ensureInitialized(context: Context) {
+        val appContext = context.applicationContext
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            FirebaseApp.initializeApp(appContext)
+        }
+    }
+
     /** Fetches the token if it is not cached yet, reconnecting once so the relay learns it. */
     fun refresh(context: Context, onFresh: (String) -> Unit) {
+        ensureInitialized(context)
         val known = token(context)
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             if (token.isNullOrEmpty() || token == known) return@addOnSuccessListener

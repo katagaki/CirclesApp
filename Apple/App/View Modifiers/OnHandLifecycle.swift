@@ -14,12 +14,12 @@ struct OnHandLifecycle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear {
+            .task(priority: .utility) {
                 OnHandSync.shared.onIntentReceived = { intent in
                     Task { await apply(intent) }
                 }
                 OnHandSync.shared.activate()
-                Task { await pushPayload() }
+                await pushPayload()
             }
             .onChange(of: favorites.items?.count) {
                 Task { await pushPayload() }

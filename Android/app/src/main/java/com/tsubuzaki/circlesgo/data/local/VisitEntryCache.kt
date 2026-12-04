@@ -10,7 +10,7 @@ class VisitEntryCache(context: Context) {
     companion object {
         private const val PREFS_NAME = "circles_visit_entries_cache"
         private const val ENTRIES_KEY = "cached_entries"
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json by lazy { Json { ignoreUnknownKeys = true } }
     }
 
     @Serializable
@@ -20,7 +20,8 @@ class VisitEntryCache(context: Context) {
         val visitDate: Long? = null
     )
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     fun all(): List<VisitEntry> {
         return loadAll()

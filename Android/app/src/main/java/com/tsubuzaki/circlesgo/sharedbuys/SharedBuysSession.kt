@@ -24,11 +24,11 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     private val relay = SharedBuysRelay(context, scope)
     private val bluetooth =
         if (BuildConfig.SHARED_BUYS_BLUETOOTH) SharedBuysBluetooth(context) else null
-    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private val json by lazy { Json { ignoreUnknownKeys = true; explicitNulls = false } }
 
     var status by mutableStateOf("idle")
         private set
-    var relayBaseUrl by mutableStateOf(SharedBuysRelays.baseUrl(context))
+    var relayBaseUrl by mutableStateOf("")
     var actorPid by mutableStateOf(0)
     var nickname by mutableStateOf("")
 
@@ -42,6 +42,9 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
      * app keeping to the role it advertised.
      */
     var isGuest by mutableStateOf(false)
+        private set
+    @Volatile
+    var isIdentityLoaded: Boolean = false
         private set
     var isDebugVisible by mutableStateOf(false)
     var bluetoothPeers by mutableStateOf(0)
@@ -57,7 +60,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     var imageRevision by mutableStateOf(0)
         private set
     private val imageFetches = mutableSetOf<String>()
-    private val imageCache = java.io.File(context.cacheDir, "shared-buys-images").apply { mkdirs() }
+    private val imageCache = java.io.File(context.cacheDir, "shared-buys-images")
     /** Photos to send once a socket is up, which is how a rotation carries them across. */
     private val pendingImages = mutableListOf<Triple<ByteArray, String, Int>>()
 
@@ -290,9 +293,46 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         return minted
     }
 
+    fun restoreAsync() {
+        scope.launch {
+            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val baseUrl = SharedBuysRelays.baseUrl(context)
+                val preferences = context.getSharedPreferences("circles", Context.MODE_PRIVATE)
+                val guest = preferences.getBoolean(GUEST_MODE_KEY, false)
+                val storedPid = preferences.getInt("My.LastKnownPID", 0)
+                val storedNickname = preferences.getString("My.LastKnownNickname", null)
+                val guestName = if (guest) guestNickname() else null
+                val snapshot = store.load()
+                Triple(baseUrl, Pair(guest, Triple(storedPid, storedNickname, guestName)), snapshot)
+            }
+            val (baseUrl, identity, snapshot) = loaded
+            if (relayBaseUrl.isEmpty()) relayBaseUrl = baseUrl
+            val (guest, details) = identity
+            isGuest = guest
+            if (guest) {
+                actorPid = localActorId()
+                nickname = details.third ?: ""
+            } else {
+                actorPid = if (details.first != 0) details.first else localActorId()
+                if (!details.second.isNullOrEmpty()) nickname = details.second!!
+                if (nickname.isEmpty()) nickname = context.getString(R.string.buys_shared_you)
+            }
+            isIdentityLoaded = true
+            if (snapshot != null) {
+                applySnapshot(snapshot)
+            }
+        }
+    }
+
     fun restore() {
+        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl(context)
         adoptIdentity()
+        isIdentityLoaded = true
         val snapshot = store.load() ?: return
+        applySnapshot(snapshot)
+    }
+
+    private fun applySnapshot(snapshot: SharedBuysSnapshot) {
         sessionKey = snapshot.sessionKey.fromBase64Url()
         deviceId = snapshot.deviceId
         deviceAuthKey = snapshot.deviceAuthKey?.fromBase64Url() ?: SharedBuysCrypto.newDeviceAuthKey()
@@ -513,6 +553,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         // The token is cached, so the first hello of a cold start carries it; a token
         // minted later reconnects once, and only once, through onFresh.
         SharedBuysPush.refresh(context) { if (isActive) connect() }
+        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl(context)
         relay.connect(
             SharedBuysRelay.Endpoint(
                 relayBaseUrl,
@@ -858,6 +899,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                 return@launch
             }
             if (sessionKey?.contentEquals(key) != true) return@launch
+            imageCache.mkdirs()
             java.io.File(imageCache, imageId!!).writeBytes(image)
             append(SharedBuyKind.SET_IMAGE, itemId, circleId, imageId, null)
             imageSends.remove(itemId)
@@ -893,6 +935,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                         runCatching { SharedBuysCrypto.openImage(it, key, room, imageId) }.getOrNull()
                     }
                     if (image != null) {
+                        imageCache.mkdirs()
                         java.io.File(imageCache, imageId).writeBytes(image)
                         relay.acknowledgeImage(imageId)
                     }

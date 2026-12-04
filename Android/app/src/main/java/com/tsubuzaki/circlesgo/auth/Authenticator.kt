@@ -26,12 +26,12 @@ import java.net.URLEncoder
 
 class Authenticator(
     private val context: Context,
-    private val client: OpenIDClient
+    client: OpenIDClient? = null
 ) {
 
     companion object {
         private const val TAG = "Authenticator"
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json by lazy { Json { ignoreUnknownKeys = true } }
 
         fun loadClient(context: Context): OpenIDClient {
             val inputStream = context.assets.open("OpenID.json")
@@ -39,6 +39,8 @@ class Authenticator(
             return json.decodeFromString(OpenIDClient.serializer(), jsonString)
         }
     }
+
+    private val client: OpenIDClient by lazy { client ?: loadClient(context) }
 
     private val tokenStore = TokenStore(context)
 
@@ -63,6 +65,8 @@ class Authenticator(
     private var code: String? = null
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile
+    private var isTornDown: Boolean = false
 
     val authURL: String
         get() {
@@ -83,26 +87,10 @@ class Authenticator(
     // MARK: Reachability
 
     fun setupReachability(scope: CoroutineScope) {
-        val connectivityManager =
-            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                handleReachable()
-            }
-
-            override fun onLost(network: Network) {
-                handleUnreachable()
-            }
-        }
-        networkCallback = callback
-
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        connectivityManager.registerNetworkCallback(request, callback)
-
         scope.launch(Dispatchers.IO) {
+            val connectivityManager =
+                context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
             val activeNetwork = connectivityManager.activeNetwork
             val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
             if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
@@ -110,10 +98,31 @@ class Authenticator(
             } else {
                 handleUnreachable()
             }
+
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    handleReachable()
+                }
+
+                override fun onLost(network: Network) {
+                    handleUnreachable()
+                }
+            }
+
+            synchronized(this@Authenticator) {
+                if (isTornDown) return@launch
+                networkCallback = callback
+                val request = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                connectivityManager.registerNetworkCallback(request, callback)
+            }
         }
     }
 
+    @Synchronized
     fun teardownReachability() {
+        isTornDown = true
         networkCallback?.let {
             val connectivityManager =
                 context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -132,21 +141,34 @@ class Authenticator(
             } else {
                 _isReady.value = true
             }
+        } else if (_token.value?.accessToken.isNullOrEmpty()) {
+            restoreAuthenticationFromStore()
         }
     }
 
     @Synchronized
     private fun handleUnreachable() {
         _onlineState.value = OnlineState.OFFLINE
-        useOfflineAuthenticationToken()
         if (!_isReady.value) {
+            if (!restoreAuthenticationFromStore()) {
+                val stored = if (tokenStore.hasStoredToken()) tokenStore.getToken() else null
+                if (stored != null && stored.accessToken.isNotEmpty()) {
+                    _token.value = stored
+                    _tokenExpiryDate.value = tokenStore.getTokenExpiryDate()
+                } else {
+                    useOfflineAuthenticationToken()
+                }
+            }
             _isReady.value = true
+        } else {
+            useOfflineAuthenticationToken()
         }
     }
 
     // MARK: Authentication
 
     private fun restoreAuthenticationFromStore(): Boolean {
+        if (!tokenStore.hasStoredToken()) return false
         val expiryDate = tokenStore.getTokenExpiryDate()
         if (expiryDate > System.currentTimeMillis()) {
             val savedToken = tokenStore.getToken()
@@ -162,7 +184,9 @@ class Authenticator(
     fun resetAuthentication() {
         code = null
         _token.value = null
-        tokenStore.clearAll()
+        if (tokenStore.hasStoredToken()) {
+            tokenStore.clearAll()
+        }
         _isAuthenticating.value = true
     }
 
@@ -196,7 +220,9 @@ class Authenticator(
     }
 
     private fun useOfflineAuthenticationToken() {
-        _token.value = OpenIDToken()
+        if (_token.value == null) {
+            _token.value = OpenIDToken()
+        }
     }
 
     suspend fun refreshAuthenticationToken() {

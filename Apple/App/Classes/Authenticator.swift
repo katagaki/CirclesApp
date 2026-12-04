@@ -37,6 +37,7 @@ class Authenticator {
     var isFetchingLoginInformation: Bool = false
 
     @ObservationIgnored var client: OpenIDClient?
+    @ObservationIgnored private var isPrefetchingCredentials: Bool = false
 
     var canLogin: Bool {
         isAuthEnabled && isLoginAvailable && client != nil
@@ -65,7 +66,6 @@ class Authenticator {
 
     init() {
         self.client = nil
-        self.client = restoreClientFromKeychain()
         if let offlineModeExpiryDate = UserDefaults.standard.object(forKey: offlineModeExpiryDateKey) as? Date {
             if offlineModeExpiryDate > .now {
                 isOfflineModeActive = true
@@ -157,50 +157,93 @@ class Authenticator {
     }
 
     func setupReachability() {
-        guard let reachability else {
-            bootstrap(isConnected: false)
-            return
-        }
-        reachability.whenReachable = { [weak self] _ in
-            Task { await self?.handleReachable() }
-        }
-        reachability.whenUnreachable = { [weak self] _ in
-            Task { self?.handleUnreachable() }
-        }
-        do {
-            try reachability.startNotifier()
-            // The notifier normally fires an initial callback that calls bootstrap,
-            // but if it never does the app would hang on the loading screen forever.
-            // Fall back to a connectivity-agnostic bootstrap after a short grace period.
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(3))
-                guard let self, !self.isReady else { return }
-                self.bootstrap(isConnected: self.onlineState == .online)
+        if let reachability {
+            reachability.whenReachable = { [weak self] _ in
+                Task { await self?.handleReachable() }
             }
-        } catch {
-            debugPrint(error.localizedDescription)
-            bootstrap(isConnected: false)
+            reachability.whenUnreachable = { [weak self] _ in
+                Task { self?.handleUnreachable() }
+            }
+            try? reachability.startNotifier()
+        }
+
+        let isConnected = reachability.map { $0.connection != .unavailable } ?? false
+        let keychainService = "com.tsubuzaki.CiRCLES"
+        let clientKey = keychainClientKey
+        let tokenKey = keychainAuthTokenKey
+        let storedExpiry = UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date
+        isPrefetchingCredentials = true
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let keychain = Keychain(service: keychainService)
+            let decoder = JSONDecoder()
+            let restoredClient: OpenIDClient? = {
+                guard let string = try? keychain.get(clientKey),
+                      let data = string.data(using: .utf8) else { return nil }
+                return try? decoder.decode(OpenIDClient.self, from: data)
+            }()
+            let restoredToken: OpenIDToken? = {
+                guard let string = try? keychain.get(tokenKey),
+                      let data = string.data(using: .utf8) else { return nil }
+                return try? decoder.decode(OpenIDToken.self, from: data)
+            }()
+            await MainActor.run {
+                guard let self else { return }
+                self.isPrefetchingCredentials = false
+                if self.client == nil {
+                    self.client = restoredClient
+                }
+                self.bootstrap(
+                    isConnected: self.onlineState == .undetermined ? isConnected : (self.onlineState == .online),
+                    hasPrefetchedCredentials: true,
+                    prefetchedToken: restoredToken,
+                    prefetchedExpiry: storedExpiry
+                )
+            }
         }
     }
 
-    func bootstrap(isConnected: Bool) {
+    func bootstrap(
+        isConnected: Bool,
+        hasPrefetchedCredentials: Bool = false,
+        prefetchedToken: OpenIDToken? = nil,
+        prefetchedExpiry: Date? = nil
+    ) {
         guard !isReady else { return }
         onlineState = isConnected ? .online : .offline
 
         if isOfflineModeActive {
-            restoreOfflineModeSession()
+            restoreOfflineModeSession(
+                prefetchedToken: hasPrefetchedCredentials ? prefetchedToken : nil,
+                prefetchedExpiry: hasPrefetchedCredentials ? prefetchedExpiry : nil
+            )
             isReady = true
             return
         }
 
-        if restoreAuthenticationFromKeychainAndDefaults() {
+        let didRestore: Bool
+        if hasPrefetchedCredentials {
+            if let prefetchedToken, let prefetchedExpiry, prefetchedExpiry > .now {
+                self.token = prefetchedToken
+                self.tokenExpiryDate = prefetchedExpiry
+                UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+                didRestore = true
+            } else {
+                didRestore = false
+            }
+        } else {
+            didRestore = restoreAuthenticationFromKeychainAndDefaults()
+        }
+
+        if didRestore {
             if isConnected && tokenExpiryDate.addingTimeInterval(-3600) < .now {
                 Task { await refreshAuthenticationToken() }
             }
         } else if !isConnected {
-            if let storedToken = loadStoredToken(), !storedToken.accessToken.isEmpty {
+            let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
+            if let storedToken, !storedToken.accessToken.isEmpty {
                 token = storedToken
-                tokenExpiryDate = (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
+                tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
             } else {
                 useOfflineAuthenticationToken()
             }
@@ -213,6 +256,7 @@ class Authenticator {
 
     private func handleReachable() async {
         onlineState = .online
+        if isPrefetchingCredentials { return }
         if !isReady {
             bootstrap(isConnected: true)
             return
@@ -226,6 +270,7 @@ class Authenticator {
 
     private func handleUnreachable() {
         onlineState = .offline
+        if isPrefetchingCredentials { return }
         if !isReady {
             bootstrap(isConnected: false)
             return

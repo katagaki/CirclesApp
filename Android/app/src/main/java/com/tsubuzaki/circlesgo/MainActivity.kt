@@ -70,8 +70,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val client = Authenticator.loadClient(this)
-        val auth = Authenticator(this, client)
+        val auth = Authenticator(this)
         authenticator = auth
         auth.setupReachability(lifecycleScope)
 
@@ -90,9 +89,11 @@ class MainActivity : ComponentActivity() {
         val favoritesAPI = FavoritesAPI(favoritesCache)
         val webCutImageCache = WebCutImageCache(this)
         val buysCache = BuysCache(this)
-        val visitsState = VisitsState(VisitEntryCache(this))
+        val visitsState = VisitsState(VisitEntryCache(this)).also { it.loadAsync(lifecycleScope) }
         val attachmentsCache = AttachmentsCache(this)
-        val corporate = CorporateState(database.corporate, CorporateCache(this))
+        val corporate = CorporateState(database.corporate, CorporateCache(this)).also {
+            it.loadCacheAsync(lifecycleScope)
+        }
 
         val dataManager = DataManager(
             context = this,
@@ -108,10 +109,11 @@ class MainActivity : ComponentActivity() {
             demoState = demoState
         )
 
-        sharedBuys = SharedBuysHost.session(this)
+        val hasDeepLink = intent.data?.scheme == "circles-app"
+        sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 
-        handleDeepLink(intent)
+        if (hasDeepLink) handleDeepLink(intent)
 
         enableEdgeToEdge()
 
@@ -130,8 +132,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val corporateLoadCount by database.corporate.loadCount.collectAsState()
                     LaunchedEffect(corporateLoadCount) {
-                        corporate.reload()
-                        if (!database.corporate.hasData) selections.setIsCorporate(false, persist = false)
+                        if (corporateLoadCount > 0) {
+                            corporate.reload()
+                            if (!database.corporate.hasData) selections.setIsCorporate(false, persist = false)
+                        }
                     }
                     val buys = sharedBuys
                     if (buys != null && buys.isDebugVisible) {
@@ -220,7 +224,7 @@ class MainActivity : ComponentActivity() {
                             return@Surface
                         } else if (isAuthenticating || token == null) {
                             LoginView(
-                                authURL = auth.authURL,
+                                authURL = { auth.authURL },
                                 onGuestTapped = { buys?.enterGuestMode() }
                             )
                         } else {
@@ -296,7 +300,8 @@ class MainActivity : ComponentActivity() {
         val deadline = SystemClock.uptimeMillis() + FIRST_FRAME_HOLD_LIMIT_MS
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!auth.isReady.value && SystemClock.uptimeMillis() < deadline) return false
+                val ready = auth.isReady.value && (sharedBuys?.isIdentityLoaded != false)
+                if (!ready && SystemClock.uptimeMillis() < deadline) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
                 return true
             }

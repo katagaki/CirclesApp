@@ -71,7 +71,7 @@ struct MapView: View {
                         mapper.scrollToPosition = newValue
                     }
                 }
-            } else if database.maps().isEmpty {
+            } else if !unifier.isDataReady || database.maps().isEmpty {
                 ProgressView()
             } else {
                 ContentUnavailableView(

@@ -72,9 +72,36 @@ public final class SharedBuysSession {
 
     public private(set) var sessionKey: Data?
     public private(set) var deviceID: String = ""
-    private(set) var deviceAuthKey: Data = SharedBuysCrypto.newDeviceAuthKey()
-    private(set) var signingKey: Data = SharedBuysCrypto.newSigningKey()
-    private(set) var agreementKey: Data = SharedBuysCrypto.newAgreementKey()
+    @ObservationIgnored private var storedDeviceAuthKey: Data?
+    var deviceAuthKey: Data {
+        get {
+            if let existing = storedDeviceAuthKey { return existing }
+            let created = SharedBuysCrypto.newDeviceAuthKey()
+            storedDeviceAuthKey = created
+            return created
+        }
+        set { storedDeviceAuthKey = newValue }
+    }
+    @ObservationIgnored private var storedSigningKey: Data?
+    var signingKey: Data {
+        get {
+            if let existing = storedSigningKey { return existing }
+            let created = SharedBuysCrypto.newSigningKey()
+            storedSigningKey = created
+            return created
+        }
+        set { storedSigningKey = newValue }
+    }
+    @ObservationIgnored private var storedAgreementKey: Data?
+    var agreementKey: Data {
+        get {
+            if let existing = storedAgreementKey { return existing }
+            let created = SharedBuysCrypto.newAgreementKey()
+            storedAgreementKey = created
+            return created
+        }
+        set { storedAgreementKey = newValue }
+    }
     /// The device that started the room, from the join link's `o`. Only it can re-key us.
     public private(set) var ownerDevice: String?
     var pushToken: String?
@@ -191,6 +218,21 @@ public final class SharedBuysSession {
         }
     }
 
+    public func restoreAsync() {
+        adoptIdentity()
+        Task.detached(priority: .utility) { [weak self] in
+            let snapshot = SharedBuysStore.load()
+            await MainActor.run {
+                guard let self else { return }
+                guard let snapshot else {
+                    self.adoptActivity()
+                    return
+                }
+                self.applyRestoredSnapshot(snapshot)
+            }
+        }
+    }
+
     public func restore() {
         adoptIdentity()
         guard let snapshot = SharedBuysStore.load() else {
@@ -199,6 +241,10 @@ public final class SharedBuysSession {
             adoptActivity()
             return
         }
+        applyRestoredSnapshot(snapshot)
+    }
+
+    private func applyRestoredSnapshot(_ snapshot: SharedBuysSnapshot) {
         sessionKey = snapshot.sessionKey
         deviceID = snapshot.deviceID
         deviceAuthKey = snapshot.deviceAuthKey ?? SharedBuysCrypto.newDeviceAuthKey()

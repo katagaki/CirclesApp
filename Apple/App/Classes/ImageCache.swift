@@ -15,14 +15,7 @@ class ImageCache {
     @ObservationIgnored var images: [Int: Data] = [:]
     @ObservationIgnored var isLoaded: Bool = false
 
-    init() {
-        if let cacheURL = ImageCache.cacheURL,
-           !FileManager.default.fileExists(atPath: cacheURL.path()) {
-            try? FileManager.default.createDirectory(
-                at: cacheURL, withIntermediateDirectories: true, attributes: nil
-            )
-        }
-    }
+    init() {}
 
     func loadFromDisk() async {
         guard !isLoaded else { return }
@@ -103,6 +96,11 @@ class ImageCache {
     static func saveImage(_ imageData: Data, named imageFilename: String) {
         do {
             if let cacheURL {
+                if !FileManager.default.fileExists(atPath: cacheURL.path()) {
+                    try FileManager.default.createDirectory(
+                        at: cacheURL, withIntermediateDirectories: true, attributes: nil
+                    )
+                }
                 let imageFileURL = cacheURL.appendingPathComponent(imageFilename)
                 try imageData.write(to: imageFileURL)
             }

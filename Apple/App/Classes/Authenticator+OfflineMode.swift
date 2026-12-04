@@ -26,10 +26,13 @@ extension Authenticator {
         isAuthenticating = false
     }
 
-    func restoreOfflineModeSession() {
-        if let storedToken = loadStoredToken(), !storedToken.accessToken.isEmpty {
+    func restoreOfflineModeSession(
+        prefetchedToken: OpenIDToken? = nil,
+        prefetchedExpiry: Date? = nil
+    ) {
+        if let storedToken = prefetchedToken ?? loadStoredToken(), !storedToken.accessToken.isEmpty {
             token = storedToken
-            tokenExpiryDate = (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
+            tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
         } else {
             useOfflineAuthenticationToken()
         }

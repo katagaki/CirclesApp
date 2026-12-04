@@ -165,14 +165,17 @@ struct UnifiedView: View {
     }
 
     func prepareTipKit() {
-        // Set by the AppStoreScreenshots UI test, so no tip covers a capture.
-        if CommandLine.arguments.contains("-HidesAllTips") {
-            Tips.hideAllTipsForTesting()
+        let hideAllTips = CommandLine.arguments.contains("-HidesAllTips")
+        Task.detached(priority: .utility) {
+            // Set by the AppStoreScreenshots UI test, so no tip covers a capture.
+            if hideAllTips {
+                Tips.hideAllTipsForTesting()
+            }
+            try? Tips.configure([
+                .displayFrequency(.immediate),
+                .datastoreLocation(.applicationDefault)
+            ])
         }
-        try? Tips.configure([
-            .displayFrequency(.immediate),
-            .datastoreLocation(.applicationDefault)
-        ])
     }
 
     func showReviewPromptIfLaunchedEnoughTimes() {

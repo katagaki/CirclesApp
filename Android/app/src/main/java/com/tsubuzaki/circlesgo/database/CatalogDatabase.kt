@@ -241,22 +241,8 @@ class CatalogDatabase(private val context: Context) {
     // MARK: Loading
 
     fun loadCommonImages() {
-        val db = getImageDatabase() ?: return
-        try {
-            val cursor = db.rawQuery(
-                "SELECT name, image FROM ComiketCommonImage", null
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    val name = it.getString(0)
-                    val image = it.getBlob(1)
-                    commonImages[name] = image
-                }
-            }
-            _commonImagesLoadCount.value += 1
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to load common images", e)
-        }
+        // Common images (maps, genre overlays) are loaded on demand from SQLite.
+        _commonImagesLoadCount.value += 1
     }
 
     fun loadCircleImages() {
@@ -500,6 +486,27 @@ class CatalogDatabase(private val context: Context) {
             }
             return bitmap
         }
-        return null
+        val db = getImageDatabase() ?: return null
+        return try {
+            val cursor = db.rawQuery(
+                "SELECT image FROM ComiketCommonImage WHERE name = ?",
+                arrayOf(imageName)
+            )
+            cursor.use {
+                if (it.moveToFirst()) {
+                    val data = it.getBlob(0)
+                    val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
+                    if (bitmap != null) {
+                        imageCache.put(imageName, bitmap)
+                    }
+                    bitmap
+                } else {
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load common image $imageName", e)
+            null
+        }
     }
 }

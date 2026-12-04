@@ -247,6 +247,7 @@ extension DataLifecycleModifier {
             await loadImages()
         }
         Task.detached(priority: .utility) {
+            await imageCache.loadFromDisk()
             await loadFavorites()
         }
     }
@@ -292,7 +293,6 @@ extension DataLifecycleModifier {
                 await oasis.setHeaderText("Shared.LoadingHeader.Initial")
             }
 
-            await imageCache.loadFromDisk()
             if !isDatabaseInitialized {
                 imageCache.clear()
                 isDatabaseInitialized = true
@@ -306,8 +306,9 @@ extension DataLifecycleModifier {
     }
 
     func loadImages() async {
-        await database.loadCommonImages()
-        await database.loadCircleImages()
+        async let common: Void = database.loadCommonImages()
+        async let circles: Void = database.loadCircleImages()
+        _ = await (common, circles)
     }
 
     func loadFavorites() async {
