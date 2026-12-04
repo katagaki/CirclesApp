@@ -7143,7 +7143,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloading corporate booth data…"
+            "value": "Downloading corporate booths…"
           }
         },
         "ja": {
@@ -7155,19 +7155,19 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기업 부스 데이터 다운로드 중…"
+            "value": "기업 부스 다운로드 중…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下载企业展位数据…"
+            "value": "正在下载企业展位…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下載企業展位資料…"
+            "value": "正在下載企業展位…"
           }
         }
       }

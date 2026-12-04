@@ -290,8 +290,7 @@ extension DataLifecycleModifier {
         let token = authenticator.token ?? OpenIDToken()
 
         if let activeEvent {
-            let wasAlreadyDownloaded = database.isDownloaded(for: activeEvent)
-            if !wasAlreadyDownloaded {
+            if !database.isDownloaded(for: activeEvent) {
                 await oasis.setHeaderText("Shared.LoadingHeader.Download")
                 await oasis.setBodyText("Loading.DownloadTextDatabase")
                 await database.downloadTextDatabase(for: activeEvent, authToken: token) { progress in
@@ -305,13 +304,16 @@ extension DataLifecycleModifier {
                     UIApplication.shared.isIdleTimerDisabled = false
                     return false
                 }
+                await oasis.setBodyText("Loading.DownloadCorporateDatabase")
+                await database.refreshCorporateDatabase(for: activeEvent, authToken: token) { progress in
+                    await oasis.setProgress(progress)
+                }
             } else {
                 database.prepare(for: activeEvent)
-            }
-
-            if !authenticator.isOfflineModeActive && (!wasAlreadyDownloaded || database.hasCorporateData) {
-                Task {
-                    await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
+                if !authenticator.isOfflineModeActive && database.hasCorporateData {
+                    Task {
+                        await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
+                    }
                 }
             }
 

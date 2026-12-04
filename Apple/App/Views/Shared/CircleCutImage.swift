@@ -147,6 +147,13 @@ struct CircleCutImage: View {
             isWebCutLoaded = false
             prepareCutImage()
         }
+        .onChange(of: imageCache.isLoaded) {
+            if cutType == .web, !isWebCutLoaded, let cachedWebCut = cachedWebCut() {
+                cutImage = cachedWebCut
+                displayedCutType = .web
+                isWebCutLoaded = true
+            }
+        }
         .onChange(of: authenticator.effectiveOnlineState) { _, newValue in
             if newValue == .online && cutType == .web && !isWebCutLoaded {
                 prepareCutImage()
