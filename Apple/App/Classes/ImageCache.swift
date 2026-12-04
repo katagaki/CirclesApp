@@ -13,7 +13,7 @@ class ImageCache {
         .appendingPathComponent("ImageCache", conformingTo: .folder)
 
     @ObservationIgnored var images: [Int: Data] = [:]
-    @ObservationIgnored var isLoaded: Bool = false
+    var isLoaded: Bool = false
 
     init() {}
 
@@ -36,7 +36,7 @@ class ImageCache {
             }
             return result
         }.value
-        images = loadedImages
+        images = loadedImages.merging(images) { _, current in current }
         isLoaded = true
     }
 
