@@ -398,8 +398,6 @@ fun UnifiedView(
             )
         }
 
-        ProgressOverlay(oasis = oasis)
-
         AnimatedVisibility(
             visible = isEventDataPresenting,
             enter = slideInHorizontally { it },
@@ -412,6 +410,8 @@ fun UnifiedView(
                 EventDataView(
                     database = database,
                     events = events,
+                    oasis = oasis,
+                    onUpdateData = { unifier.requestDataUpdate() },
                     onClose = { unifier.setIsEventDataPresenting(false) }
                 )
             }
@@ -419,6 +419,8 @@ fun UnifiedView(
         if (isEventDataPresenting) {
             BackHandler { unifier.setIsEventDataPresenting(false) }
         }
+
+        ProgressOverlay(oasis = oasis)
 
     } // end outer Box
 }

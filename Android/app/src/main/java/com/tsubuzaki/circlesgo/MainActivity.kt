@@ -57,6 +57,7 @@ import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysHost
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import com.tsubuzaki.circlesgo.ui.guest.GuestView
 import com.tsubuzaki.circlesgo.ui.shared.CorporateDownloadDialog
+import com.tsubuzaki.circlesgo.ui.shared.DataUpdateFailedDialog
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysDebugScreen
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedView
 import kotlinx.coroutines.flow.first
@@ -288,7 +289,13 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
 
+                            val dataUpdateRequest by unifier.dataUpdateRequest.collectAsState()
+                            LaunchedEffect(dataUpdateRequest) {
+                                if (dataUpdateRequest > 0) dataManager.updateData()
+                            }
+
                             CorporateDownloadDialog(dataManager = dataManager)
+                            DataUpdateFailedDialog(dataManager = dataManager)
                         }
                     }
                 }
