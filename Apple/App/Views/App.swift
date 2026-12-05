@@ -13,7 +13,7 @@ struct CirclesApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     @State var orientation = Orientation()
-    @State var authenticator = Authenticator()
+    @State var authenticator: Authenticator
     @State var catalogCache = CatalogCache()
     @State var favorites = Favorites()
     @State var favoritesFilters = FavoritesFilters()
@@ -29,6 +29,14 @@ struct CirclesApp: App {
     @State var navigator = Navigator()
 
     @State var hasAppLaunchedForTheFirstTime: Bool = false
+
+    init() {
+        // Kick off keychain credential prefetch and reachability immediately so auth
+        // resolves in parallel with initial view construction instead of after the first frame.
+        let auth = Authenticator()
+        auth.setupReachability()
+        _authenticator = State(initialValue: auth)
+    }
 
     /// Lets a signed-out Simulator reach the member flows, which sit behind login.
     static var isSharedBuysDebugRoot: Bool {
@@ -131,7 +139,7 @@ struct CirclesApp: App {
                     authenticator.enforceOfflineModeExpiry()
                     if !authenticator.isOfflineModeActive
                         && authenticator.token != nil && authenticator.onlineState == .online {
-                        if authenticator.tokenExpiryDate.addingTimeInterval(-3600) < .now {
+                        if authenticator.shouldProactivelyRefresh {
                             Task {
                                 await authenticator.refreshAuthenticationToken()
                             }
@@ -178,9 +186,12 @@ struct CirclesApp: App {
         #if DEBUG
         request.earliestBeginDate = .now.addingTimeInterval(15)
         #else
-        request.earliestBeginDate = min(
-            .now.addingTimeInterval(22 * 3600),
-            authenticator.tokenExpiryDate
+        request.earliestBeginDate = max(
+            .now.addingTimeInterval(15 * 60),
+            min(
+                .now.addingTimeInterval(16 * 3600),
+                authenticator.tokenExpiryDate.addingTimeInterval(-6 * 3600)
+            )
         )
         #endif
         try? BGTaskScheduler.shared.submit(request)

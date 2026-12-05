@@ -42,7 +42,13 @@ extension Authenticator {
         UserDefaults.standard.removeObject(forKey: offlineModeExpiryDateKey)
         isOfflineModeActive = false
         if restoreAuthenticationFromKeychainAndDefaults() {
-            if onlineState == .online && tokenExpiryDate.addingTimeInterval(-3600) < .now {
+            if onlineState == .online && shouldProactivelyRefresh {
+                Task { await refreshAuthenticationToken() }
+            }
+        } else if let storedToken = loadStoredToken(), !storedToken.refreshToken.isEmpty {
+            token = storedToken
+            tokenExpiryDate = (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
+            if onlineState == .online {
                 Task { await refreshAuthenticationToken() }
             }
         } else {
