@@ -58,55 +58,79 @@ extension Database {
     }
 
     public func genres() -> [ComiketGenre] {
-        if let textDatabase = getTextDatabase() {
-            do {
-                let table = Table("ComiketGenreWC")
-                return try textDatabase.prepare(table).map { ComiketGenre(from: $0) }
-                    .sorted(by: { $0.id < $1.id })
-            } catch {
-                debugPrint(error.localizedDescription)
-            }
-        }
-        return []
+        if let cachedGenres { return cachedGenres }
+        guard let textDatabase = getTextDatabase() else { return [] }
+        let result = Self.readGenres(from: textDatabase)
+        cachedGenres = result
+        return result
     }
 
     public func blocks() -> [ComiketBlock] {
-        if let textDatabase = getTextDatabase() {
-            do {
-                let table = Table("ComiketBlockWC")
-                return try textDatabase.prepare(table).map { ComiketBlock(from: $0) }
-                    .sorted(by: { $0.id < $1.id })
-            } catch {
-                debugPrint(error.localizedDescription)
-            }
-        }
-        return []
+        if let cachedBlocks { return cachedBlocks }
+        guard let textDatabase = getTextDatabase() else { return [] }
+        let result = Self.readBlocks(from: textDatabase)
+        cachedBlocks = result
+        return result
     }
 
     public func dates() -> [ComiketDate] {
-        if let textDatabase = getTextDatabase() {
-            do {
-                let table = Table("ComiketDateWC")
-                return try textDatabase.prepare(table).map { ComiketDate(from: $0) }
-                    .sorted(by: { $0.id < $1.id })
-            } catch {
-                debugPrint(error.localizedDescription)
-            }
-        }
-        return []
+        if let cachedDates { return cachedDates }
+        guard let textDatabase = getTextDatabase() else { return [] }
+        let result = Self.readDates(from: textDatabase)
+        cachedDates = result
+        return result
     }
 
     public func maps() -> [ComiketMap] {
-        if let textDatabase = getTextDatabase() {
-            do {
-                let table = Table("ComiketMapWC")
-                return try textDatabase.prepare(table).map { ComiketMap(from: $0) }
-                    .sorted(by: { $0.id < $1.id })
-            } catch {
-                debugPrint(error.localizedDescription)
-            }
+        if let cachedMaps { return cachedMaps }
+        guard let textDatabase = getTextDatabase() else { return [] }
+        let result = Self.readMaps(from: textDatabase)
+        cachedMaps = result
+        return result
+    }
+
+    nonisolated static func readGenres(from textDatabase: Connection) -> [ComiketGenre] {
+        do {
+            let table = Table("ComiketGenreWC")
+            return try textDatabase.prepare(table).map { ComiketGenre(from: $0) }
+                .sorted(by: { $0.id < $1.id })
+        } catch {
+            debugPrint(error.localizedDescription)
+            return []
         }
-        return []
+    }
+
+    nonisolated static func readBlocks(from textDatabase: Connection) -> [ComiketBlock] {
+        do {
+            let table = Table("ComiketBlockWC")
+            return try textDatabase.prepare(table).map { ComiketBlock(from: $0) }
+                .sorted(by: { $0.id < $1.id })
+        } catch {
+            debugPrint(error.localizedDescription)
+            return []
+        }
+    }
+
+    nonisolated static func readDates(from textDatabase: Connection) -> [ComiketDate] {
+        do {
+            let table = Table("ComiketDateWC")
+            return try textDatabase.prepare(table).map { ComiketDate(from: $0) }
+                .sorted(by: { $0.id < $1.id })
+        } catch {
+            debugPrint(error.localizedDescription)
+            return []
+        }
+    }
+
+    nonisolated static func readMaps(from textDatabase: Connection) -> [ComiketMap] {
+        do {
+            let table = Table("ComiketMapWC")
+            return try textDatabase.prepare(table).map { ComiketMap(from: $0) }
+                .sorted(by: { $0.id < $1.id })
+        } catch {
+            debugPrint(error.localizedDescription)
+            return []
+        }
     }
 
     public func events() -> [ComiketEvent] {

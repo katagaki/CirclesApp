@@ -84,8 +84,8 @@ struct MapView: View {
         .onAppear {
             if !isInitialLoadCompleted {
                 isInitialLoadCompleted = true
-                reloadAll()
                 if let map = selections.map {
+                    reloadAll()
                     navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
                                        day: selections.date?.id, database: database)
                 }

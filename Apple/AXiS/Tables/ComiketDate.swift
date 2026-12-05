@@ -15,6 +15,12 @@ public final class ComiketDate: SQLiteable, Identifiable, Hashable {
     public var id: Int
     public var date: Date
 
+    private static let tokyoCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .gmt
+        return calendar
+    }()
+
     public required init(from row: Row) {
         let colEventNumber = Expression<Int>("comiketNo")
         let colID = Expression<Int>("id")
@@ -25,15 +31,12 @@ public final class ComiketDate: SQLiteable, Identifiable, Hashable {
         self.eventNumber = row[colEventNumber]
         self.id = row[colID]
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.timeZone = .init(identifier: "Asia/Tokyo")
-        dateFormatter.dateFormat = "yyyy-MM-dd"
+        var components = DateComponents()
+        components.year = row[colYear]
+        components.month = row[colMonth]
+        components.day = row[colDay]
 
-        let year = String(format: "%04d", row[colYear])
-        let month = String(format: "%02d", row[colMonth])
-        let day = String(format: "%02d", row[colDay])
-
-        if let date = dateFormatter.date(from: "\(year)-\(month)-\(day)") {
+        if let date = Self.tokyoCalendar.date(from: components) {
             self.date = date
         } else {
             self.date = .distantPast
