@@ -56,6 +56,9 @@ class DataManager(
     private val _isCorporateDownloadFailed = MutableStateFlow(false)
     val isCorporateDownloadFailed: StateFlow<Boolean> = _isCorporateDownloadFailed
 
+    private val _isDataUpdateFailed = MutableStateFlow(false)
+    val isDataUpdateFailed: StateFlow<Boolean> = _isDataUpdateFailed
+
     @Volatile
     private var isReloadingData = false
 
@@ -117,6 +120,51 @@ class DataManager(
             oasis.close()
             isReloadingData = false
         }
+    }
+
+    suspend fun updateData() {
+        if (isReloadingData) return
+        if (authenticator.onlineState.value != OnlineState.ONLINE) return
+        val activeEvent = events.activeEvent.value ?: return
+        isReloadingData = true
+        _isDataUpdateFailed.value = false
+
+        try {
+            val authToken = authenticator.token.value ?: OpenIDToken()
+            oasis.open()
+            database.reset()
+            unifier.clearSheetContent()
+            withContext(Dispatchers.IO) { database.delete(activeEvent) }
+
+            val downloader = CatalogDatabaseDownloader(database)
+            oasis.setHeaderText(context.getString(R.string.downloading))
+            oasis.setBodyText(context.getString(R.string.downloading_text_database))
+            downloader.downloadTextDatabase(activeEvent, authToken) { oasis.setProgress(it) }
+            oasis.setBodyText(context.getString(R.string.downloading_image_database))
+            downloader.downloadImageDatabase(activeEvent, authToken) { oasis.setProgress(it) }
+
+            if (!database.isDownloaded(activeEvent)) {
+                finishReload(shouldResetSelections = false)
+                _isDataUpdateFailed.value = true
+                return
+            }
+
+            oasis.setBodyText(context.getString(R.string.downloading_corporate_database))
+            downloader.refreshCorporateDatabase(activeEvent, authToken) { oasis.setProgress(it) }
+            oasis.setProgress(null)
+
+            loadDataFromDatabase(activeEvent, authToken)
+            finishReload(shouldResetSelections = true)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update data", e)
+            oasis.close()
+            isReloadingData = false
+            _isDataUpdateFailed.value = true
+        }
+    }
+
+    fun dismissDataUpdateFailure() {
+        _isDataUpdateFailed.value = false
     }
 
     suspend fun reloadDemoData(eventNumber: Int) {

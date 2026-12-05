@@ -37,6 +37,13 @@ class Unifier {
         _isEventDataPresenting.value = value
     }
 
+    private val _dataUpdateRequest = MutableStateFlow(0)
+    val dataUpdateRequest: StateFlow<Int> = _dataUpdateRequest
+
+    fun requestDataUpdate() {
+        _dataUpdateRequest.value += 1
+    }
+
     // Incremented to ask the sheet to collapse to its partial height
     // (e.g. after tapping Show on Map in the circle detail view)
     private val _sheetCollapseRequest = MutableStateFlow(0)

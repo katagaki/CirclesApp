@@ -63,6 +63,7 @@ import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.state.Events
+import com.tsubuzaki.circlesgo.state.Oasis
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.KeepScreenOn
 import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
@@ -76,6 +77,8 @@ import kotlinx.coroutines.withContext
 fun EventDataView(
     database: CatalogDatabase,
     events: Events,
+    oasis: Oasis,
+    onUpdateData: () -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -86,6 +89,7 @@ fun EventDataView(
     val scope = rememberCoroutineScope()
     val authToken by authenticator.token.collectAsState()
     val onlineState by authenticator.onlineState.collectAsState()
+    val isOasisShowing by oasis.isShowing.collectAsState()
 
     val downloader = remember(database) { CatalogDatabaseDownloader(database) }
 
@@ -144,6 +148,33 @@ fun EventDataView(
             if (pendingDownload?.event?.number == event.number) {
                 pendingDownload = PendingDownload(
                     event = event,
+                    info = info,
+                    sizeBytes = size,
+                    isEstimating = false
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(isOasisShowing) {
+        if (!isOasisShowing) refreshLocalData()
+    }
+
+    fun requestUpdate(row: EventDataRow) {
+        val event = row.event ?: events.activeEvent.value ?: return
+        val token = authToken ?: return
+        pendingDownload = PendingDownload(
+            event = event,
+            info = null,
+            sizeBytes = null,
+            isEstimating = true,
+            isUpdate = true
+        )
+        scope.launch {
+            val info = downloader.fetchDatabaseInformation(event, token)
+            val size = info?.let { downloader.estimateDownloadSize(it) }
+            if (pendingDownload?.isUpdate == true) {
+                pendingDownload = pendingDownload?.copy(
                     info = info,
                     sizeBytes = size,
                     isEstimating = false
@@ -260,6 +291,12 @@ fun EventDataView(
                         onTap = {},
                         onDelete = { deleteEventData(activeRow) }
                     )
+                    UpdateDataRow(
+                        enabled = onlineState == OnlineState.ONLINE && !isOasisShowing,
+                        onTap = {
+                            if (isDemo) showDemoUnavailable = true else requestUpdate(activeRow)
+                        }
+                    )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
@@ -368,7 +405,7 @@ fun EventDataView(
                 TextButton(
                     onClick = {
                         pendingDownload = null
-                        startDownload(pending)
+                        if (pending.isUpdate) onUpdateData() else startDownload(pending)
                     },
                     enabled = !pending.isEstimating && pending.info != null
                 ) {
@@ -608,7 +645,8 @@ private data class PendingDownload(
     val event: WebCatalogEvent.Response.Event,
     val info: WebCatalogDatabase?,
     val sizeBytes: Long?,
-    val isEstimating: Boolean
+    val isEstimating: Boolean,
+    val isUpdate: Boolean = false
 )
 
 private fun collectStorageStats(
