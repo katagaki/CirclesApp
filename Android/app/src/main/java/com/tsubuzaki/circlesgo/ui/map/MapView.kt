@@ -80,9 +80,11 @@ fun MapView(
         if (date != null && map != null) {
             val hall = ComiketHall.fromValue(map.filename)
             if (hall != null) {
-                mapImage = withContext(Dispatchers.Default) {
+                val image = withContext(Dispatchers.Default) {
                     database.mapImage(hall.value, date.id, useHighResolutionMaps)
                 }
+                image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
+                mapImage = image
             } else {
                 mapImage = null
             }
@@ -136,12 +138,6 @@ fun MapView(
         mapper.setScrollToPosition(
             PointF(((first.x + last.x) / 2.0).toFloat() * scale, ((first.y + last.y) / 2.0).toFloat() * scale)
         )
-    }
-
-    LaunchedEffect(mapImage) {
-        mapImage?.let {
-            mapper.setCanvasSize(it.width.dp, it.height.dp)
-        }
     }
 
     LaunchedEffect(selectedDate, selectedMap, useHighResolutionMaps) {

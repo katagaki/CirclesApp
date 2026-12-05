@@ -57,6 +57,10 @@ fun MapGestureLayer(
     var currentZoom by remember { mutableFloatStateOf(zoomScale) }
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnTapIntercept by rememberUpdatedState(onTapIntercept)
+    val currentOnZoomChange by rememberUpdatedState(onZoomChange)
+    val currentPopoverData by rememberUpdatedState(popoverData)
+    val currentCanvasWidth by rememberUpdatedState(canvasWidth)
+    val currentCanvasHeight by rememberUpdatedState(canvasHeight)
     var offset by remember { mutableStateOf(Offset.Zero) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
 
@@ -65,17 +69,19 @@ fun MapGestureLayer(
     }
 
     val density = LocalDensity.current
+    val currentDensity by rememberUpdatedState(density)
     val topInsetPx = with(density) { topInset.toPx() }
+    val currentTopInsetPx by rememberUpdatedState(topInsetPx)
     fun getCoercedOffset(proposedOffset: Offset): Offset {
-        val zoomedWidth = with(density) { (canvasWidth * currentZoom).toPx() }
-        val zoomedHeight = with(density) { (canvasHeight * currentZoom).toPx() }
+        val zoomedWidth = with(currentDensity) { (currentCanvasWidth * currentZoom).toPx() }
+        val zoomedHeight = with(currentDensity) { (currentCanvasHeight * currentZoom).toPx() }
 
         val minX = (viewportSize.width - zoomedWidth).coerceAtMost(0f)
-        val minY = (viewportSize.height - zoomedHeight).coerceAtMost(topInsetPx)
+        val minY = (viewportSize.height - zoomedHeight).coerceAtMost(currentTopInsetPx)
 
         return Offset(
             proposedOffset.x.coerceIn(minX, 0f),
-            proposedOffset.y.coerceIn(minY, topInsetPx)
+            proposedOffset.y.coerceIn(minY, currentTopInsetPx)
         )
     }
 
@@ -85,6 +91,12 @@ fun MapGestureLayer(
     LaunchedEffect(topInsetPx) {
         offset = getCoercedOffset(offset.copy(y = offset.y + topInsetPx - appliedTopInsetPx))
         appliedTopInsetPx = topInsetPx
+    }
+
+    LaunchedEffect(canvasWidth, canvasHeight, viewportSize) {
+        if (viewportSize != IntSize.Zero && canvasWidth.value > 0 && canvasHeight.value > 0) {
+            offset = getCoercedOffset(offset)
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -101,7 +113,7 @@ fun MapGestureLayer(
                 currentZoom = startZoom + (targetZoom - startZoom) * progress
                 offset = getCoercedOffset(lerp(startOffset, targetOffset, progress))
             }
-            onZoomChange(targetZoom)
+            currentOnZoomChange(targetZoom)
         }
     }
 
@@ -134,7 +146,7 @@ fun MapGestureLayer(
                     zoomJob?.cancel()
                     val oldZoom = currentZoom
                     val newZoom = (currentZoom * zoom).coerceIn(0.5f, 3.0f)
-                    onZoomChange(newZoom)
+                    currentOnZoomChange(newZoom)
                     currentZoom = newZoom
 
                     val gestureZoom = newZoom / oldZoom
@@ -180,7 +192,7 @@ fun MapGestureLayer(
                                     xMax.toFloat(), yMax.toFloat()
                                 )
                             )
-                            if (popoverData?.id == newPopover.id) {
+                            if (currentPopoverData?.id == newPopover.id) {
                                 mapper.setPopoverData(null)
                             } else {
                                 mapper.setPopoverData(newPopover)
