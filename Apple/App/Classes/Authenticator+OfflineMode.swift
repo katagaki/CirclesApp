@@ -27,10 +27,12 @@ extension Authenticator {
     }
 
     func restoreOfflineModeSession(
+        hasPrefetchedCredentials: Bool = false,
         prefetchedToken: OpenIDToken? = nil,
         prefetchedExpiry: Date? = nil
     ) {
-        if let storedToken = prefetchedToken ?? loadStoredToken(), !storedToken.accessToken.isEmpty {
+        let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
+        if let storedToken, !storedToken.accessToken.isEmpty {
             token = storedToken
             tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
         } else {

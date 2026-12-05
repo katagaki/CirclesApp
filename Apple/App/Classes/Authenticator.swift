@@ -93,7 +93,7 @@ class Authenticator {
     }
 
     func refreshBroadcastMessage() async {
-        let provider = RemoteConfigProvider()
+        let provider = RemoteConfigProvider.shared
 
         guard await provider.accountStatus() == .available else {
             if client == nil {
@@ -130,7 +130,7 @@ class Authenticator {
             return
         }
 
-        let provider = RemoteConfigProvider()
+        let provider = RemoteConfigProvider.shared
         guard await provider.accountStatus() == .available else { return }
 
         do {
@@ -225,8 +225,9 @@ class Authenticator {
 
         if isOfflineModeActive {
             restoreOfflineModeSession(
-                prefetchedToken: hasPrefetchedCredentials ? prefetchedToken : nil,
-                prefetchedExpiry: hasPrefetchedCredentials ? prefetchedExpiry : nil
+                hasPrefetchedCredentials: hasPrefetchedCredentials,
+                prefetchedToken: prefetchedToken,
+                prefetchedExpiry: prefetchedExpiry
             )
             isReady = true
             return

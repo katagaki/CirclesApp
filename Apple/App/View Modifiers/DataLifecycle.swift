@@ -304,6 +304,7 @@ extension DataLifecycleModifier {
                 await database.refreshCorporateDatabase(for: activeEvent, authToken: token) { progress in
                     await oasis.setProgress(progress)
                 }
+                database.clearDecodedImages()
             } else {
                 await database.prepareAsync(for: activeEvent)
                 if !authenticator.isOfflineModeActive && database.hasCorporateData {
@@ -327,8 +328,6 @@ extension DataLifecycleModifier {
                 imageCache.clear()
                 isDatabaseInitialized = true
             }
-
-            database.clearDecodedImages()
         }
 
         UIApplication.shared.isIdleTimerDisabled = false

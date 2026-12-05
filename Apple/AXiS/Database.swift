@@ -152,6 +152,33 @@ public class Database {
         let maps: [ComiketMap]?
         let blocks: [ComiketBlock]?
         let genres: [ComiketGenre]?
+        let predecodedMapImageKey: String?
+        let predecodedMapImage: UIImage?
+    }
+
+    @ObservationIgnored private var prewarmEventNumber: Int?
+    @ObservationIgnored private var prewarmTask: Task<PreparedEventDatabases, Never>?
+
+    public func prewarm(
+        eventNumber: Int,
+        selectedDateID: Int?,
+        selectedMapID: Int?,
+        useHighResolutionMaps: Bool
+    ) {
+        guard eventNumber > 0, prewarmTask == nil else { return }
+        let dataStoreURL = self.dataStoreURL
+        let groupContainerURL = Database.groupContainerURL
+        prewarmEventNumber = eventNumber
+        prewarmTask = Task.detached(priority: .userInitiated) {
+            Self.prepareOffMainActor(
+                eventNumber: eventNumber,
+                dataStoreURL: dataStoreURL,
+                groupContainerURL: groupContainerURL,
+                selectedDateID: selectedDateID,
+                selectedMapID: selectedMapID,
+                useHighResolutionMaps: useHighResolutionMaps
+            )
+        }
     }
 
     public func prepareAsync(for event: WebCatalogEvent.Response.Event) async {
@@ -159,17 +186,29 @@ public class Database {
         #if DEBUG
         debugPrint("Database: Preparing async for event \(event.number)...")
         #endif
-        let dataStoreURL = self.dataStoreURL
-        let groupContainerURL = Database.groupContainerURL
-        let eventNumber = event.number
-
-        let prepared = await Task.detached(priority: .userInitiated) {
-            Self.prepareOffMainActor(
-                eventNumber: eventNumber,
-                dataStoreURL: dataStoreURL,
-                groupContainerURL: groupContainerURL
-            )
-        }.value
+        let prepared: PreparedEventDatabases
+        if prewarmEventNumber == event.number, let task = prewarmTask {
+            prewarmEventNumber = nil
+            prewarmTask = nil
+            prepared = await task.value
+        } else {
+            prewarmTask?.cancel()
+            prewarmEventNumber = nil
+            prewarmTask = nil
+            let dataStoreURL = self.dataStoreURL
+            let groupContainerURL = Database.groupContainerURL
+            let eventNumber = event.number
+            prepared = await Task.detached(priority: .userInitiated) {
+                Self.prepareOffMainActor(
+                    eventNumber: eventNumber,
+                    dataStoreURL: dataStoreURL,
+                    groupContainerURL: groupContainerURL,
+                    selectedDateID: nil,
+                    selectedMapID: nil,
+                    useHighResolutionMaps: nil
+                )
+            }.value
+        }
 
         self.textDatabaseURL = prepared.textDatabaseURL
         self.imageDatabaseURL = prepared.imageDatabaseURL
@@ -180,13 +219,19 @@ public class Database {
         self.cachedMaps = prepared.maps
         self.cachedBlocks = prepared.blocks
         self.cachedGenres = prepared.genres
+        if let key = prepared.predecodedMapImageKey, let image = prepared.predecodedMapImage {
+            cacheDecodedImage(image, key: key, cost: decodedCost(of: image))
+        }
         self.corporateLoadCount += 1
     }
 
     private nonisolated static func prepareOffMainActor(
         eventNumber: Int,
         dataStoreURL: URL?,
-        groupContainerURL: URL?
+        groupContainerURL: URL?,
+        selectedDateID: Int?,
+        selectedMapID: Int?,
+        useHighResolutionMaps: Bool?
     ) -> PreparedEventDatabases {
         guard let dataStoreURL else {
             return PreparedEventDatabases(
@@ -198,7 +243,9 @@ public class Database {
                 dates: nil,
                 maps: nil,
                 blocks: nil,
-                genres: nil
+                genres: nil,
+                predecodedMapImageKey: nil,
+                predecodedMapImage: nil
             )
         }
 
@@ -254,6 +301,23 @@ public class Database {
         let blocks = textConnection.map { readBlocks(from: $0) }
         let genres = textConnection.map { readGenres(from: $0) }
 
+        var predecodedKey: String?
+        var predecodedImage: UIImage?
+        if let useHD = useHighResolutionMaps,
+           let imageConnection,
+           let dates, let maps {
+            let targetDate = selectedDateID.flatMap { id in dates.first(where: { $0.id == id }) } ?? dates.first
+            let targetMap = selectedMapID.flatMap { id in maps.first(where: { $0.id == id }) } ?? maps.first
+            if let targetDate, let targetMap, let hall = ComiketHall(rawValue: targetMap.filename) {
+                let imageName = "\(useHD ? "LWMP" : "WMP")\(targetDate.id)\(hall.rawValue)"
+                if let data = readCommonImageData(from: imageConnection, name: imageName),
+                   let image = UIImage(data: data) {
+                    predecodedKey = "common:\(imageName)"
+                    predecodedImage = image.preparingForDisplay() ?? image
+                }
+            }
+        }
+
         return PreparedEventDatabases(
             textDatabaseURL: resolvedTextURL,
             imageDatabaseURL: resolvedImageURL,
@@ -263,7 +327,9 @@ public class Database {
             dates: dates,
             maps: maps,
             blocks: blocks,
-            genres: genres
+            genres: genres,
+            predecodedMapImageKey: predecodedKey,
+            predecodedMapImage: predecodedImage
         )
     }
 
@@ -328,6 +394,9 @@ public class Database {
     }
 
     public func delete() {
+        prewarmTask?.cancel()
+        prewarmTask = nil
+        prewarmEventNumber = nil
         if let dataStoreURL {
             textDatabaseURL = nil
             imageDatabaseURL = nil
@@ -351,6 +420,11 @@ public class Database {
     }
 
     public func delete(event: WebCatalogEvent.Response.Event) {
+        if prewarmEventNumber == event.number {
+            prewarmTask?.cancel()
+            prewarmTask = nil
+            prewarmEventNumber = nil
+        }
         if let dataStoreURL {
             let targetTextDatabaseURL = dataStoreURL.appending(path: "webcatalog\(event.number).db")
             let targetImageDatabaseURL = dataStoreURL.appending(path: "webcatalog\(event.number)Image1.db")

@@ -17,9 +17,9 @@ struct CirclesApp: App {
     @State var catalogCache = CatalogCache()
     @State var favorites = Favorites()
     @State var favoritesFilters = FavoritesFilters()
-    @State var database = Database()
+    @State var database: Database
     @State var imageCache = ImageCache()
-    @State var planner = Events()
+    @State var planner: Events
     @State var oasis = Oasis()
     @State var selections = UserSelections()
     @State var mapper = Mapper()
@@ -31,11 +31,29 @@ struct CirclesApp: App {
     @State var hasAppLaunchedForTheFirstTime: Bool = false
 
     init() {
-        // Kick off keychain credential prefetch and reachability immediately so auth
-        // resolves in parallel with initial view construction instead of after the first frame.
+        // Kick off keychain credential prefetch, reachability, and local catalog/map
+        // prewarming immediately so they complete in parallel with first-frame setup.
         let auth = Authenticator()
         auth.setupReachability()
         _authenticator = State(initialValue: auth)
+
+        let events = Events()
+        _planner = State(initialValue: events)
+
+        let db = Database()
+        if events.activeEventNumber > 0 {
+            let defaults = UserDefaults.standard
+            let dateID = defaults.object(forKey: selectedDateKey) as? Int
+            let mapID = defaults.object(forKey: selectedMapKey) as? Int
+            let useHD = defaults.object(forKey: "Customization.UseHighResolutionMaps") as? Bool ?? true
+            db.prewarm(
+                eventNumber: events.activeEventNumber,
+                selectedDateID: dateID,
+                selectedMapID: mapID,
+                useHighResolutionMaps: useHD
+            )
+        }
+        _database = State(initialValue: db)
     }
 
     /// Lets a signed-out Simulator reach the member flows, which sit behind login.
@@ -84,8 +102,8 @@ struct CirclesApp: App {
             // The relay address is not compiled in, so `restore()` holds its connect until
             // this lands. Outside the shell branch above so a guest — who has no
             // `UnifiedView` and no login — is configured too.
-            .task {
-                let config = await RemoteConfigProvider().fetchRelayConfig()
+            .task(priority: .utility) {
+                let config = await RemoteConfigProvider.shared.fetchRelayConfig()
                 #if DEBUG
                 // Development-signed builds cannot attest, so they stay on `npm run dev`.
                 let relayBaseURL: String? = nil
