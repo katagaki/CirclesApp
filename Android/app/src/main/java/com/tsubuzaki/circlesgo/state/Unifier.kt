@@ -18,6 +18,9 @@ class Unifier {
     private val _sheetPath = MutableStateFlow<List<UnifiedPath>>(emptyList())
     val sheetPath: StateFlow<List<UnifiedPath>> = _sheetPath
 
+    private val _panelStack = MutableStateFlow<List<PanelDestination>>(listOf(PanelDestination.Tabs))
+    val panelStack: StateFlow<List<PanelDestination>> = _panelStack
+
     private val _isMyComiketPresenting = MutableStateFlow(false)
     val isMyComiketPresenting: StateFlow<Boolean> = _isMyComiketPresenting
 
@@ -73,6 +76,7 @@ class Unifier {
         _isPresenting.value = false
         _currentPath.value = null
         _sheetPath.value = emptyList()
+        _panelStack.value = listOf(PanelDestination.Tabs)
     }
 
     fun setCurrentPath(path: UnifiedPath?) {
@@ -94,6 +98,17 @@ class Unifier {
         if (current.isNotEmpty()) {
             _sheetPath.value = current.dropLast(1)
         }
+        val stack = _panelStack.value
+        if (stack.size > 1) {
+            val popped = stack.last()
+            _panelStack.value = stack.dropLast(1)
+            if (popped is PanelDestination.CircleDetail && _panelStack.value.none { it is PanelDestination.CircleDetail }) {
+                clearCircleDetail()
+            }
+            if (popped is PanelDestination.CorporateDetail && _panelStack.value.none { it is PanelDestination.CorporateDetail }) {
+                _selectedBooth.value = null
+            }
+        }
     }
 
     fun setIsMyComiketPresenting(value: Boolean) {
@@ -112,6 +127,14 @@ class Unifier {
     fun showCircleDetail(circle: ComiketCircle, navigationIDs: List<Int>? = null) {
         _selectedCircle.value = circle
         _detailNavigationIDs.value = navigationIDs
+        val destination = PanelDestination.CircleDetail(circle, navigationIDs)
+        val stack = _panelStack.value
+        if (stack.lastOrNull() is PanelDestination.CircleDetail) {
+            _panelStack.value = stack.dropLast(1) + destination
+            _isPresenting.value = true
+            return
+        }
+        _panelStack.value = stack + destination
         append(UnifiedPath.CIRCLE_DETAIL)
     }
 
@@ -120,10 +143,14 @@ class Unifier {
 
     fun showCorporateDetail(booth: CorporateBooth) {
         _selectedBooth.value = booth
-        if (_sheetPath.value.lastOrNull() == UnifiedPath.CORPORATE_DETAIL) {
+        val destination = PanelDestination.CorporateDetail(booth)
+        val stack = _panelStack.value
+        if (stack.lastOrNull() is PanelDestination.CorporateDetail) {
+            _panelStack.value = stack.dropLast(1) + destination
             _isPresenting.value = true
             return
         }
+        _panelStack.value = stack + destination
         append(UnifiedPath.CORPORATE_DETAIL)
     }
 
@@ -134,7 +161,9 @@ class Unifier {
 
     fun clearSheetContent() {
         _sheetPath.value = emptyList()
+        _panelStack.value = listOf(PanelDestination.Tabs)
         _selectedCircle.value = null
+        _detailNavigationIDs.value = null
         _selectedBooth.value = null
     }
 

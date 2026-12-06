@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysList
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysSheet
+import com.tsubuzaki.circlesgo.state.BuysState
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
@@ -62,19 +64,20 @@ fun BuysView(
     buysCache: BuysCache,
     events: Events,
     selections: UserSelections,
-    unifier: Unifier
+    unifier: Unifier,
+    buysState: BuysState = remember { BuysState() }
 ) {
     val sharedBuys = LocalSharedBuys.current
-    var scope by remember { mutableStateOf(0) }
-    var hasChosenScope by remember { mutableStateOf(false) }
+    var scope by rememberSaveable { mutableStateOf(0) }
+    var hasChosenScope by rememberSaveable { mutableStateOf(false) }
     var isShowingSharedSheet by remember { mutableStateOf(false) }
 
     val buysVersion by buysCache.version.collectAsState()
     val selectedDate by selections.date.collectAsState()
     val eventNumber = events.activeEventNumber
 
-    var entries by remember { mutableStateOf<List<BuysCache.BuyEntry>>(emptyList()) }
-    var circlesByID by remember { mutableStateOf<Map<Int, ComiketCircle>>(emptyMap()) }
+    val entries by buysState.entries.collectAsState()
+    val circlesByID by buysState.circlesByID.collectAsState()
     val hasSeenOnboarding by selections.hasSeenBuysOnboarding.collectAsState()
     var isOnboardingPresented by remember { mutableStateOf(!selections.hasSeenBuysOnboarding.value) }
 
@@ -87,8 +90,7 @@ fun BuysView(
             val loaded = buysCache.entries(eventNumber)
                 .filter { entry -> entry.items.any { it.name.isNotBlank() } }
             val circles = database.circles((loaded.map { it.circleID } + sharedCircleIDs).filter { it > 0 }.distinct())
-            entries = loaded
-            circlesByID = circles.associateBy { it.id }
+            buysState.update(loaded, circles.associateBy { it.id })
         }
     }
 
