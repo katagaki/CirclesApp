@@ -69,10 +69,9 @@ struct CircleCutImage: View {
         .aspectRatio(180.0 / 256.0, contentMode: .fit)
         .overlay {
             if database.hasCircleImage(circle.id) {
+                let favoriteColor = favoriteColor()
                 Canvas { context, size in
-                    if let favorites = favorites.wcIDMappedItems,
-                       let extendedInformation = circle.extendedInformation,
-                       let favorite = favorites[extendedInformation.webCatalogID] {
+                    if let favoriteColor {
                         let checkmarkSquareSize = 0.23 * size.width
                         let checkmarkSquareOffset = 0.03 * size.width
                         let checkmarkSquarePath = Path(
@@ -83,7 +82,7 @@ struct CircleCutImage: View {
                                 height: checkmarkSquareSize
                             )
                         )
-                        context.fill(checkmarkSquarePath, with: .color(favorite.favorite.color.backgroundColor()))
+                        context.fill(checkmarkSquarePath, with: .color(favoriteColor.backgroundColor()))
                     }
 
                     if showVisitStatus,
@@ -249,14 +248,13 @@ struct CircleCutImage: View {
         await completion((nil, nil))
     }
 
+    func favoriteColor() -> WebCatalogColor? {
+        guard let extendedInformation = circle.extendedInformation else { return nil }
+        return favorites.wcIDMappedItems?[extendedInformation.webCatalogID]?.favorite.color
+    }
+
     func checkmarkColor() -> Color {
-        if let favorites = favorites.wcIDMappedItems,
-           let extendedInformation = circle.extendedInformation,
-           let favorite = favorites[extendedInformation.webCatalogID] {
-            return favorite.favorite.color.foregroundColor()
-        } else {
-            return .black.opacity(0.9)
-        }
+        favoriteColor()?.foregroundColor() ?? .black.opacity(0.9)
     }
 
     @ViewBuilder
