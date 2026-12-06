@@ -36,8 +36,4 @@ public struct WebCatalogFavorite: Codable, Hashable, Sendable {
         case free = "free"
         case updateDate = "update_date"
     }
-
-    public static func == (lhs: WebCatalogFavorite, rhs: WebCatalogFavorite) -> Bool {
-        return lhs.webCatalogID == rhs.webCatalogID
-    }
 }
