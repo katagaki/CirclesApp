@@ -13,13 +13,13 @@ struct CirclesApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     @State var orientation = Orientation()
-    @State var authenticator = Authenticator()
+    @State var authenticator: Authenticator
     @State var catalogCache = CatalogCache()
     @State var favorites = Favorites()
     @State var favoritesFilters = FavoritesFilters()
-    @State var database = Database()
+    @State var database: Database
     @State var imageCache = ImageCache()
-    @State var planner = Events()
+    @State var planner: Events
     @State var oasis = Oasis()
     @State var selections = UserSelections()
     @State var mapper = Mapper()
@@ -29,6 +29,32 @@ struct CirclesApp: App {
     @State var navigator = Navigator()
 
     @State var hasAppLaunchedForTheFirstTime: Bool = false
+
+    init() {
+        // Kick off keychain credential prefetch, reachability, and local catalog/map
+        // prewarming immediately so they complete in parallel with first-frame setup.
+        let auth = Authenticator()
+        auth.setupReachability()
+        _authenticator = State(initialValue: auth)
+
+        let events = Events()
+        _planner = State(initialValue: events)
+
+        let db = Database()
+        if events.activeEventNumber > 0 {
+            let defaults = UserDefaults.standard
+            let dateID = defaults.object(forKey: selectedDateKey) as? Int
+            let mapID = defaults.object(forKey: selectedMapKey) as? Int
+            let useHD = defaults.object(forKey: "Customization.UseHighResolutionMaps") as? Bool ?? true
+            db.prewarm(
+                eventNumber: events.activeEventNumber,
+                selectedDateID: dateID,
+                selectedMapID: mapID,
+                useHighResolutionMaps: useHD
+            )
+        }
+        _database = State(initialValue: db)
+    }
 
     /// Lets a signed-out Simulator reach the member flows, which sit behind login.
     static var isSharedBuysDebugRoot: Bool {
@@ -76,8 +102,8 @@ struct CirclesApp: App {
             // The relay address is not compiled in, so `restore()` holds its connect until
             // this lands. Outside the shell branch above so a guest — who has no
             // `UnifiedView` and no login — is configured too.
-            .task {
-                let config = await RemoteConfigProvider().fetchRelayConfig()
+            .task(priority: .utility) {
+                let config = await RemoteConfigProvider.shared.fetchRelayConfig()
                 #if DEBUG
                 // Development-signed builds cannot attest, so they stay on `npm run dev`.
                 let relayBaseURL: String? = nil
@@ -131,7 +157,7 @@ struct CirclesApp: App {
                     authenticator.enforceOfflineModeExpiry()
                     if !authenticator.isOfflineModeActive
                         && authenticator.token != nil && authenticator.onlineState == .online {
-                        if authenticator.tokenExpiryDate.addingTimeInterval(-3600) < .now {
+                        if authenticator.shouldProactivelyRefresh {
                             Task {
                                 await authenticator.refreshAuthenticationToken()
                             }
@@ -178,9 +204,12 @@ struct CirclesApp: App {
         #if DEBUG
         request.earliestBeginDate = .now.addingTimeInterval(15)
         #else
-        request.earliestBeginDate = min(
-            .now.addingTimeInterval(22 * 3600),
-            authenticator.tokenExpiryDate
+        request.earliestBeginDate = max(
+            .now.addingTimeInterval(15 * 60),
+            min(
+                .now.addingTimeInterval(16 * 3600),
+                authenticator.tokenExpiryDate.addingTimeInterval(-6 * 3600)
+            )
         )
         #endif
         try? BGTaskScheduler.shared.submit(request)

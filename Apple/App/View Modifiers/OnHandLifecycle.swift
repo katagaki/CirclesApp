@@ -18,8 +18,13 @@ struct OnHandLifecycle: ViewModifier {
                 OnHandSync.shared.onIntentReceived = { intent in
                     Task { await apply(intent) }
                 }
-                OnHandSync.shared.activate()
-                await pushPayload()
+                let isReachable = await Task.detached(priority: .utility) {
+                    OnHandSync.shared.activate()
+                    return OnHandSync.shared.isWatchReachable
+                }.value
+                if isReachable {
+                    await pushPayload()
+                }
             }
             .onChange(of: favorites.items?.count) {
                 Task { await pushPayload() }

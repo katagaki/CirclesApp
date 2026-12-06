@@ -8,7 +8,7 @@ import RADiUS
 @MainActor
 class Authenticator {
 
-    @ObservationIgnored let keychain = Keychain(service: "com.tsubuzaki.CiRCLES")
+    @ObservationIgnored let keychain = Keychain(service: "com.tsubuzaki.CiRCLES").accessibility(.afterFirstUnlock)
     @ObservationIgnored let keychainAuthTokenKey: String = "CircleMsAuthToken"
     @ObservationIgnored let keychainClientKey: String = "OpenIDClientConfig"
     @ObservationIgnored let tokenExpiryDateKey: String = "Auth.TokenExpiryDate"
@@ -18,6 +18,8 @@ class Authenticator {
     @ObservationIgnored let offlineModeDuration: TimeInterval = 259200
     @ObservationIgnored let remoteConfigFetchDateKey: String = "RemoteConfig.LastFetchDate"
     @ObservationIgnored let remoteConfigFetchInterval: TimeInterval = 604800
+    @ObservationIgnored let proactiveRefreshLeadTime: TimeInterval = 4 * 3600
+    @ObservationIgnored let backgroundRefreshLeadTime: TimeInterval = 8 * 3600
     @ObservationIgnored let reachability = try? Reachability()
 
     var isAuthenticating: Bool = false
@@ -38,6 +40,12 @@ class Authenticator {
 
     @ObservationIgnored var client: OpenIDClient?
     @ObservationIgnored private var isPrefetchingCredentials: Bool = false
+    @ObservationIgnored private var hasStartedReachability: Bool = false
+    @ObservationIgnored private var activeRefreshTask: Task<Void, Never>?
+
+    var shouldProactivelyRefresh: Bool {
+        tokenExpiryDate.addingTimeInterval(-proactiveRefreshLeadTime) < .now
+    }
 
     var canLogin: Bool {
         isAuthEnabled && isLoginAvailable && client != nil
@@ -85,7 +93,7 @@ class Authenticator {
     }
 
     func refreshBroadcastMessage() async {
-        let provider = RemoteConfigProvider()
+        let provider = RemoteConfigProvider.shared
 
         guard await provider.accountStatus() == .available else {
             if client == nil {
@@ -122,7 +130,7 @@ class Authenticator {
             return
         }
 
-        let provider = RemoteConfigProvider()
+        let provider = RemoteConfigProvider.shared
         guard await provider.accountStatus() == .available else { return }
 
         do {
@@ -157,6 +165,9 @@ class Authenticator {
     }
 
     func setupReachability() {
+        guard !hasStartedReachability else { return }
+        hasStartedReachability = true
+
         if let reachability {
             reachability.whenReachable = { [weak self] _ in
                 Task { await self?.handleReachable() }
@@ -175,7 +186,7 @@ class Authenticator {
         isPrefetchingCredentials = true
 
         Task.detached(priority: .userInitiated) { [weak self] in
-            let keychain = Keychain(service: keychainService)
+            let keychain = Keychain(service: keychainService).accessibility(.afterFirstUnlock)
             let decoder = JSONDecoder()
             let restoredClient: OpenIDClient? = {
                 guard let string = try? keychain.get(clientKey),
@@ -214,36 +225,39 @@ class Authenticator {
 
         if isOfflineModeActive {
             restoreOfflineModeSession(
-                prefetchedToken: hasPrefetchedCredentials ? prefetchedToken : nil,
-                prefetchedExpiry: hasPrefetchedCredentials ? prefetchedExpiry : nil
+                hasPrefetchedCredentials: hasPrefetchedCredentials,
+                prefetchedToken: prefetchedToken,
+                prefetchedExpiry: prefetchedExpiry
             )
             isReady = true
             return
         }
 
-        let didRestore: Bool
-        if hasPrefetchedCredentials {
-            if let prefetchedToken, let prefetchedExpiry, prefetchedExpiry > .now {
-                self.token = prefetchedToken
-                self.tokenExpiryDate = prefetchedExpiry
-                UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
-                didRestore = true
-            } else {
-                didRestore = false
-            }
-        } else {
-            didRestore = restoreAuthenticationFromKeychainAndDefaults()
-        }
+        let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
+        let storedExpiry = hasPrefetchedCredentials
+            ? prefetchedExpiry
+            : (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date)
 
-        if didRestore {
-            if isConnected && tokenExpiryDate.addingTimeInterval(-3600) < .now {
+        if let storedToken, let storedExpiry, storedExpiry > .now {
+            self.token = storedToken
+            self.tokenExpiryDate = storedExpiry
+            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+            if isConnected && shouldProactivelyRefresh {
+                Task { await refreshAuthenticationToken() }
+            }
+        } else if let storedToken, !storedToken.refreshToken.isEmpty {
+            // Access token has expired, but we still have a refresh token: keep the session
+            // and attempt to renew it rather than wiping credentials and forcing re-login.
+            self.token = storedToken
+            self.tokenExpiryDate = storedExpiry ?? .distantPast
+            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+            if isConnected {
                 Task { await refreshAuthenticationToken() }
             }
         } else if !isConnected {
-            let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
             if let storedToken, !storedToken.accessToken.isEmpty {
                 token = storedToken
-                tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
+                tokenExpiryDate = storedExpiry ?? .distantPast
             } else {
                 useOfflineAuthenticationToken()
             }
@@ -262,8 +276,8 @@ class Authenticator {
             return
         }
         if !isOfflineModeActive,
-           let token, !token.accessToken.isEmpty,
-           tokenExpiryDate.addingTimeInterval(-3600) < .now {
+           let token, (!token.accessToken.isEmpty || !token.refreshToken.isEmpty),
+           shouldProactivelyRefresh {
             await refreshAuthenticationToken()
         }
     }
@@ -328,11 +342,37 @@ class Authenticator {
         }
     }
 
+    private func ensureClientLoaded(allowRemoteFetch: Bool) async -> OpenIDClient? {
+        if let client { return client }
+        let clientKey = keychainClientKey
+        let restored = await Task.detached(priority: .userInitiated) { () -> OpenIDClient? in
+            let keychain = Keychain(service: "com.tsubuzaki.CiRCLES").accessibility(.afterFirstUnlock)
+            guard let string = try? keychain.get(clientKey),
+                  let data = string.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode(OpenIDClient.self, from: data)
+        }.value
+        if let restored {
+            self.client = restored
+            return restored
+        }
+        if allowRemoteFetch {
+            await refreshClientConfigIfNeeded()
+        }
+        return self.client
+    }
+
     func getAuthenticationToken() async {
-        let request = urlRequestForToken(parameters: [
-            "grant_type": "authorization_code",
-            "code": code ?? ""
-        ])
+        guard let client = await ensureClientLoaded(allowRemoteFetch: true) else {
+            self.isAuthenticating = true
+            return
+        }
+        let request = urlRequestForToken(
+            parameters: [
+                "grant_type": "authorization_code",
+                "code": code ?? ""
+            ],
+            client: client
+        )
 
         do {
             let (data, _) = try await URLSession.shared.data(for: request)
@@ -355,55 +395,84 @@ class Authenticator {
     }
 
     func refreshAuthenticationToken() async {
-        guard let refreshToken = token?.refreshToken, !refreshToken.isEmpty else {
-            if onlineState == .online {
-                self.isAuthenticating = true
-            }
+        if let activeRefreshTask {
+            await activeRefreshTask.value
             return
         }
-
-        let request = urlRequestForToken(parameters: [
-            "grant_type": "refresh_token",
-            "refresh_token": refreshToken
-        ])
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            if let httpResponse = response as? HTTPURLResponse,
-               (400..<500).contains(httpResponse.statusCode) {
-                resetAuthentication()
-                return
-            }
-            _ = decodeAuthenticationToken(data: data)
-        } catch {
-            // Transient failure (timeout, offline, captive portal): keep the existing
-            // token and retry later rather than forcing re-login. Only a decisive 4xx
-            // (handled above) clears authentication.
+        let task = Task { @MainActor in
+            await performTokenRefresh(isBackground: false)
         }
+        activeRefreshTask = task
+        await task.value
+        activeRefreshTask = nil
     }
 
     func refreshAuthenticationTokenInBackground() async {
         guard !isOfflineModeActive else { return }
+        if let activeRefreshTask {
+            await activeRefreshTask.value
+            return
+        }
+        let task = Task { @MainActor in
+            await performTokenRefresh(isBackground: true)
+        }
+        activeRefreshTask = task
+        await task.value
+        activeRefreshTask = nil
+    }
+
+    private func performTokenRefresh(isBackground: Bool) async {
         if token == nil {
             token = loadStoredToken()
             if let storedExpiry = UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date {
                 tokenExpiryDate = storedExpiry
             }
         }
-        if tokenExpiryDate.addingTimeInterval(-3600) > .now {
+
+        if isBackground, tokenExpiryDate.addingTimeInterval(-backgroundRefreshLeadTime) > .now {
             return
         }
-        guard let refreshToken = token?.refreshToken, !refreshToken.isEmpty else { return }
-        let request = urlRequestForToken(parameters: [
-            "grant_type": "refresh_token",
-            "refresh_token": refreshToken
-        ], timeoutInterval: 10.0)
-        if let (data, response) = try? await URLSession.shared.data(for: request) {
-            if let httpResponse = response as? HTTPURLResponse,
-               (400..<500).contains(httpResponse.statusCode) {
-                return
+
+        guard let refreshToken = token?.refreshToken, !refreshToken.isEmpty else {
+            if !isBackground && onlineState == .online {
+                self.isAuthenticating = true
+            }
+            return
+        }
+
+        guard let client = await ensureClientLoaded(allowRemoteFetch: !isBackground) else {
+            // Cannot authenticate the refresh request without client credentials; keep the
+            // stored token and retry once client configuration is available.
+            return
+        }
+
+        let request = urlRequestForToken(
+            parameters: [
+                "grant_type": "refresh_token",
+                "refresh_token": refreshToken
+            ],
+            client: client,
+            timeoutInterval: isBackground ? 10.0 : circleMsTokenTimeout
+        )
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let httpResponse = response as? HTTPURLResponse {
+                if httpResponse.statusCode == 400 || httpResponse.statusCode == 401 {
+                    if !isBackground {
+                        resetAuthentication()
+                    }
+                    return
+                }
+                guard (200..<300).contains(httpResponse.statusCode) else {
+                    return
+                }
             }
             _ = decodeAuthenticationToken(data: data)
+        } catch {
+            // Transient failure (timeout, offline, captive portal): keep the existing
+            // token and retry later rather than forcing re-login. Only a decisive 400/401
+            // (handled above) clears authentication.
         }
     }
 
@@ -429,12 +498,27 @@ class Authenticator {
         self.tokenExpiryDate = tokenExpiryDate
     }
 
-    func urlRequestForToken(parameters: [String: String], timeoutInterval: TimeInterval = circleMsTokenTimeout) -> URLRequest {
+    private static let formURLEncodeAllowed: CharacterSet = {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        return allowed
+    }()
+
+    private static func formURLEncoded(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: formURLEncodeAllowed) ?? value
+    }
+
+    func urlRequestForToken(
+        parameters: [String: String],
+        client: OpenIDClient? = nil,
+        timeoutInterval: TimeInterval = circleMsTokenTimeout
+    ) -> URLRequest {
         let endpoint = URL(string: "\(circleMsAuthEndpoint)/OAuth2/Token")!
+        let activeClient = client ?? self.client
 
         var parameters: [String: String] = parameters
-        parameters["client_id"] = client?.id
-        parameters["client_secret"] = client?.secret
+        parameters["client_id"] = activeClient?.id
+        parameters["client_secret"] = activeClient?.secret
 
         var request = URLRequest(
             url: endpoint,
@@ -444,7 +528,7 @@ class Authenticator {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = parameters
-            .map { "\($0.key)=\($0.value)" }
+            .map { "\(Self.formURLEncoded($0.key))=\(Self.formURLEncoded($0.value))" }
             .joined(separator: "&")
             .data(using: .utf8)
 

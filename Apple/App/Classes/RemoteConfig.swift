@@ -27,27 +27,35 @@ enum BroadcastFetchOutcome: Sendable {
 
 actor RemoteConfigProvider {
 
+    static let shared = RemoteConfigProvider()
+
     static let containerIdentifier: String = "iCloud.com.tsubuzaki.KamiSeries"
     static let recordType: String = "RemoteConfig"
     static let recordName: String = "production"
     static let relayRecordName: String = "sharedBuys"
 
-    private let container: CKContainer
-    private let database: CKDatabase
+    private var cachedContainer: CKContainer?
 
-    init() {
+    init() {}
+
+    private func container() -> CKContainer {
+        if let cachedContainer { return cachedContainer }
         let container = CKContainer(identifier: Self.containerIdentifier)
-        self.container = container
-        self.database = container.publicCloudDatabase
+        cachedContainer = container
+        return container
+    }
+
+    private func database() -> CKDatabase {
+        container().publicCloudDatabase
     }
 
     func accountStatus() async -> CKAccountStatus {
-        (try? await container.accountStatus()) ?? .couldNotDetermine
+        (try? await container().accountStatus()) ?? .couldNotDetermine
     }
 
     func fetch() async throws -> RemoteConfig {
         let recordID = CKRecord.ID(recordName: Self.recordName)
-        let record = try await database.record(for: recordID)
+        let record = try await database().record(for: recordID)
         return RemoteConfig(
             clientID: record["clientID"] as? String,
             clientSecret: record["clientSecret"] as? String,
@@ -65,6 +73,7 @@ actor RemoteConfigProvider {
         configuration.timeoutIntervalForResource = timeout
         operation.configuration = configuration
 
+        let db = database()
         return await withCheckedContinuation { continuation in
             var message: String?
             var authEnabled = true
@@ -93,7 +102,7 @@ actor RemoteConfigProvider {
                     continuation.resume(returning: .failed)
                 }
             }
-            database.add(operation)
+            db.add(operation)
         }
     }
 
@@ -115,6 +124,7 @@ actor RemoteConfigProvider {
         configuration.timeoutIntervalForResource = timeout
         operation.configuration = configuration
 
+        let db = database()
         return await withCheckedContinuation { continuation in
             var config: RelayConfig?
             operation.perRecordResultBlock = { _, result in
@@ -130,7 +140,7 @@ actor RemoteConfigProvider {
             operation.fetchRecordsResultBlock = { _ in
                 continuation.resume(returning: config)
             }
-            database.add(operation)
+            db.add(operation)
         }
     }
 

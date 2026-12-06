@@ -10,10 +10,12 @@ extension MapView {
     }
 
     func reloadAll() {
-        withAnimation(.smooth.speed(2.0)) {
-            mapper.removeAllLayouts()
-            mapImage = nil
-            genreImage = nil
+        if mapImage != nil || genreImage != nil || !mapper.layouts.isEmpty {
+            withAnimation(.smooth.speed(2.0)) {
+                mapper.removeAllLayouts()
+                mapImage = nil
+                genreImage = nil
+            }
         }
         // Kick off the image and layout loads immediately rather than waiting for the
         // clear animation to finish, so the map and its overlays appear as soon as possible.
@@ -42,12 +44,17 @@ extension MapView {
         }
         // Show the base map (and everything layered on it, including the filter dim) as
         // soon as it decodes — don't block it behind the optional genre overlay.
+        let hadPreviousImage = mapImage != nil
         let newMapImage = await database.mapImageAsync(
             for: selectedHall,
             on: date.id,
             usingHighDefinition: useHighResolutionMaps
         )
-        withAnimation(.smooth.speed(2.0)) {
+        if hadPreviousImage {
+            withAnimation(.smooth.speed(2.0)) {
+                mapImage = newMapImage
+            }
+        } else {
             mapImage = newMapImage
         }
         await reloadGenreImage()

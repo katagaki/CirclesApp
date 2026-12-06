@@ -27,10 +27,12 @@ extension Authenticator {
     }
 
     func restoreOfflineModeSession(
+        hasPrefetchedCredentials: Bool = false,
         prefetchedToken: OpenIDToken? = nil,
         prefetchedExpiry: Date? = nil
     ) {
-        if let storedToken = prefetchedToken ?? loadStoredToken(), !storedToken.accessToken.isEmpty {
+        let storedToken = hasPrefetchedCredentials ? prefetchedToken : loadStoredToken()
+        if let storedToken, !storedToken.accessToken.isEmpty {
             token = storedToken
             tokenExpiryDate = prefetchedExpiry ?? (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
         } else {
@@ -42,7 +44,13 @@ extension Authenticator {
         UserDefaults.standard.removeObject(forKey: offlineModeExpiryDateKey)
         isOfflineModeActive = false
         if restoreAuthenticationFromKeychainAndDefaults() {
-            if onlineState == .online && tokenExpiryDate.addingTimeInterval(-3600) < .now {
+            if onlineState == .online && shouldProactivelyRefresh {
+                Task { await refreshAuthenticationToken() }
+            }
+        } else if let storedToken = loadStoredToken(), !storedToken.refreshToken.isEmpty {
+            token = storedToken
+            tokenExpiryDate = (UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date) ?? .distantPast
+            if onlineState == .online {
                 Task { await refreshAuthenticationToken() }
             }
         } else {

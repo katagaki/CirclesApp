@@ -17,6 +17,10 @@ public class Database {
     @ObservationIgnored public var corporateDatabaseURL: URL?
     @ObservationIgnored public var commonImageNames: Set<String> = []
     @ObservationIgnored public var circleImageIDs: Set<Int> = []
+    @ObservationIgnored var cachedDates: [ComiketDate]?
+    @ObservationIgnored var cachedMaps: [ComiketMap]?
+    @ObservationIgnored var cachedBlocks: [ComiketBlock]?
+    @ObservationIgnored var cachedGenres: [ComiketGenre]?
     @ObservationIgnored private let decodedImageCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.totalCostLimit = 64 * 1024 * 1024
@@ -48,7 +52,7 @@ public class Database {
         "\(corporateUpdateDateKeyPrefix)\(number)"
     }
 
-    static func corporateDatabaseName(for number: Int) -> String {
+    nonisolated static func corporateDatabaseName(for number: Int) -> String {
         "webcatalog\(number)Booth.db"
     }
 
@@ -76,7 +80,7 @@ public class Database {
             debugPrint("Database: Connecting to text database at \(textDatabaseURL.path(percentEncoded: false))")
             #endif
             textDatabase = try? Connection(textDatabaseURL.path(percentEncoded: false), readonly: true)
-            applyReadOnlyPragmas(to: textDatabase)
+            Self.applyReadOnlyPragmas(to: textDatabase)
         }
         return textDatabase
     }
@@ -98,7 +102,7 @@ public class Database {
         return corporateDatabase
     }
 
-    private func applyReadOnlyPragmas(to connection: Connection?) {
+    private nonisolated static func applyReadOnlyPragmas(to connection: Connection?) {
         guard let connection else { return }
         try? connection.execute(
             """
@@ -112,8 +116,20 @@ public class Database {
     public func newReadOnlyTextConnection() -> Connection? {
         guard let textDatabaseURL else { return nil }
         let connection = try? Connection(textDatabaseURL.path(percentEncoded: false), readonly: true)
-        applyReadOnlyPragmas(to: connection)
+        Self.applyReadOnlyPragmas(to: connection)
         return connection
+    }
+
+    public func newReadOnlyImageConnection() -> Connection? {
+        guard let imageDatabaseURL else { return nil }
+        return try? Connection(imageDatabaseURL.path(percentEncoded: false), readonly: true)
+    }
+
+    private func clearMetadataCaches() {
+        cachedDates = nil
+        cachedMaps = nil
+        cachedBlocks = nil
+        cachedGenres = nil
     }
 
     public func disconnect() {
@@ -123,6 +139,198 @@ public class Database {
         textDatabase = nil
         imageDatabase = nil
         corporateDatabase = nil
+        clearMetadataCaches()
+    }
+
+    private struct PreparedEventDatabases: @unchecked Sendable {
+        let textDatabaseURL: URL?
+        let imageDatabaseURL: URL?
+        let corporateDatabaseURL: URL?
+        let textDatabase: Connection?
+        let imageDatabase: Connection?
+        let dates: [ComiketDate]?
+        let maps: [ComiketMap]?
+        let blocks: [ComiketBlock]?
+        let genres: [ComiketGenre]?
+        let predecodedMapImageKey: String?
+        let predecodedMapImage: UIImage?
+    }
+
+    @ObservationIgnored private var prewarmEventNumber: Int?
+    @ObservationIgnored private var prewarmTask: Task<PreparedEventDatabases, Never>?
+
+    public func prewarm(
+        eventNumber: Int,
+        selectedDateID: Int?,
+        selectedMapID: Int?,
+        useHighResolutionMaps: Bool
+    ) {
+        guard eventNumber > 0, prewarmTask == nil else { return }
+        let dataStoreURL = self.dataStoreURL
+        let groupContainerURL = Database.groupContainerURL
+        prewarmEventNumber = eventNumber
+        prewarmTask = Task.detached(priority: .userInitiated) {
+            Self.prepareOffMainActor(
+                eventNumber: eventNumber,
+                dataStoreURL: dataStoreURL,
+                groupContainerURL: groupContainerURL,
+                selectedDateID: selectedDateID,
+                selectedMapID: selectedMapID,
+                useHighResolutionMaps: useHighResolutionMaps
+            )
+        }
+    }
+
+    public func prepareAsync(for event: WebCatalogEvent.Response.Event) async {
+        disconnect()
+        #if DEBUG
+        debugPrint("Database: Preparing async for event \(event.number)...")
+        #endif
+        let prepared: PreparedEventDatabases
+        if prewarmEventNumber == event.number, let task = prewarmTask {
+            prewarmEventNumber = nil
+            prewarmTask = nil
+            prepared = await task.value
+        } else {
+            prewarmTask?.cancel()
+            prewarmEventNumber = nil
+            prewarmTask = nil
+            let dataStoreURL = self.dataStoreURL
+            let groupContainerURL = Database.groupContainerURL
+            let eventNumber = event.number
+            prepared = await Task.detached(priority: .userInitiated) {
+                Self.prepareOffMainActor(
+                    eventNumber: eventNumber,
+                    dataStoreURL: dataStoreURL,
+                    groupContainerURL: groupContainerURL,
+                    selectedDateID: nil,
+                    selectedMapID: nil,
+                    useHighResolutionMaps: nil
+                )
+            }.value
+        }
+
+        self.textDatabaseURL = prepared.textDatabaseURL
+        self.imageDatabaseURL = prepared.imageDatabaseURL
+        self.corporateDatabaseURL = prepared.corporateDatabaseURL
+        self.textDatabase = prepared.textDatabase
+        self.imageDatabase = prepared.imageDatabase
+        self.cachedDates = prepared.dates
+        self.cachedMaps = prepared.maps
+        self.cachedBlocks = prepared.blocks
+        self.cachedGenres = prepared.genres
+        if let key = prepared.predecodedMapImageKey, let image = prepared.predecodedMapImage {
+            cacheDecodedImage(image, key: key, cost: decodedCost(of: image))
+        }
+        self.corporateLoadCount += 1
+    }
+
+    private nonisolated static func prepareOffMainActor(
+        eventNumber: Int,
+        dataStoreURL: URL?,
+        groupContainerURL: URL?,
+        selectedDateID: Int?,
+        selectedMapID: Int?,
+        useHighResolutionMaps: Bool?
+    ) -> PreparedEventDatabases {
+        guard let dataStoreURL else {
+            return PreparedEventDatabases(
+                textDatabaseURL: nil,
+                imageDatabaseURL: nil,
+                corporateDatabaseURL: nil,
+                textDatabase: nil,
+                imageDatabase: nil,
+                dates: nil,
+                maps: nil,
+                blocks: nil,
+                genres: nil,
+                predecodedMapImageKey: nil,
+                predecodedMapImage: nil
+            )
+        }
+
+        let fileManager = FileManager.default
+        let localTextURL = dataStoreURL.appending(path: "webcatalog\(eventNumber).db")
+        let groupTextURL = groupContainerURL?.appending(path: "webcatalog\(eventNumber).db")
+
+        if fileManager.fileExists(atPath: localTextURL.path(percentEncoded: false)),
+           let groupTextURL {
+            do {
+                try? fileManager.removeItem(at: groupTextURL)
+                try fileManager.moveItem(at: localTextURL, to: groupTextURL)
+            } catch {
+                debugPrint("Database: Failed to migrate to group container: \(error.localizedDescription)")
+            }
+        }
+
+        let resolvedTextURL: URL?
+        if let groupTextURL, fileManager.fileExists(atPath: groupTextURL.path(percentEncoded: false)) {
+            resolvedTextURL = groupTextURL
+        } else if fileManager.fileExists(atPath: localTextURL.path(percentEncoded: false)) {
+            resolvedTextURL = localTextURL
+        } else {
+            resolvedTextURL = nil
+        }
+
+        let localImageURL = dataStoreURL.appending(path: "webcatalog\(eventNumber)Image1.db")
+        let resolvedImageURL = fileManager.fileExists(atPath: localImageURL.path(percentEncoded: false))
+            ? localImageURL : nil
+
+        let localCorporateURL = dataStoreURL.appending(path: Database.corporateDatabaseName(for: eventNumber))
+        let resolvedCorporateURL = fileManager.fileExists(atPath: localCorporateURL.path(percentEncoded: false))
+            ? localCorporateURL : nil
+
+        let textConnection: Connection?
+        if let resolvedTextURL {
+            let conn = try? Connection(resolvedTextURL.path(percentEncoded: false), readonly: true)
+            applyReadOnlyPragmas(to: conn)
+            textConnection = conn
+        } else {
+            textConnection = nil
+        }
+
+        let imageConnection: Connection?
+        if let resolvedImageURL {
+            imageConnection = try? Connection(resolvedImageURL.path(percentEncoded: false), readonly: true)
+        } else {
+            imageConnection = nil
+        }
+
+        let dates = textConnection.map { readDates(from: $0) }
+        let maps = textConnection.map { readMaps(from: $0) }
+        let blocks = textConnection.map { readBlocks(from: $0) }
+        let genres = textConnection.map { readGenres(from: $0) }
+
+        var predecodedKey: String?
+        var predecodedImage: UIImage?
+        if let useHD = useHighResolutionMaps,
+           let imageConnection,
+           let dates, let maps {
+            let targetDate = selectedDateID.flatMap { id in dates.first(where: { $0.id == id }) } ?? dates.first
+            let targetMap = selectedMapID.flatMap { id in maps.first(where: { $0.id == id }) } ?? maps.first
+            if let targetDate, let targetMap, let hall = ComiketHall(rawValue: targetMap.filename) {
+                let imageName = "\(useHD ? "LWMP" : "WMP")\(targetDate.id)\(hall.rawValue)"
+                if let data = readCommonImageData(from: imageConnection, name: imageName),
+                   let image = UIImage(data: data) {
+                    predecodedKey = "common:\(imageName)"
+                    predecodedImage = image.preparingForDisplay() ?? image
+                }
+            }
+        }
+
+        return PreparedEventDatabases(
+            textDatabaseURL: resolvedTextURL,
+            imageDatabaseURL: resolvedImageURL,
+            corporateDatabaseURL: resolvedCorporateURL,
+            textDatabase: textConnection,
+            imageDatabase: imageConnection,
+            dates: dates,
+            maps: maps,
+            blocks: blocks,
+            genres: genres,
+            predecodedMapImageKey: predecodedKey,
+            predecodedMapImage: predecodedImage
+        )
     }
 
     public func prepare(for event: WebCatalogEvent.Response.Event) {
@@ -186,6 +394,9 @@ public class Database {
     }
 
     public func delete() {
+        prewarmTask?.cancel()
+        prewarmTask = nil
+        prewarmEventNumber = nil
         if let dataStoreURL {
             textDatabaseURL = nil
             imageDatabaseURL = nil
@@ -198,6 +409,7 @@ public class Database {
             commonImageNames.removeAll()
             circleImageIDs.removeAll()
             decodedImageCache.removeAllObjects()
+            clearMetadataCaches()
             for key in UserDefaults.standard.dictionaryRepresentation().keys
             where key.hasPrefix(Database.indexedFlagKeyPrefix)
                 || key.hasPrefix(Database.corporateUpdateDateKeyPrefix) {
@@ -208,6 +420,11 @@ public class Database {
     }
 
     public func delete(event: WebCatalogEvent.Response.Event) {
+        if prewarmEventNumber == event.number {
+            prewarmTask?.cancel()
+            prewarmTask = nil
+            prewarmEventNumber = nil
+        }
         if let dataStoreURL {
             let targetTextDatabaseURL = dataStoreURL.appending(path: "webcatalog\(event.number).db")
             let targetImageDatabaseURL = dataStoreURL.appending(path: "webcatalog\(event.number)Image1.db")
@@ -218,6 +435,7 @@ public class Database {
                 textDatabase = nil
                 textDatabaseURL = nil
                 databaseInformation = nil
+                clearMetadataCaches()
             }
             if imageDatabaseURL == targetImageDatabaseURL {
                 imageDatabase = nil
@@ -260,14 +478,16 @@ public class Database {
         decodedImageCache.removeAllObjects()
         commonImageNames.removeAll()
         circleImageIDs.removeAll()
+        clearMetadataCaches()
     }
 
     // MARK: Loading
 
     public func loadCommonImages() async {
-        guard let imageDatabase = getImageDatabase() else { return }
-        let loaded = await Task.detached(priority: .userInitiated) {
-            Self.readCommonImageNames(from: imageDatabase)
+        guard let imageDatabasePath = imageDatabaseURL?.path(percentEncoded: false) else { return }
+        let loaded = await Task.detached(priority: .utility) {
+            guard let connection = try? Connection(imageDatabasePath, readonly: true) else { return nil as Set<String>? }
+            return Self.readCommonImageNames(from: connection)
         }.value
         if let loaded {
             self.commonImageNames = loaded
@@ -276,9 +496,10 @@ public class Database {
     }
 
     public func loadCircleImages() async {
-        guard let imageDatabase = getImageDatabase() else { return }
-        let loaded = await Task.detached(priority: .userInitiated) {
-            Self.readCircleImageIDs(from: imageDatabase)
+        guard let imageDatabasePath = imageDatabaseURL?.path(percentEncoded: false) else { return }
+        let loaded = await Task.detached(priority: .utility) {
+            guard let connection = try? Connection(imageDatabasePath, readonly: true) else { return nil as Set<Int>? }
+            return Self.readCircleImageIDs(from: connection)
         }.value
         if let loaded {
             self.circleImageIDs = loaded

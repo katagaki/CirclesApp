@@ -34,7 +34,7 @@ struct DataLifecycleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: authenticator.isReady) { _, newValue in
+            .onChange(of: authenticator.isReady, initial: true) { _, newValue in
                 if newValue && !authenticator.isAuthenticating {
                     reloadData(animated: false)
                 }
@@ -238,13 +238,9 @@ extension DataLifecycleModifier {
                             await confirmDownload(of: activeEvent)
                         }
                     } else {
-                        Task.detached {
-                            await loadDataFromDatabase(for: activeEvent)
-                            await MainActor.run {
-                                finishReload(shouldResetSelections: shouldResetSelections)
-                                checkCorporateDownloadPrompt(for: activeEvent)
-                            }
-                        }
+                        await loadDataFromDatabase(for: activeEvent)
+                        finishReload(shouldResetSelections: shouldResetSelections)
+                        checkCorporateDownloadPrompt(for: activeEvent)
                     }
                 } else {
                     finishReload(shouldResetSelections: shouldResetSelections)
@@ -274,7 +270,7 @@ extension DataLifecycleModifier {
         }
         isReloadingData = false
         unifier.isDataReady = true
-        Task.detached(priority: .userInitiated) {
+        Task.detached(priority: .utility) {
             await loadImages()
         }
         Task.detached(priority: .utility) {
@@ -308,8 +304,9 @@ extension DataLifecycleModifier {
                 await database.refreshCorporateDatabase(for: activeEvent, authToken: token) { progress in
                     await oasis.setProgress(progress)
                 }
+                database.clearDecodedImages()
             } else {
-                database.prepare(for: activeEvent)
+                await database.prepareAsync(for: activeEvent)
                 if !authenticator.isOfflineModeActive && database.hasCorporateData {
                     Task {
                         await database.refreshCorporateDatabase(for: activeEvent, authToken: token)
@@ -331,8 +328,6 @@ extension DataLifecycleModifier {
                 imageCache.clear()
                 isDatabaseInitialized = true
             }
-
-            database.clearDecodedImages()
         }
 
         UIApplication.shared.isIdleTimerDisabled = false
