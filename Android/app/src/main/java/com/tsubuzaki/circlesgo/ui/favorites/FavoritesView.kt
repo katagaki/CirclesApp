@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
@@ -51,7 +50,8 @@ fun FavoritesView(
     selections: UserSelections,
     unifier: Unifier,
     favoritesAPI: FavoritesAPI,
-    authenticator: Authenticator
+    authenticator: Authenticator,
+    filters: FavoritesFilters
 ) {
     val scope = rememberCoroutineScope()
     val favoriteCircles by favorites.circles.collectAsState()
@@ -61,8 +61,6 @@ fun FavoritesView(
     val selectedDate by selections.date.collectAsState()
     val authToken by authenticator.token.collectAsState()
 
-    val context = LocalContext.current
-    val filters = remember { FavoritesFilters(context) }
     val filteredColors by filters.colors.collectAsState()
     val filteredHalls by filters.halls.collectAsState()
     val mapIDsByBlockID by filters.mapIDsByBlockID.collectAsState()

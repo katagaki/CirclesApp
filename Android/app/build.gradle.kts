@@ -141,4 +141,6 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.activity.ktx)
     implementation(libs.material3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
 }

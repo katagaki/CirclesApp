@@ -13,6 +13,7 @@ kotlin = "2.4.20"
 ktor = "3.5.2"
 lifecycle = "2.11.0"
 material3 = "1.5.0-alpha28"
+navigation3 = "1.2.2"
 play-integrity = "1.6.0"
 profileinstaller = "1.4.1"
 serialization = "1.11.0"
@@ -69,6 +70,8 @@ compose-material3-adaptive-layout = { group = "androidx.compose.material3.adapti
 compose-material3-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -205,20 +205,14 @@ fun UnifiedView(
         }
     }
 
-    // Handle system back gesture: navigate within the bottom sheet before closing the app
+    // Handle system back gesture: collapse search or the bottom sheet before closing the app.
+    // Detail stack back navigation is handled by NavDisplay in UnifiedPanel.
     BackHandler(
-        enabled = unifier.hasSheetContent()
-                || isSearchActive
+        enabled = isSearchActive
                 || sheetValue == SheetValue.Expanded
                 || !isSheetMinimized
     ) {
         when {
-            unifier.hasSheetContent() -> {
-                if (sheetPath.lastOrNull() == UnifiedPath.CIRCLE_DETAIL) {
-                    unifier.clearCircleDetail()
-                }
-                unifier.popSheetPath()
-            }
             isSearchActive -> {
                 unifier.setIsSearchActive(false)
             }
