@@ -109,6 +109,7 @@ struct CircleCutImage: View {
                 }
                 .aspectRatio(180.0 / 256.0, contentMode: .fit)
                 .allowsHitTesting(false)
+                .id(favoriteColor)
             }
         }
         .overlay {
