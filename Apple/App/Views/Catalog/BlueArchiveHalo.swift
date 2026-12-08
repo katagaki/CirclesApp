@@ -7,8 +7,8 @@ enum BlueArchiveHalo: String, CaseIterable {
     case aru = "Aru"
     case kazusa = "Kazusa"
     case shiroko = "Shiroko"
-    case marie = "Marie"
-    case azusa = "Azusa"
+    case kei = "Kei"
+    case kanoe = "Kanoe"
 
     var imageName: String {
         "Halo.\(rawValue)"
