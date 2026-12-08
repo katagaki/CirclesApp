@@ -15,6 +15,7 @@ struct CatalogToolbar: ToolbarContent {
     @State var selectableBlocks: [ComiketBlock]?
 
     @State var isBlockPopoverPresented: Bool = false
+    @State var blueArchiveHalo: BlueArchiveHalo = .random()
 
     var body: some ToolbarContent {
         if !selections.isCorporate {
@@ -63,6 +64,9 @@ struct CatalogToolbar: ToolbarContent {
         .onChange(of: selections.date, initial: true) {
             reloadSelectableGenres()
         }
+        .onChange(of: selections.genres) {
+            blueArchiveHalo = .random()
+        }
         .task {
             genres = database.genres()
             blocks = database.blocks()
@@ -83,7 +87,7 @@ struct CatalogToolbar: ToolbarContent {
             case "ブルーアーカイブ":
                 ToolbarButtonLabel(
                     LocalizedStringKey(genreName),
-                    image: .system("scope")
+                    image: .asset(blueArchiveHalo.imageName)
                 )
             case "艦これ", "アズールレーン":
                 ToolbarButtonLabel(
