@@ -6,7 +6,7 @@ enum BlueArchiveHalo: String, CaseIterable {
     case kanoe = "Kanoe"
     case kisaki = "Kisaki"
     case wakamo = "Wakamo"
-    case miyako = "Miyako"
+    case kurumi = "Kurumi"
     case cherino = "Cherino"
     case saori = "Saori"
 
