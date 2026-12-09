@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 private const val MIN_MAP_ZOOM = 0.25f
 private const val MAX_MAP_ZOOM = 3.0f
-private val MAP_EDGE_MARGIN = 96.dp
+private val MAP_EDGE_MARGIN = 24.dp
 
 @Composable
 fun MapGestureLayer(
