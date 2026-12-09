@@ -90,6 +90,9 @@ struct GuestMoreMenu: View {
                 Text("More.Account")
             }
             Section {
+                Button("More.SendFeedback", systemImage: "envelope") {
+                    openURL(FeedbackLink.url)
+                }
                 Button("More.GitHub", systemImage: "chevron.left.forwardslash.chevron.right") {
                     openURL(URL(string: sourceCodeURL)!)
                 }
