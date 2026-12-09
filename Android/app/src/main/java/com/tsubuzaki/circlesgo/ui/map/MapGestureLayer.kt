@@ -36,6 +36,10 @@ import com.tsubuzaki.circlesgo.state.PopoverData
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+private const val MIN_MAP_ZOOM = 0.25f
+private const val MAX_MAP_ZOOM = 3.0f
+private val MAP_EDGE_MARGIN = 24.dp
+
 @Composable
 fun MapGestureLayer(
     layouts: Map<LayoutCatalogMapping, List<Int>>,
@@ -72,16 +76,20 @@ fun MapGestureLayer(
     val currentDensity by rememberUpdatedState(density)
     val topInsetPx = with(density) { topInset.toPx() }
     val currentTopInsetPx by rememberUpdatedState(topInsetPx)
+    fun coerceAxis(proposed: Float, viewport: Float, zoomed: Float, start: Float, margin: Float): Float {
+        val min = viewport - zoomed - margin
+        val max = start + margin
+        return if (min > max) (min + max) / 2f else proposed.coerceIn(min, max)
+    }
+
     fun getCoercedOffset(proposedOffset: Offset): Offset {
         val zoomedWidth = with(currentDensity) { (currentCanvasWidth * currentZoom).toPx() }
         val zoomedHeight = with(currentDensity) { (currentCanvasHeight * currentZoom).toPx() }
-
-        val minX = (viewportSize.width - zoomedWidth).coerceAtMost(0f)
-        val minY = (viewportSize.height - zoomedHeight).coerceAtMost(currentTopInsetPx)
+        val margin = with(currentDensity) { MAP_EDGE_MARGIN.toPx() }
 
         return Offset(
-            proposedOffset.x.coerceIn(minX, 0f),
-            proposedOffset.y.coerceIn(minY, currentTopInsetPx)
+            coerceAxis(proposedOffset.x, viewportSize.width.toFloat(), zoomedWidth, 0f, margin),
+            coerceAxis(proposedOffset.y, viewportSize.height.toFloat(), zoomedHeight, currentTopInsetPx, margin)
         )
     }
 
@@ -104,7 +112,7 @@ fun MapGestureLayer(
     fun zoomAt(tapOffset: Offset) {
         val startZoom = currentZoom
         val startOffset = offset
-        val targetZoom = if (startZoom >= 3.0f - 0.01f) 1.0f else (startZoom * 2).coerceAtMost(3.0f)
+        val targetZoom = if (startZoom >= MAX_MAP_ZOOM - 0.01f) 1.0f else (startZoom * 2).coerceAtMost(MAX_MAP_ZOOM)
         val mapPoint = (tapOffset - startOffset) / startZoom
         val targetOffset = Offset(viewportSize.width / 2f, viewportSize.height / 2f) - mapPoint * targetZoom
         zoomJob?.cancel()
@@ -145,7 +153,7 @@ fun MapGestureLayer(
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     zoomJob?.cancel()
                     val oldZoom = currentZoom
-                    val newZoom = (currentZoom * zoom).coerceIn(0.5f, 3.0f)
+                    val newZoom = (currentZoom * zoom).coerceIn(MIN_MAP_ZOOM, MAX_MAP_ZOOM)
                     currentOnZoomChange(newZoom)
                     currentZoom = newZoom
 
