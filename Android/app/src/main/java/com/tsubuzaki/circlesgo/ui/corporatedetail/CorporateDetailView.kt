@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -126,7 +127,7 @@ fun CorporateDetailView(
 
     Column(
         modifier = if (visibleHeight != null) {
-            Modifier.fillMaxWidth().height(visibleHeight)
+            Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top).height(visibleHeight)
         } else {
             Modifier.fillMaxSize()
         }
