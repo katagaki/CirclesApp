@@ -6,6 +6,10 @@ struct MyAboutSection: View {
 
     var body: some View {
         Section {
+            Link(destination: FeedbackLink.url) {
+                Text("More.SendFeedback")
+            }
+            .tint(.primary)
             Link(destination: URL(string: sourceCodeURL)!) {
                 HStack {
                     Text("More.GitHub")
