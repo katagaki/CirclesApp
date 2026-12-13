@@ -13,6 +13,8 @@ class Authenticator {
     @ObservationIgnored let keychainClientKey: String = "OpenIDClientConfig"
     @ObservationIgnored let tokenExpiryDateKey: String = "Auth.TokenExpiryDate"
     @ObservationIgnored let hasAuthenticatedOnceKey: String = "Auth.HasAuthenticatedOnce"
+    @ObservationIgnored let lastSuccessfulAuthDateKey: String = "Auth.LastSuccessfulAuthDate"
+    @ObservationIgnored let useWithoutAccountKey: String = "Auth.UseWithoutAccount"
     @ObservationIgnored let databaseInitializedKey: String = "Database.Initialized"
     @ObservationIgnored let offlineModeExpiryDateKey: String = "OfflineMode.ExpiryDate"
     @ObservationIgnored let offlineModeDuration: TimeInterval = 259200
@@ -28,6 +30,7 @@ class Authenticator {
     var isReady: Bool = false
     var onlineState: OnlineState = .undetermined
     var isOfflineModeActive: Bool = false
+    var isUsingWithoutAccount: Bool = false
 
     var code: String?
     var token: OpenIDToken?
@@ -74,7 +77,13 @@ class Authenticator {
 
     init() {
         self.client = nil
-        if let offlineModeExpiryDate = UserDefaults.standard.object(forKey: offlineModeExpiryDateKey) as? Date {
+        if UserDefaults.standard.bool(forKey: "Guest.IsActive") {
+            UserDefaults.standard.removeObject(forKey: "Guest.IsActive")
+            UserDefaults.standard.set(true, forKey: useWithoutAccountKey)
+        }
+        if UserDefaults.standard.bool(forKey: useWithoutAccountKey) {
+            isUsingWithoutAccount = true
+        } else if let offlineModeExpiryDate = UserDefaults.standard.object(forKey: offlineModeExpiryDateKey) as? Date {
             if offlineModeExpiryDate > .now {
                 isOfflineModeActive = true
             } else {
@@ -223,6 +232,12 @@ class Authenticator {
         guard !isReady else { return }
         onlineState = isConnected ? .online : .offline
 
+        if isUsingWithoutAccount {
+            isAuthenticating = false
+            isReady = true
+            return
+        }
+
         if isOfflineModeActive {
             restoreOfflineModeSession(
                 hasPrefetchedCredentials: hasPrefetchedCredentials,
@@ -242,6 +257,9 @@ class Authenticator {
             self.token = storedToken
             self.tokenExpiryDate = storedExpiry
             UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+            if UserDefaults.standard.object(forKey: lastSuccessfulAuthDateKey) == nil {
+                UserDefaults.standard.set(Date.now, forKey: lastSuccessfulAuthDateKey)
+            }
             if isConnected && shouldProactivelyRefresh {
                 Task { await refreshAuthenticationToken() }
             }
@@ -275,7 +293,7 @@ class Authenticator {
             bootstrap(isConnected: true)
             return
         }
-        if !isOfflineModeActive,
+        if !isOfflineModeActive && !isUsingWithoutAccount,
            let token, (!token.accessToken.isEmpty || !token.refreshToken.isEmpty),
            shouldProactivelyRefresh {
             await refreshAuthenticationToken()
@@ -289,6 +307,7 @@ class Authenticator {
             bootstrap(isConnected: false)
             return
         }
+        guard !isUsingWithoutAccount else { return }
         useOfflineAuthenticationToken()
     }
 
@@ -377,6 +396,8 @@ class Authenticator {
         do {
             let (data, _) = try await URLSession.shared.data(for: request)
             if decodeAuthenticationToken(data: data) {
+                UserDefaults.standard.removeObject(forKey: useWithoutAccountKey)
+                self.isUsingWithoutAccount = false
                 self.isAuthenticating = false
             } else {
                 self.code = nil
@@ -408,7 +429,7 @@ class Authenticator {
     }
 
     func refreshAuthenticationTokenInBackground() async {
-        guard !isOfflineModeActive else { return }
+        guard !isOfflineModeActive && !isUsingWithoutAccount else { return }
         if let activeRefreshTask {
             await activeRefreshTask.value
             return
@@ -488,6 +509,7 @@ class Authenticator {
             try? keychain.set(tokenString, key: keychainAuthTokenKey)
         }
         UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
+        UserDefaults.standard.set(Date.now, forKey: lastSuccessfulAuthDateKey)
         return true
     }
 

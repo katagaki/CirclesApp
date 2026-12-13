@@ -11,12 +11,35 @@ extension Authenticator {
         UserDefaults.standard.object(forKey: offlineModeExpiryDateKey) as? Date
     }
 
+    var lastSuccessfulAuthDate: Date? {
+        UserDefaults.standard.object(forKey: lastSuccessfulAuthDateKey) as? Date
+    }
+
     var canUseOfflineMode: Bool {
-        UserDefaults.standard.bool(forKey: hasAuthenticatedOnceKey) &&
-        UserDefaults.standard.bool(forKey: databaseInitializedKey)
+        guard UserDefaults.standard.bool(forKey: databaseInitializedKey),
+              let lastAuth = lastSuccessfulAuthDate else {
+            return false
+        }
+        return Date.now.timeIntervalSince(lastAuth) <= offlineModeDuration
+    }
+
+    func enterWithoutAccount() {
+        UserDefaults.standard.set(true, forKey: useWithoutAccountKey)
+        UserDefaults.standard.removeObject(forKey: offlineModeExpiryDateKey)
+        isOfflineModeActive = false
+        isUsingWithoutAccount = true
+        isAuthenticating = false
+    }
+
+    func exitWithoutAccount() {
+        UserDefaults.standard.removeObject(forKey: useWithoutAccountKey)
+        isUsingWithoutAccount = false
+        isAuthenticating = true
     }
 
     func enterOfflineMode() {
+        UserDefaults.standard.removeObject(forKey: useWithoutAccountKey)
+        isUsingWithoutAccount = false
         UserDefaults.standard.set(
             Date.now.addingTimeInterval(offlineModeDuration),
             forKey: offlineModeExpiryDateKey

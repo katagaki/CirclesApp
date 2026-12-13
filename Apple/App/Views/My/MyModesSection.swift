@@ -12,7 +12,7 @@ struct MyModesSection: View {
 
     var body: some View {
         Section {
-            if authenticator.isOfflineModeActive || authenticator.canUseOfflineMode {
+            if !authenticator.isUsingWithoutAccount && (authenticator.isOfflineModeActive || authenticator.canUseOfflineMode) {
                 Toggle("My.User.OfflineMode", isOn: Binding(
                     get: { authenticator.isOfflineModeActive },
                     set: { isOn in

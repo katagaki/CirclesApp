@@ -3,6 +3,7 @@ import SwiftUI
 
 struct UnifiedViewPicker: View {
 
+    @Environment(Authenticator.self) var authenticator
     @Environment(Events.self) var planner
     @Environment(Unifier.self) var unifier
     @Environment(SharedBuysSession.self) var sharedBuys
@@ -11,8 +12,10 @@ struct UnifiedViewPicker: View {
     var body: some View {
         @Bindable var unifier = unifier
         Picker(selection: $unifier.current) {
-            Text(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
-                .tag(UnifiedPath.circles)
+            if !authenticator.isUsingWithoutAccount {
+                Text(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
+                    .tag(UnifiedPath.circles)
+            }
             if isFavoritesAvailable {
                 Text("ViewTitle.Favorites")
                     .tag(UnifiedPath.favorites)
@@ -33,9 +36,14 @@ struct UnifiedViewPicker: View {
                     unifier.current = .circles
                 }
             }
+            .onChange(of: authenticator.isUsingWithoutAccount, initial: true) { _, isAccountless in
+                if isAccountless && (unifier.current == .circles || unifier.current == nil) {
+                    unifier.current = .favorites
+                }
+            }
     }
 
     var isFavoritesAvailable: Bool {
-        planner.isActiveEventLatest || selections.isCorporate
+        authenticator.isUsingWithoutAccount || planner.isActiveEventLatest || selections.isCorporate
     }
 }

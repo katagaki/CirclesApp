@@ -20,12 +20,16 @@ struct MyComiketSheet: View {
         @Bindable var oasis = oasis
         NavigationStack(path: $path) {
             List {
-                MyAccountSection()
-                MyDataSection()
+                if authenticator.isUsingWithoutAccount {
+                    MyAccountlessSection()
+                } else {
+                    MyAccountSection()
+                    MyDataSection()
+                }
                 MyMapAppearanceSection()
                 MyCircleAppearanceSection()
                 MyModesSection()
-                if !authenticator.isOfflineModeActive {
+                if !authenticator.isOfflineModeActive && !authenticator.isUsingWithoutAccount {
                     MyDirectionsSection()
                     MyUsefulInformationSection()
                 }
@@ -63,7 +67,8 @@ struct MyComiketSheet: View {
     }
 
     func refreshNickname() async {
-        guard authenticator.effectiveOnlineState != .offline,
+        guard !authenticator.isUsingWithoutAccount,
+              authenticator.effectiveOnlineState != .offline,
               let token = authenticator.token, !token.accessToken.isEmpty,
               let userInfo = await User.info(authToken: token) else { return }
         lastKnownNickname = userInfo.nickname
