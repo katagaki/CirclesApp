@@ -34,7 +34,19 @@ extension Authenticator {
     func exitWithoutAccount() {
         UserDefaults.standard.removeObject(forKey: useWithoutAccountKey)
         isUsingWithoutAccount = false
-        isAuthenticating = true
+        if let token, !token.accessToken.isEmpty {
+            if onlineState == .online && shouldProactivelyRefresh {
+                Task { await refreshAuthenticationToken() }
+            }
+            isAuthenticating = false
+        } else if restoreAuthenticationFromKeychainAndDefaults() {
+            if onlineState == .online && shouldProactivelyRefresh {
+                Task { await refreshAuthenticationToken() }
+            }
+            isAuthenticating = false
+        } else {
+            isAuthenticating = true
+        }
     }
 
     func enterOfflineMode() {

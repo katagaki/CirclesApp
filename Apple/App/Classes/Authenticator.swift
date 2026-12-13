@@ -79,6 +79,7 @@ class Authenticator {
         self.client = nil
         if UserDefaults.standard.bool(forKey: "Guest.IsActive") {
             UserDefaults.standard.removeObject(forKey: "Guest.IsActive")
+            UserDefaults.standard.removeObject(forKey: "Guest.Nickname")
             UserDefaults.standard.set(true, forKey: useWithoutAccountKey)
         }
         if UserDefaults.standard.bool(forKey: useWithoutAccountKey) {

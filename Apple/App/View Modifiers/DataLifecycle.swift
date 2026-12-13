@@ -243,6 +243,9 @@ extension DataLifecycleModifier {
             unifier.hide()
 
             Task {
+                if planner.activeEventNumber >= 100_000 {
+                    planner.restorePersistedEventNumber()
+                }
                 if let authToken = authenticator.token {
                     await planner.prepare(authToken: authToken)
                 }

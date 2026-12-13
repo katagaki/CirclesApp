@@ -117,7 +117,7 @@ class Events {
 
         guard let eventData, let latestEvent else { return }
 
-        if activeEventNumber == -1 {
+        if activeEventNumber == -1 || !eventData.list.contains(where: { $0.number == activeEventNumber }) {
             activeEventNumber = latestEvent.number
             activeEventNumberUserDefault = activeEventNumber
             isActiveEventLatest = true
@@ -143,6 +143,14 @@ class Events {
     private func setEventData(_ response: WebCatalogEvent.Response) {
         eventData = response
         latestEvent = response.list.first(where: {$0.id == response.latestEventID})
+    }
+
+    func restorePersistedEventNumber() {
+        if UserDefaults.standard.value(forKey: activeEventNumberKey) != nil {
+            activeEventNumber = UserDefaults.standard.integer(forKey: activeEventNumberKey)
+        } else {
+            activeEventNumber = -1
+        }
     }
 
     func updateActiveEvent(onlineState: OnlineState) {
