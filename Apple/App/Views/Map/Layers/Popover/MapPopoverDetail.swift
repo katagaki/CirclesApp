@@ -25,9 +25,9 @@ struct MapPopoverDetail: View {
     @Namespace var popoverNamespace
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8.0) {
-                if let circles {
+        VStack(alignment: .leading, spacing: 8.0) {
+            if let circles {
+                HStack(alignment: .center, spacing: 8.0) {
                     if let spaceName = spaceName(of: circles) {
                         Text(spaceName)
                             .font(.body.weight(.semibold))
@@ -35,75 +35,90 @@ struct MapPopoverDetail: View {
                         Text(emptySpaceName)
                             .font(.body.weight(.semibold))
                     }
-                    if circles.isEmpty && authenticator.isUsingWithoutAccount {
-                        Button {
-                            openAddCircleForSelectedSpace()
-                        } label: {
-                            Label("CustomEvents.Popover.AddCircle", systemImage: "plus.circle.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6.0)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    ForEach(Array(circles.enumerated()), id: \.element.id) { index, circle in
-                        HStack {
-                            CircleCutImage(
-                                circle, in: popoverNamespace, cutType: .web,
-                                showSpaceName: .constant(false), showDay: .constant(false)
-                            )
-                            .frame(width: 49.0, height: 70.0, alignment: .center)
-                            VStack(alignment: .leading, spacing: 2.0) {
-                                Text(circle.circleName)
-                                    .lineLimit(2)
-                                if let extendedInfo = circle.extendedInformation,
-                                   let memo = favorites.wcIDMappedItems?[extendedInfo.webCatalogID]?.favorite.memo,
-                                   !memo.isEmpty {
-                                    Text(memo)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(2)
-                                }
-                            }
-                            Spacer(minLength: 0.0)
-                        }
-                        .contentShape(.rect)
-                        .onFastDoubleTap(doubleTap: {
-                            if isDoubleTapToVisitEnabled {
-                                let circleID = circle.id
-                                let eventNumber = planner.activeEventNumber
-                                Task.detached {
-                                    let actor = VisitActor(modelContainer: sharedModelContainer)
-                                    await actor.toggleVisit(circleID: circleID, eventNumber: eventNumber)
-                                }
-                            }
-                        }, singleTap: {
-                            if unifier.isMinimized {
-                                unifier.selectedDetent = .height(360)
-                            }
-                            unifier.append(.circleDetail(circle: circle))
-                        })
-                        .popoverTip((index == 0 && isDoubleTapToVisitEnabled) ? DoubleTapVisitTip() : nil)
-                    }
+                    Spacer(minLength: 8.0)
                     if !circles.isEmpty && authenticator.isUsingWithoutAccount {
                         Button {
                             openAddCircleForSelectedSpace()
                         } label: {
-                            Label("CustomEvents.Popover.AddAnother", systemImage: "plus")
-                                .font(.caption.weight(.semibold))
-                                .frame(maxWidth: .infinity)
+                            Image(systemName: "plus")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 32.0, height: 32.0)
+                                .background(Color.primary.opacity(0.12), in: .circle)
+                                .contentShape(.circle)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("CustomEvents.Popover.AddAnother")
                     }
-                } else {
-                    ProgressView()
-                        .padding()
                 }
+
+                if circles.isEmpty && authenticator.isUsingWithoutAccount {
+                    Spacer(minLength: 0.0)
+                    Button {
+                        openAddCircleForSelectedSpace()
+                    } label: {
+                        Label("CustomEvents.Popover.AddCircle", systemImage: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4.0)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    Spacer(minLength: 0.0)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8.0) {
+                            ForEach(Array(circles.enumerated()), id: \.element.id) { index, circle in
+                                HStack {
+                                    CircleCutImage(
+                                        circle, in: popoverNamespace, cutType: .web,
+                                        showSpaceName: .constant(false), showDay: .constant(false)
+                                    )
+                                    .frame(width: 49.0, height: 70.0, alignment: .center)
+                                    VStack(alignment: .leading, spacing: 2.0) {
+                                        Text(circle.circleName)
+                                            .lineLimit(2)
+                                        if let extendedInfo = circle.extendedInformation,
+                                           let memo = favorites.wcIDMappedItems?[extendedInfo.webCatalogID]?.favorite.memo,
+                                           !memo.isEmpty {
+                                            Text(memo)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                    Spacer(minLength: 0.0)
+                                }
+                                .contentShape(.rect)
+                                .onFastDoubleTap(doubleTap: {
+                                    if isDoubleTapToVisitEnabled {
+                                        let circleID = circle.id
+                                        let eventNumber = planner.activeEventNumber
+                                        Task.detached {
+                                            let actor = VisitActor(modelContainer: sharedModelContainer)
+                                            await actor.toggleVisit(circleID: circleID, eventNumber: eventNumber)
+                                        }
+                                    }
+                                }, singleTap: {
+                                    if unifier.isMinimized {
+                                        unifier.selectedDetent = .height(360)
+                                    }
+                                    unifier.append(.circleDetail(circle: circle))
+                                })
+                                .popoverTip((index == 0 && isDoubleTapToVisitEnabled) ? DoubleTapVisitTip() : nil)
+                            }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
+                }
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .presentationCompactAdaptation(.popover)
-            .onAppear {
-                fetchCircles()
-            }
+        }
+        .presentationCompactAdaptation(.popover)
+        .onAppear {
+            fetchCircles()
         }
     }
 
