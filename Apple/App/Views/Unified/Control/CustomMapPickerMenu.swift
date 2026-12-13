@@ -20,12 +20,20 @@ struct CustomMapPickerMenu: View {
             bottomReserve = 48.0
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 136.0
+        let importFooterAndPadding: CGFloat = 128.0
         return min(340.0, max(120.0, available - importFooterAndPadding))
     }
 
+    var isListScrollable: Bool {
+        listContentHeight > maxListHeight + 1.0
+    }
+
     var body: some View {
-        ControlMenu(contentWidth: menuWidth, isContentEdgeToEdge: true) { close in
+        ControlMenu(
+            contentWidth: menuWidth,
+            isContentEdgeToEdge: true,
+            isVerticallyEdgeToEdge: true
+        ) { close in
             VStack(spacing: 0.0) {
                 if customEvents.events.isEmpty {
                     VStack(spacing: 6.0) {
@@ -37,7 +45,7 @@ struct CustomMapPickerMenu: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(.horizontal, ControlMenuMetrics.padding)
-                    .padding(.vertical, 16.0)
+                    .padding(.vertical, 24.0)
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14.0) {
@@ -46,19 +54,38 @@ struct CustomMapPickerMenu: View {
                             }
                         }
                         .padding(.horizontal, ControlMenuMetrics.padding)
-                        .padding(.bottom, 12.0)
+                        .padding(.top, ControlMenuMetrics.padding)
+                        .padding(.bottom, 14.0)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                             listContentHeight = height
                         }
                     }
-                    .frame(height: min(max(listContentHeight, 44.0), maxListHeight))
+                    .frame(height: min(max(listContentHeight, 60.0), maxListHeight))
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
+                    .mask {
+                        VStack(spacing: 0.0) {
+                            LinearGradient(
+                                colors: [isListScrollable ? .clear : .black, .black],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 16.0)
+                            Rectangle()
+                            LinearGradient(
+                                colors: [.black, isListScrollable ? .clear : .black],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 12.0)
+                        }
+                    }
                 }
 
                 Divider()
                     .padding(.horizontal, ControlMenuMetrics.padding)
 
-                VStack(spacing: 6.0) {
+                VStack(spacing: 4.0) {
                     Button {
                         close()
                         Task {
@@ -93,6 +120,7 @@ struct CustomMapPickerMenu: View {
                 }
                 .padding(.horizontal, ControlMenuMetrics.padding - 4.0)
                 .padding(.top, 8.0)
+                .padding(.bottom, ControlMenuMetrics.padding - 4.0)
             }
         }
     }
@@ -178,7 +206,7 @@ struct CustomMapPickerMenu: View {
         if customEvents.activeEvent?.id != event.id {
             UserDefaults.standard.set(map.id, forKey: selectedMapKey)
             UserDefaults.standard.set(map.dayID, forKey: selectedDateKey)
-            customEvents.selectEvent(event.id)
+            customEvents.selectEvent(event.id, mapID: map.id)
         } else {
             if let dbDate = database.dates().first(where: { $0.id == map.dayID }) {
                 selections.date = dbDate
