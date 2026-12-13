@@ -177,10 +177,6 @@ struct AddCircleSheet: View {
                     }
                     .frame(width: 72.0, height: 102.0)
                     .clipShape(.rect(cornerRadius: 8.0, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8.0, style: .continuous)
-                            .stroke(Color.primary.opacity(0.15), lineWidth: 1.0)
-                    }
                 }
                 .buttonStyle(.plain)
 
