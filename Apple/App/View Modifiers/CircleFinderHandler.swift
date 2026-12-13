@@ -4,6 +4,8 @@ import AXiS
 /// Opens the circles that App Intents, Visual Intelligence and shared posts ask for.
 struct CircleFinderHandlerModifier: ViewModifier {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
     @Environment(Oasis.self) var oasis
@@ -29,6 +31,25 @@ struct CircleFinderHandlerModifier: ViewModifier {
                       parsed.eventNumber == planner.activeEventNumber,
                       let circle = database.circles([parsed.circleID]).first else { return }
                 unifier.append(.circleDetail(circle: circle))
+            }
+            .task(id: router.pendingCustomCircleText) {
+                guard let text = router.pendingCustomCircleText else { return }
+                var attempts = 0
+                while (!authenticator.isReady || oasis.isShowing) && attempts < 60 {
+                    attempts += 1
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                guard !Task.isCancelled else { return }
+                router.pendingCustomCircleText = nil
+                guard customEvents.hasAnyMaps else {
+                    unifier.isCustomMapRequiredAlertPresented = true
+                    return
+                }
+                if !authenticator.isUsingWithoutAccount {
+                    authenticator.enterWithoutAccount()
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+                unifier.addCircleRequest = AddCircleRequest(importedText: text)
             }
     }
 }

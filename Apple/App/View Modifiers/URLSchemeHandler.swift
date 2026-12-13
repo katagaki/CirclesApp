@@ -70,6 +70,9 @@ extension URLSchemeHandlerModifier {
         case "find-circles":
             guard let text = value("text"), !text.isEmpty else { return false }
             CircleFinderRouter.shared.pendingText = text
+        case "add-custom-circle":
+            guard let text = value("text"), !text.isEmpty else { return false }
+            CircleFinderRouter.shared.pendingCustomCircleText = text
         case "circle":
             guard let circleID = Int(value("id") ?? "") else { return false }
             CircleFinderRouter.shared.pendingCircle = CircleEntity.identifier(
