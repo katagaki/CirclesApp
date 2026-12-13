@@ -58,7 +58,7 @@ struct MapImportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Shared.Cancel", role: .cancel) {
+                    Button(role: .cancel) {
                         dismiss()
                     }
                     .disabled(isSaving)
@@ -67,10 +67,9 @@ struct MapImportSheet: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Button("CustomEvents.Import.Action") {
+                        Button(role: .confirm) {
                             Task { await performImport() }
                         }
-                        .fontWeight(.semibold)
                         .disabled(!canImport)
                     }
                 }

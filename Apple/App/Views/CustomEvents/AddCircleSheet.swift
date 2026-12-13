@@ -108,7 +108,7 @@ struct AddCircleSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Shared.Cancel", role: .cancel) {
+                    Button(role: .cancel) {
                         dismiss()
                     }
                     .disabled(isSaving)
@@ -117,10 +117,9 @@ struct AddCircleSheet: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Button("Shared.Save") {
+                        Button(role: .confirm) {
                             Task { await save() }
                         }
-                        .fontWeight(.semibold)
                         .disabled(!canSave)
                     }
                 }
