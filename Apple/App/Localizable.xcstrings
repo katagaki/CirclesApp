@@ -14579,6 +14579,111 @@
         }
       }
     },
+    "Route.CustomMapAlert.Continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
+          }
+        }
+      }
+    },
+    "Route.CustomMapAlert.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide is designed for Comiket maps and may not be accurate for other event maps."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビはコミケのマップ向けに作られているため、他のイベントのマップでは正確に案内できない場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내비게이션은 코미케 지도에 맞춰 설계되어 있어 다른 행사 지도에서는 정확하지 않을 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导航功能面向 Comiket 地图设计，在其他活动地图上可能不够准确。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導航功能專為 Comiket 地圖設計，在其他活動地圖上可能不夠準確。"
+          }
+        }
+      }
+    },
+    "Route.CustomMapAlert.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide Accuracy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビの精度について"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내비게이션 정확도 안내"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于导航精度"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關於導航準確度"
+          }
+        }
+      }
+    },
     "Route.End": {
       "localizations": {
         "en": {
@@ -14590,7 +14695,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケナビを終了"
+            "value": "ナビを終了"
           }
         },
         "ko": {
@@ -15374,7 +15479,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケナビの使い方"
+            "value": "ナビの使い方"
           }
         },
         "ko": {
@@ -15612,7 +15717,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケナビ"
+            "value": "ナビ"
           }
         },
         "ko": {
@@ -16171,7 +16276,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケナビ"
+            "value": "ナビ"
           }
         },
         "ko": {
