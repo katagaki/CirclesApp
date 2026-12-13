@@ -192,22 +192,6 @@ struct MapView: View {
                 }
             }
         }
-        .onChange(of: customEvents.loadedRevision) { _, _ in
-            if authenticator.isUsingWithoutAccount, mapImage != nil, let map = selections.map {
-                let mapID = map.id
-                let selectedDate = selections.date?.id
-                let isCustom = true
-                let useHD = useHighResolutionMaps
-                Task.detached {
-                    await reloadMapLayouts(
-                        mapID: mapID,
-                        selectedDate: selectedDate,
-                        useHighResolutionMaps: useHD,
-                        includeEmptySpaces: isCustom
-                    )
-                }
-            }
-        }
         .onChange(of: mapper.layouts) {
             if mapper.highlightTarget != nil {
                 Task {
