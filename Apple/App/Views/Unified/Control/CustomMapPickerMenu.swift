@@ -20,8 +20,7 @@ struct CustomMapPickerMenu: View {
             bottomReserve = 48.0
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 128.0
-        return min(320.0, max(80.0, available - importFooterAndPadding))
+        return min(360.0, max(80.0, available - 16.0))
     }
 
     var isListScrollable: Bool {
@@ -65,8 +64,7 @@ struct CustomMapPickerMenu: View {
                         .background(Color.primary.opacity(0.06))
                         .clipShape(.rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous))
                         .padding(.horizontal, ControlMenuMetrics.padding)
-                        .padding(.top, ControlMenuMetrics.padding)
-                        .padding(.bottom, 14.0)
+                        .padding(.vertical, ControlMenuMetrics.padding)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                             listContentHeight = height
                         }
@@ -88,7 +86,7 @@ struct CustomMapPickerMenu: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
-                            .frame(height: 12.0)
+                            .frame(height: 16.0)
                         }
                     }
                 } else {
@@ -103,11 +101,6 @@ struct CustomMapPickerMenu: View {
                     .padding(.horizontal, ControlMenuMetrics.padding)
                     .padding(.vertical, 24.0)
                 }
-
-                Divider()
-                    .padding(.horizontal, ControlMenuMetrics.padding)
-
-                CustomMapImportActions(close: close)
             }
         }
     }
