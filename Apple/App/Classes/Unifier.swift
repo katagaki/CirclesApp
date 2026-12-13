@@ -10,6 +10,7 @@ enum UnifiedDisplayMode {
 enum UnifiedControlMenu {
     case date
     case hall
+    case customEvent
     case customMap
 }
 

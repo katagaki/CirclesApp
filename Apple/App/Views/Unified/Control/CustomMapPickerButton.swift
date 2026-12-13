@@ -7,9 +7,11 @@ struct CustomMapPickerButton: View {
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
-    var activeCustomMap: CustomMap? {
-        guard let mapID = selections.map?.id else { return nil }
-        return customEvents.customMap(id: mapID)
+    var mapTitle: String {
+        if let mapID = selections.map?.id, let map = customEvents.customMap(id: mapID) {
+            return map.hallName
+        }
+        return selections.map?.name ?? ""
     }
 
     var body: some View {
@@ -18,31 +20,12 @@ struct CustomMapPickerButton: View {
                 unifier.presentedControlMenu = .customMap
             }
         } label: {
-            if let event = customEvents.activeEvent, let map = activeCustomMap {
-                HStack(spacing: 8.0) {
-                    Text(event.name)
-                        .lineLimit(1)
-                        .padding(.leading, 12.0)
-                    Spacer(minLength: 4.0)
-                    Text(map.hallName)
-                        .lineLimit(1)
-                        .padding(.horizontal, 14.0)
-                        .frame(height: 34.0)
-                        .foregroundStyle(.white)
-                        .background(Color.accentColor, in: .capsule)
-                }
-            } else {
-                HStack(spacing: 6.0) {
-                    Image(systemName: "map")
-                    Text("CustomEvents.SelectMap")
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 14.0)
+            Text(mapTitle)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 16.0)
                 .frame(height: 34.0)
-            }
+                .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
     }

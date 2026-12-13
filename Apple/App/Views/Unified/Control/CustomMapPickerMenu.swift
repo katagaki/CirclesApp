@@ -8,7 +8,7 @@ struct CustomMapPickerMenu: View {
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
-    let menuWidth: CGFloat = 296.0
+    let menuWidth: CGFloat = 268.0
 
     @State private var listContentHeight: CGFloat = 0.0
 
@@ -21,11 +21,23 @@ struct CustomMapPickerMenu: View {
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
         let importFooterAndPadding: CGFloat = 128.0
-        return min(340.0, max(120.0, available - importFooterAndPadding))
+        return min(320.0, max(80.0, available - importFooterAndPadding))
     }
 
     var isListScrollable: Bool {
         listContentHeight > maxListHeight + 1.0
+    }
+
+    var activeEvent: CustomEvent? {
+        customEvents.activeEvent
+    }
+
+    var activeMaps: [CustomMap] {
+        guard let activeEvent else { return [] }
+        return activeEvent.maps.sorted { lhs, rhs in
+            if lhs.dayID != rhs.dayID { return lhs.dayID < rhs.dayID }
+            return lhs.id < rhs.id
+        }
     }
 
     var body: some View {
@@ -35,24 +47,23 @@ struct CustomMapPickerMenu: View {
             isVerticallyEdgeToEdge: true
         ) { close in
             VStack(spacing: 0.0) {
-                if customEvents.events.isEmpty {
-                    VStack(spacing: 6.0) {
-                        Text("CustomEvents.NoMaps")
-                            .font(.subheadline.weight(.semibold))
-                        Text("CustomEvents.Picker.EmptyHint")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.horizontal, ControlMenuMetrics.padding)
-                    .padding(.vertical, 24.0)
-                } else {
+                if let event = activeEvent, !activeMaps.isEmpty {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14.0) {
-                            ForEach(customEvents.events) { event in
-                                eventSection(event, close: close)
+                        VStack(spacing: 0.0) {
+                            ForEach(Array(activeMaps.enumerated()), id: \.element.id) { index, map in
+                                let isSelected = selections.map?.id == map.id
+                                mapRow(map, in: event, isSelected: isSelected, close: close)
+                                if index < activeMaps.count - 1 {
+                                    let nextSelected = selections.map?.id == activeMaps[index + 1].id
+                                    if !isSelected && !nextSelected {
+                                        Divider()
+                                            .padding(.leading, 12.0)
+                                    }
+                                }
                             }
                         }
+                        .background(Color.primary.opacity(0.06))
+                        .clipShape(.rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous))
                         .padding(.horizontal, ControlMenuMetrics.padding)
                         .padding(.top, ControlMenuMetrics.padding)
                         .padding(.bottom, 14.0)
@@ -80,93 +91,31 @@ struct CustomMapPickerMenu: View {
                             .frame(height: 12.0)
                         }
                     }
+                } else {
+                    VStack(spacing: 6.0) {
+                        Text("CustomEvents.NoMaps")
+                            .font(.subheadline.weight(.semibold))
+                        Text("CustomEvents.Picker.EmptyHint")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, ControlMenuMetrics.padding)
+                    .padding(.vertical, 24.0)
                 }
 
                 Divider()
                     .padding(.horizontal, ControlMenuMetrics.padding)
 
-                VStack(spacing: 4.0) {
-                    Button {
-                        close()
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(250))
-                            unifier.isMapFileImporterPresenting = true
-                        }
-                    } label: {
-                        Label("CustomEvents.Import.File", systemImage: "doc")
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 12.0)
-                            .padding(.vertical, 10.0)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        close()
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(250))
-                            unifier.isMapPhotoPickerPresenting = true
-                        }
-                    } label: {
-                        Label("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle")
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 12.0)
-                            .padding(.vertical, 10.0)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, ControlMenuMetrics.padding - 4.0)
-                .padding(.top, 8.0)
-                .padding(.bottom, ControlMenuMetrics.padding - 4.0)
+                CustomMapImportActions(close: close)
             }
-        }
-    }
-
-    @ViewBuilder
-    func eventSection(_ event: CustomEvent, close: @escaping () -> Void) -> some View {
-        let maps = sortedMaps(in: event)
-        VStack(alignment: .leading, spacing: 6.0) {
-            Text(event.name)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4.0)
-
-            VStack(spacing: 0.0) {
-                ForEach(Array(maps.enumerated()), id: \.element.id) { index, map in
-                    let isSelected = isMapSelected(map, in: event)
-                    mapRow(map, in: event, isSelected: isSelected, close: close)
-                    if index < maps.count - 1 {
-                        let nextSelected = isMapSelected(maps[index + 1], in: event)
-                        if !isSelected && !nextSelected {
-                            Divider()
-                                .padding(.leading, 12.0)
-                        }
-                    }
-                }
-            }
-            .background(Color.primary.opacity(0.06))
-            .clipShape(.rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous))
-        }
-    }
-
-    func isMapSelected(_ map: CustomMap, in event: CustomEvent) -> Bool {
-        customEvents.activeEvent?.id == event.id && selections.map?.id == map.id
-    }
-
-    func sortedMaps(in event: CustomEvent) -> [CustomMap] {
-        event.maps.sorted { lhs, rhs in
-            if lhs.dayID != rhs.dayID { return lhs.dayID < rhs.dayID }
-            return lhs.id < rhs.id
         }
     }
 
     @ViewBuilder
     func mapRow(_ map: CustomMap, in event: CustomEvent, isSelected: Bool, close: @escaping () -> Void) -> some View {
         Button {
-            select(map: map, in: event)
+            select(map: map)
             close()
         } label: {
             HStack(spacing: 10.0) {
@@ -202,18 +151,12 @@ struct CustomMapPickerMenu: View {
         }
     }
 
-    func select(map: CustomMap, in event: CustomEvent) {
-        if customEvents.activeEvent?.id != event.id {
-            UserDefaults.standard.set(map.id, forKey: selectedMapKey)
-            UserDefaults.standard.set(map.dayID, forKey: selectedDateKey)
-            customEvents.selectEvent(event.id, mapID: map.id)
-        } else {
-            if let dbDate = database.dates().first(where: { $0.id == map.dayID }) {
-                selections.date = dbDate
-            }
-            if let dbMap = database.maps().first(where: { $0.id == map.id }) {
-                selections.map = dbMap
-            }
+    func select(map: CustomMap) {
+        if let dbDate = database.dates().first(where: { $0.id == map.dayID }) {
+            selections.date = dbDate
+        }
+        if let dbMap = database.maps().first(where: { $0.id == map.id }) {
+            selections.map = dbMap
         }
     }
 }

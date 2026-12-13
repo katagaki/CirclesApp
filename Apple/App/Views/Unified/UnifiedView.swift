@@ -88,6 +88,7 @@ struct UnifiedView: View {
             switch unifier.presentedControlMenu {
             case .date: DateSelectorMenu()
             case .hall: HallMinimapMenu()
+            case .customEvent: CustomEventPickerMenu()
             case .customMap: CustomMapPickerMenu()
             case nil: EmptyView()
             }
