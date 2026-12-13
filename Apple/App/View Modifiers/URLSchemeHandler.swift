@@ -73,6 +73,11 @@ extension URLSchemeHandlerModifier {
         case "add-custom-circle":
             guard let text = value("text"), !text.isEmpty else { return false }
             CircleFinderRouter.shared.pendingCustomCircleText = text
+        #if DEBUG
+        case "import-map":
+            guard let path = value("path"), !path.isEmpty else { return false }
+            unifier.pendingMapImportSource = .file(URL(fileURLWithPath: path))
+        #endif
         case "circle":
             guard let circleID = Int(value("id") ?? "") else { return false }
             CircleFinderRouter.shared.pendingCircle = CircleEntity.identifier(

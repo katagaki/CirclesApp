@@ -10,6 +10,20 @@ struct CustomMapPickerMenu: View {
 
     let menuWidth: CGFloat = 296.0
 
+    @State private var listContentHeight: CGFloat = 0.0
+
+    var maxListHeight: CGFloat {
+        let bottomReserve: CGFloat
+        if unifier.displayMode == .sheet && unifier.isPresenting {
+            bottomReserve = unifier.isMinimized ? (unifier.compactBarHeight + 40.0) : 410.0
+        } else {
+            bottomReserve = 48.0
+        }
+        let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
+        let importFooterAndPadding: CGFloat = 136.0
+        return min(340.0, max(120.0, available - importFooterAndPadding))
+    }
+
     var body: some View {
         ControlMenu(contentWidth: menuWidth, isContentEdgeToEdge: true) { close in
             VStack(spacing: 0.0) {
@@ -33,8 +47,11 @@ struct CustomMapPickerMenu: View {
                         }
                         .padding(.horizontal, ControlMenuMetrics.padding)
                         .padding(.bottom, 12.0)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            listContentHeight = height
+                        }
                     }
-                    .frame(maxHeight: 340.0)
+                    .frame(height: min(max(listContentHeight, 44.0), maxListHeight))
                     .scrollBounceBehavior(.basedOnSize)
                 }
 

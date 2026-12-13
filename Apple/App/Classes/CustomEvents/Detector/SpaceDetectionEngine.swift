@@ -54,9 +54,6 @@ public enum SpaceDetectionEngine {
                     diagnostics.append(contentsOf: rasterOut.diagnostics)
                     modeUsed = .raster
                 }
-                if texts.count < 3 && config.useVisionOCR {
-                    needsCroppedOCR = true
-                }
             }
         }
 
@@ -80,6 +77,13 @@ public enum SpaceDetectionEngine {
         var cells = filteredRects.enumerated().map { DetectedCell(id: $0.offset, rect: $0.element) }
         var islands = groupIntoIslands(cells: &cells, modalSize: modalSize)
         diagnostics.append("Islands grouped: \(islands.count)")
+
+        if config.useVisionOCR && !cells.isEmpty && !needsCroppedOCR {
+            let numericInCell = countNumericTokensInCells(texts: texts, cells: cells)
+            if numericInCell < max(3, cells.count / 10) {
+                needsCroppedOCR = true
+            }
+        }
 
         if needsCroppedOCR && !cells.isEmpty {
             if let ml = MLGlyphRecognizer.loadDefault() {
@@ -219,6 +223,23 @@ public enum SpaceDetectionEngine {
             image.draw(in: CGRect(origin: .zero, size: image.size))
         }
         return normalized.cgImage
+    }
+
+    private static func countNumericTokensInCells(texts: [TextObservation], cells: [DetectedCell]) -> Int {
+        guard !texts.isEmpty, !cells.isEmpty else { return 0 }
+        let numericTokens = texts.filter { tok in
+            let t = tok.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !t.isEmpty && t.count <= 3 && Int(t) != nil
+        }
+        guard !numericTokens.isEmpty else { return 0 }
+        var matched = 0
+        for tok in numericTokens {
+            let center = CGPoint(x: tok.rect.midX, y: tok.rect.midY)
+            if cells.contains(where: { $0.rect.insetBy(dx: -3, dy: -3).contains(center) }) {
+                matched += 1
+            }
+        }
+        return matched
     }
 
     private static func filterByModalCellSize(rects: [CGRect], config: DetectionConfig) -> (CGSize, [CGRect]) {
