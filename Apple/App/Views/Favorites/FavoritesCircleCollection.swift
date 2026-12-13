@@ -163,16 +163,11 @@ struct FavoritesCircleCollection: View {
                             .buttonStyle(.bordered)
                         }
                     } else {
-                        ContentUnavailableView {
-                            Label("Favorites.NoFavorites", systemImage: "star.leadinghalf.filled")
-                        } description: {
-                            Text("CustomEvents.Favorites.Empty.Description")
-                        } actions: {
-                            Button("CustomEvents.AddCircle.Title", systemImage: "plus") {
-                                unifier.addCircleRequest = AddCircleRequest()
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
+                        ContentUnavailableView(
+                            "Favorites.NoFavorites",
+                            systemImage: "star.leadinghalf.filled",
+                            description: Text("CustomEvents.Favorites.Empty.Description")
+                        )
                     }
                 } else {
                     ContentUnavailableView(
