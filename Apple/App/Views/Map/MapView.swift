@@ -33,7 +33,7 @@ struct MapView: View {
     }
 
     var mapInvalidationID: String {
-        let customTag = authenticator.isUsingWithoutAccount ? "_C\(customEvents.activeEvent?.id.uuidString ?? "none")" : ""
+        let customTag = authenticator.isUsingWithoutAccount ? "_E\(planner.activeEventNumber)" : ""
         return "M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")\(customTag)"
     }
 
@@ -137,8 +137,8 @@ struct MapView: View {
                 updateCanvasSize(mapImage)
             }
         }
-        .onChange(of: customEvents.revision) { _, _ in
-            if authenticator.isUsingWithoutAccount, let map = selections.map {
+        .onChange(of: customEvents.loadedRevision) { _, _ in
+            if authenticator.isUsingWithoutAccount, mapImage != nil, let map = selections.map {
                 let mapID = map.id
                 let selectedDate = selections.date?.id
                 let isCustom = true
@@ -192,8 +192,8 @@ struct MapView: View {
                 }
             }
         }
-        .onChange(of: customEvents.revision) { _, _ in
-            if authenticator.isUsingWithoutAccount, let map = selections.map {
+        .onChange(of: customEvents.loadedRevision) { _, _ in
+            if authenticator.isUsingWithoutAccount, mapImage != nil, let map = selections.map {
                 let mapID = map.id
                 let selectedDate = selections.date?.id
                 let isCustom = true

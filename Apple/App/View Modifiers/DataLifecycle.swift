@@ -291,8 +291,11 @@ extension DataLifecycleModifier {
             return
         }
 
-        let previousMapID = preserveSelections ? selections.map?.id : nil
-        let previousDayID = preserveSelections ? selections.date?.id : nil
+        let isSameEvent = planner.activeEventNumber == event.eventNumber
+        let requestedMapID = customEvents.pendingMapID
+        customEvents.pendingMapID = nil
+        let targetMapID = requestedMapID ?? (preserveSelections && isSameEvent ? selections.map?.id : nil)
+        let previousDayID = preserveSelections && isSameEvent ? selections.date?.id : nil
 
         await customEvents.ensureDatabasesExist(for: event)
         await database.prepareCustomEvent(
@@ -306,7 +309,7 @@ extension DataLifecycleModifier {
 
         let maps = database.maps()
         let dates = database.dates()
-        if let previousMapID, let matchingMap = maps.first(where: { $0.id == previousMapID }) {
+        if let targetMapID, let matchingMap = maps.first(where: { $0.id == targetMapID }) {
             selections.map = matchingMap
         } else {
             selections.map = maps.first
@@ -321,6 +324,8 @@ extension DataLifecycleModifier {
         } else {
             selections.date = dates.first
         }
+
+        customEvents.loadedRevision = customEvents.revision
 
         unifier.isDataReady = true
         if !authenticator.isAuthenticating {
