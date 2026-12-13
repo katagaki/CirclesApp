@@ -60,6 +60,8 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
     var spaceNumber: Int
     var x: Int
     var y: Int
+    var width: Int?
+    var height: Int?
     var layoutTypeRaw: Int
 
     var id: String { "\(blockID)-\(spaceNumber)" }

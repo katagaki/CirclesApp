@@ -115,6 +115,23 @@ extension MapView {
         }
 
         await MainActor.run {
+            if authenticator.isUsingWithoutAccount,
+               let customMap = customEvents.customMap(id: mapID) {
+                mapper.customSpaceSize = CGSize(
+                    width: CGFloat(customMap.spaceSize),
+                    height: CGFloat(customMap.spaceSize)
+                )
+                var perSpaceSizes: [String: CGSize] = [:]
+                for space in customMap.spaces {
+                    if let w = space.width, let h = space.height, w > 0, h > 0 {
+                        perSpaceSizes[space.id] = CGSize(width: CGFloat(w), height: CGFloat(h))
+                    }
+                }
+                mapper.customSpaceSizes = perSpaceSizes
+            } else {
+                mapper.customSpaceSize = nil
+                mapper.customSpaceSizes = [:]
+            }
             withAnimation(.smooth.speed(2.0)) {
                 mapper.layouts = layoutWebCatalogIDMappings
             }

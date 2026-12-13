@@ -11,6 +11,20 @@ class Mapper {
     var zoomScale: CGFloat = 1.0
 
     var layouts: Layouts = [:]
+    var customSpaceSize: CGSize?
+    var customSpaceSizes: [String: CGSize] = [:]
+
+    func rect(for layout: LayoutCatalogMapping, defaultSpaceSize: Int) -> CGRect {
+        let size = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
+            ?? customSpaceSize
+            ?? CGSize(width: CGFloat(defaultSpaceSize), height: CGFloat(defaultSpaceSize))
+        return CGRect(
+            x: CGFloat(layout.positionX),
+            y: CGFloat(layout.positionY),
+            width: size.width,
+            height: size.height
+        )
+    }
 
     let popoverWidth: CGFloat = 240.0
     let popoverHeight: CGFloat = (16.0 * 2) + 22.0 + 8.0 + (70.0 * 2) + 8.0
@@ -27,6 +41,7 @@ class Mapper {
 
     func removeAllLayouts() {
         layouts.removeAll()
+        customSpaceSizes.removeAll()
     }
 
     @MainActor
@@ -46,9 +61,9 @@ class Mapper {
             return false
         }
 
-        let xMin: CGFloat = CGFloat(layout.positionX)
-        let yMin: CGFloat = CGFloat(layout.positionY)
-        let scaledSpaceSize = CGFloat(spaceSize)
+        let cellRect = rect(for: layout, defaultSpaceSize: spaceSize)
+        let xMin: CGFloat = cellRect.minX
+        let yMin: CGFloat = cellRect.minY
 
         let count = webCatalogIDs.count
         guard count > 0 else { return false }
@@ -65,19 +80,19 @@ class Mapper {
         let highlightRect: CGRect
         switch layout.layoutType {
         case .aOnLeft, .aOnRight, .unknown:
-            let rectWidth = scaledSpaceSize / countCGFloat
+            let rectWidth = cellRect.width / countCGFloat
             highlightRect = CGRect(
                 x: xMin + indexCGFloat * rectWidth,
                 y: yMin,
                 width: rectWidth,
-                height: scaledSpaceSize
+                height: cellRect.height
             )
         case .aOnTop, .aOnBottom:
-            let rectHeight = scaledSpaceSize / countCGFloat
+            let rectHeight = cellRect.height / countCGFloat
             highlightRect = CGRect(
                 x: xMin,
                 y: yMin + indexCGFloat * rectHeight,
-                width: scaledSpaceSize,
+                width: cellRect.width,
                 height: rectHeight
             )
         }

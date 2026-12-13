@@ -101,6 +101,8 @@ enum CustomEventDatabaseBuilder {
 
             let x = Int((cell.rect.minX * scale).rounded())
             let y = Int((cell.rect.minY * scale).rounded())
+            let w = max(6, Int((cell.rect.width * scale).rounded()))
+            let h = max(6, Int((cell.rect.height * scale).rounded()))
             let layoutRaw = cell.layout.rawValue > 0 ? cell.layout.rawValue : ComiketLayout.LayoutType.aOnLeft.rawValue
 
             spaces.append(
@@ -110,6 +112,8 @@ enum CustomEventDatabaseBuilder {
                     spaceNumber: spaceNumber,
                     x: x,
                     y: y,
+                    width: w,
+                    height: h,
                     layoutTypeRaw: layoutRaw
                 )
             )
