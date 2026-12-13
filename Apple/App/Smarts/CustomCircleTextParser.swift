@@ -7,7 +7,6 @@ enum CustomCircleTextParser {
 
     struct Result: Sendable {
         var circleName: String?
-        var penName: String?
         var descriptionText: String?
         var matchedMap: CustomMap?
         var matchedSpace: CustomMapSpace?
@@ -34,9 +33,6 @@ enum CustomCircleTextParser {
         @Guide(description: "The doujin circle name if present in the text, otherwise empty string.")
         var circleName: String
 
-        @Guide(description: "The artist or author pen name if present, otherwise empty string.")
-        var penName: String
-
         @Guide(description: "The single block letter or kana character for the booth space (e.g. A, B, あ, サ), otherwise empty string.")
         var blockName: String
 
@@ -62,7 +58,7 @@ enum CustomCircleTextParser {
         You extract doujin event circle booth placement information from Japanese or English text \
         captured from social media posts, flyers, or catalog screenshots.
         Known block labels on the user's imported venue map: \(blocksList.isEmpty ? "any single letter or kana" : blocksList).
-        Extract the circle name, author pen name, block label, numeric space number, optional a/b suffix, \
+        Extract the circle name, block label, numeric space number, optional a/b suffix, \
         and a short description. If a field is not present, leave it empty or 0.
         """
 
@@ -79,7 +75,6 @@ enum CustomCircleTextParser {
 
             return Result(
                 circleName: emptyToNil(info.circleName),
-                penName: emptyToNil(info.penName),
                 descriptionText: emptyToNil(info.descriptionText),
                 matchedMap: match?.map,
                 matchedSpace: match?.space,
@@ -116,7 +111,6 @@ enum CustomCircleTextParser {
                 if let found = matchSpace(blockName: block, spaceNumber: number, in: event) {
                     return Result(
                         circleName: guessCircleName(from: text),
-                        penName: nil,
                         descriptionText: text,
                         matchedMap: found.map,
                         matchedSpace: found.space,
@@ -145,7 +139,6 @@ enum CustomCircleTextParser {
                 if let found = matchSpace(blockName: blk, spaceNumber: number, in: event) {
                     return Result(
                         circleName: guessCircleName(from: text),
-                        penName: nil,
                         descriptionText: text,
                         matchedMap: found.map,
                         matchedSpace: found.space,
@@ -157,7 +150,6 @@ enum CustomCircleTextParser {
 
         return Result(
             circleName: nil,
-            penName: nil,
             descriptionText: text,
             matchedMap: nil,
             matchedSpace: nil,

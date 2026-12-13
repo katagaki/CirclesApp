@@ -14,7 +14,6 @@ struct AddCircleSheet: View {
     let request: AddCircleRequest
 
     @State private var circleName: String = ""
-    @State private var penName: String = ""
     @State private var descriptionText: String = ""
     @State private var memo: String = ""
     @State private var selectedColor: WebCatalogColor = .orange
@@ -188,9 +187,6 @@ struct AddCircleSheet: View {
                 VStack(alignment: .leading, spacing: 10.0) {
                     TextField("CustomEvents.AddCircle.NamePlaceholder", text: $circleName)
                         .font(.body.weight(.medium))
-                    Divider()
-                    TextField("CustomEvents.AddCircle.PenNamePlaceholder", text: $penName)
-                        .font(.subheadline)
                     if cutImage != nil {
                         Button("CustomEvents.AddCircle.RemoveCut", role: .destructive) {
                             cutImage = nil
@@ -304,7 +300,6 @@ struct AddCircleSheet: View {
 
         if let editing = request.editingCircle {
             circleName = editing.circleName
-            penName = editing.penName
             descriptionText = editing.descriptionText
             memo = editing.memo
             selectedColor = editing.color
@@ -360,9 +355,6 @@ struct AddCircleSheet: View {
         if let name = parsed.circleName, !name.isEmpty, circleName.isEmpty {
             circleName = name
         }
-        if let author = parsed.penName, !author.isEmpty, penName.isEmpty {
-            penName = author
-        }
 
         if let matchedMap = parsed.matchedMap, let matchedSpace = parsed.matchedSpace {
             selectedMapID = matchedMap.id
@@ -396,7 +388,7 @@ struct AddCircleSheet: View {
             spaceNumber: space.spaceNumber,
             spaceNumberSuffix: spaceSuffix,
             circleName: circleName,
-            penName: penName,
+            penName: "",
             descriptionText: descriptionText,
             memo: memo,
             color: selectedColor,
