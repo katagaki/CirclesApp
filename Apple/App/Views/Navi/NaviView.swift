@@ -6,6 +6,8 @@ import SwiftUI
 
 struct NaviView: View {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
     @Environment(Favorites.self) var favorites
@@ -377,14 +379,19 @@ struct NaviView: View {
             )
             return
         }
-        guard let map = selections.map, let date = selections.date,
-              let hall = ComiketHall(rawValue: map.filename) else { return }
+        guard let map = selections.map, let date = selections.date else { return }
+        let hall = ComiketHall(rawValue: map.filename)
+        if !authenticator.isUsingWithoutAccount && hall == nil { return }
         navigator.start(
             Navigator.Context(
                 eventNumber: eventNumber,
                 mapID: map.id,
                 mapName: map.name,
                 hall: hall,
+                mapFilename: authenticator.isUsingWithoutAccount ? map.filename : nil,
+                customSpaceSize: authenticator.isUsingWithoutAccount
+                    ? CGFloat(customEvents.spaceSize(forMapID: map.id))
+                    : nil,
                 day: date.id,
                 layouts: mapper.layouts,
                 favoriteColors: favoriteColors,

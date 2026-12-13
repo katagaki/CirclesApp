@@ -4,7 +4,10 @@ import AXiS
 
 struct MapPopoverDetail: View {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Database.self) var database
+    @Environment(Mapper.self) var mapper
     @Environment(Unifier.self) var unifier
     @Environment(Favorites.self) var favorites
     @Environment(Events.self) var planner
@@ -28,6 +31,20 @@ struct MapPopoverDetail: View {
                     if let spaceName = spaceName(of: circles) {
                         Text(spaceName)
                             .font(.body.weight(.semibold))
+                    } else if let emptySpaceName = emptyCustomSpaceName() {
+                        Text(emptySpaceName)
+                            .font(.body.weight(.semibold))
+                    }
+                    if circles.isEmpty && authenticator.isUsingWithoutAccount {
+                        Button {
+                            openAddCircleForSelectedSpace()
+                        } label: {
+                            Label("CustomEvents.Popover.AddCircle", systemImage: "plus.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6.0)
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
                     ForEach(Array(circles.enumerated()), id: \.element.id) { index, circle in
                         HStack {
@@ -68,6 +85,16 @@ struct MapPopoverDetail: View {
                         })
                         .popoverTip((index == 0 && isDoubleTapToVisitEnabled) ? DoubleTapVisitTip() : nil)
                     }
+                    if !circles.isEmpty && authenticator.isUsingWithoutAccount {
+                        Button {
+                            openAddCircleForSelectedSpace()
+                        } label: {
+                            Label("CustomEvents.Popover.AddAnother", systemImage: "plus")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 } else {
                     ProgressView()
                         .padding()
@@ -92,8 +119,47 @@ struct MapPopoverDetail: View {
         return "\(hall)\(block.name)\(String(format: "%02d", first.spaceNumber))\(suffixes)"
     }
 
+    func emptyCustomSpaceName() -> String? {
+        guard authenticator.isUsingWithoutAccount,
+              let selection,
+              let mapID = selections.map?.id,
+              let space = customEvents.customSpace(
+                  mapID: mapID,
+                  blockID: selection.layout.blockID,
+                  spaceNumber: selection.layout.spaceNumber
+              ) else { return nil }
+        return space.displayName
+    }
+
+    func openAddCircleForSelectedSpace() {
+        guard let selection,
+              let event = customEvents.activeEvent,
+              let mapID = selections.map?.id,
+              let map = customEvents.customMap(id: mapID),
+              let space = customEvents.customSpace(
+                  mapID: mapID,
+                  blockID: selection.layout.blockID,
+                  spaceNumber: selection.layout.spaceNumber
+              ) else { return }
+        mapper.popoverData = nil
+        unifier.addCircleRequest = AddCircleRequest(
+            preselectedSpace: CustomSpaceSelection(
+                eventID: event.id,
+                mapID: map.id,
+                dayID: map.dayID,
+                blockID: space.blockID,
+                blockName: space.blockName,
+                spaceNumber: space.spaceNumber
+            )
+        )
+    }
+
     func fetchCircles() {
         if let selection {
+            if selection.ids.isEmpty {
+                self.circles = []
+                return
+            }
             Task.detached {
                 let textDatabase = await database.getTextDatabase()
                 let actor = DataFetcher(database: textDatabase)

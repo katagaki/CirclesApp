@@ -1,0 +1,163 @@
+import AXiS
+import SwiftUI
+
+struct CustomMapPickerMenu: View {
+
+    @Environment(CustomEventStore.self) var customEvents
+    @Environment(Database.self) var database
+    @Environment(UserSelections.self) var selections
+    @Environment(Unifier.self) var unifier
+
+    let menuWidth: CGFloat = 296.0
+
+    var body: some View {
+        ControlMenu(contentWidth: menuWidth, isContentEdgeToEdge: true) { close in
+            VStack(spacing: 0.0) {
+                if customEvents.events.isEmpty {
+                    VStack(spacing: 6.0) {
+                        Text("CustomEvents.NoMaps")
+                            .font(.subheadline.weight(.semibold))
+                        Text("CustomEvents.Picker.EmptyHint")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, ControlMenuMetrics.padding)
+                    .padding(.vertical, 16.0)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14.0) {
+                            ForEach(customEvents.events) { event in
+                                eventSection(event, close: close)
+                            }
+                        }
+                        .padding(.horizontal, ControlMenuMetrics.padding)
+                        .padding(.bottom, 12.0)
+                    }
+                    .frame(maxHeight: 340.0)
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+
+                Divider()
+                    .padding(.horizontal, ControlMenuMetrics.padding)
+
+                VStack(spacing: 6.0) {
+                    Button {
+                        close()
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(250))
+                            unifier.isMapFileImporterPresenting = true
+                        }
+                    } label: {
+                        Label("CustomEvents.Import.File", systemImage: "doc")
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12.0)
+                            .padding(.vertical, 10.0)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        close()
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(250))
+                            unifier.isMapPhotoPickerPresenting = true
+                        }
+                    } label: {
+                        Label("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle")
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12.0)
+                            .padding(.vertical, 10.0)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, ControlMenuMetrics.padding - 4.0)
+                .padding(.top, 8.0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    func eventSection(_ event: CustomEvent, close: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6.0) {
+            Text(event.name)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4.0)
+
+            VStack(spacing: 4.0) {
+                ForEach(sortedMaps(in: event)) { map in
+                    mapRow(map, in: event, close: close)
+                }
+            }
+        }
+    }
+
+    func sortedMaps(in event: CustomEvent) -> [CustomMap] {
+        event.maps.sorted { lhs, rhs in
+            if lhs.dayID != rhs.dayID { return lhs.dayID < rhs.dayID }
+            return lhs.id < rhs.id
+        }
+    }
+
+    @ViewBuilder
+    func mapRow(_ map: CustomMap, in event: CustomEvent, close: @escaping () -> Void) -> some View {
+        let isSelected = customEvents.activeEvent?.id == event.id && selections.map?.id == map.id
+        Button {
+            select(map: map, in: event)
+            close()
+        } label: {
+            HStack(spacing: 10.0) {
+                VStack(alignment: .leading, spacing: 2.0) {
+                    Text(map.hallName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isSelected ? .white : .primary)
+                        .lineLimit(1)
+                    Text(customEvents.dayLabel(for: map.dayID, in: event))
+                        .font(.caption)
+                        .foregroundStyle(isSelected ? .white.opacity(0.85) : .secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8.0)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .padding(.horizontal, 12.0)
+            .padding(.vertical, 9.0)
+            .background(
+                isSelected ? Color.accentColor : Color.primary.opacity(0.06),
+                in: .rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Shared.Delete", systemImage: "trash", role: .destructive) {
+                Task {
+                    await customEvents.deleteMap(in: event.id, mapID: map.id)
+                }
+            }
+        }
+    }
+
+    func select(map: CustomMap, in event: CustomEvent) {
+        if customEvents.activeEvent?.id != event.id {
+            UserDefaults.standard.set(map.id, forKey: selectedMapKey)
+            UserDefaults.standard.set(map.dayID, forKey: selectedDateKey)
+            customEvents.selectEvent(event.id)
+        } else {
+            if let dbDate = database.dates().first(where: { $0.id == map.dayID }) {
+                selections.date = dbDate
+            }
+            if let dbMap = database.maps().first(where: { $0.id == map.id }) {
+                selections.map = dbMap
+            }
+        }
+    }
+}

@@ -3,7 +3,10 @@ import AXiS
 
 struct FavoritesCircleCollection: View {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
+    @Environment(Unifier.self) var unifier
     @EnvironmentObject var filters: FavoritesFilters
 
     var groups: [String: [ComiketCircle]]
@@ -143,11 +146,41 @@ struct FavoritesCircleCollection: View {
         }
         .overlay {
             if !hasCircles && !hasCorporate {
-                ContentUnavailableView(
-                    "Favorites.NoFavorites",
-                    systemImage: "star.leadinghalf.filled",
-                    description: Text("Favorites.NoFavorites.Description")
-                )
+                if authenticator.isUsingWithoutAccount {
+                    if customEvents.activeEvent?.maps.isEmpty ?? true {
+                        ContentUnavailableView {
+                            Label("CustomEvents.NoMaps", systemImage: "map")
+                        } description: {
+                            Text("CustomEvents.AddCircle.ImportMapFirst")
+                        } actions: {
+                            Button("CustomEvents.Import.File") {
+                                unifier.isMapFileImporterPresenting = true
+                            }
+                            .buttonStyle(.borderedProminent)
+                            Button("CustomEvents.Import.Photos") {
+                                unifier.isMapPhotoPickerPresenting = true
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    } else {
+                        ContentUnavailableView {
+                            Label("Favorites.NoFavorites", systemImage: "star.leadinghalf.filled")
+                        } description: {
+                            Text("CustomEvents.Favorites.Empty.Description")
+                        } actions: {
+                            Button("CustomEvents.AddCircle.Title", systemImage: "plus") {
+                                unifier.addCircleRequest = AddCircleRequest()
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                } else {
+                    ContentUnavailableView(
+                        "Favorites.NoFavorites",
+                        systemImage: "star.leadinghalf.filled",
+                        description: Text("Favorites.NoFavorites.Description")
+                    )
+                }
             }
         }
     }

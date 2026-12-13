@@ -225,6 +225,65 @@ public class Database {
         self.corporateLoadCount += 1
     }
 
+    private struct PreparedCustomEventDatabases: @unchecked Sendable {
+        let textDatabase: Connection?
+        let imageDatabase: Connection?
+        let dates: [ComiketDate]?
+        let maps: [ComiketMap]?
+        let blocks: [ComiketBlock]?
+        let genres: [ComiketGenre]?
+        let commonNames: Set<String>
+        let circleIDs: Set<Int>
+    }
+
+    public func prepareCustomEvent(textDatabaseURL: URL, imageDatabaseURL: URL) async {
+        disconnect()
+        clearDecodedImages()
+        commonImageNames.removeAll()
+        circleImageIDs.removeAll()
+
+        let textPath = textDatabaseURL.path(percentEncoded: false)
+        let imagePath = imageDatabaseURL.path(percentEncoded: false)
+
+        let prepared = await Task.detached(priority: .userInitiated) {
+            let textConn = try? Connection(textPath, readonly: true)
+            Self.applyReadOnlyPragmas(to: textConn)
+            let imageConn = try? Connection(imagePath, readonly: true)
+
+            let dates = textConn.map { Self.readDates(from: $0) }
+            let maps = textConn.map { Self.readMaps(from: $0) }
+            let blocks = textConn.map { Self.readBlocks(from: $0) }
+            let genres = textConn.map { Self.readGenres(from: $0) }
+            let commonNames = imageConn.flatMap { Self.readCommonImageNames(from: $0) } ?? []
+            let circleIDs = imageConn.flatMap { Self.readCircleImageIDs(from: $0) } ?? []
+
+            return PreparedCustomEventDatabases(
+                textDatabase: textConn,
+                imageDatabase: imageConn,
+                dates: dates,
+                maps: maps,
+                blocks: blocks,
+                genres: genres,
+                commonNames: commonNames,
+                circleIDs: circleIDs
+            )
+        }.value
+
+        self.textDatabaseURL = textDatabaseURL
+        self.imageDatabaseURL = imageDatabaseURL
+        self.corporateDatabaseURL = nil
+        self.textDatabase = prepared.textDatabase
+        self.imageDatabase = prepared.imageDatabase
+        self.cachedDates = prepared.dates
+        self.cachedMaps = prepared.maps
+        self.cachedBlocks = prepared.blocks
+        self.cachedGenres = prepared.genres
+        self.commonImageNames = prepared.commonNames
+        self.circleImageIDs = prepared.circleIDs
+        self.commonImagesLoadCount += 1
+        self.circleImagesLoadCount += 1
+    }
+
     private nonisolated static func prepareOffMainActor(
         eventNumber: Int,
         dataStoreURL: URL?,

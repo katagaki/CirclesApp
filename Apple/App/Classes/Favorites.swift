@@ -64,6 +64,48 @@ class Favorites {
         self.wcIDMappedItems = wcIDMappedItems
     }
 
+    @MainActor
+    func applyCustomCircles(_ customCircles: [CustomCircle]) {
+        var list: [UserFavorites.Response.FavoriteItem] = []
+        var mapped: [Int: UserFavorites.Response.FavoriteItem] = [:]
+        for circle in customCircles {
+            let wcCircle = WebCatalogCircle(
+                webCatalogID: circle.id,
+                name: circle.circleName,
+                nameKana: "",
+                circlemsID: "",
+                cutURL: "",
+                cutBaseURL: "",
+                cutWebURL: "",
+                cutWebUpdateDate: "",
+                genre: "",
+                url: circle.urlString,
+                pixivURL: circle.pixivURLString,
+                twitterURL: circle.twitterURLString,
+                clipStudioURL: "",
+                niconicoURL: "",
+                tag: "",
+                circleDescription: circle.descriptionText,
+                onlineStores: [],
+                updateID: "",
+                updateDate: ""
+            )
+            let wcFavorite = WebCatalogFavorite(
+                webCatalogID: circle.id,
+                circleName: circle.circleName,
+                color: circle.color,
+                memo: circle.memo.isEmpty ? nil : circle.memo,
+                free: nil,
+                updateDate: ""
+            )
+            let item = UserFavorites.Response.FavoriteItem(circle: wcCircle, favorite: wcFavorite)
+            list.append(item)
+            mapped[circle.id] = item
+        }
+        apply(items: list, wcIDMappedItems: mapped)
+        invalidationID = ""
+    }
+
     static func mapped(
         using favoriteItems: [UserFavorites.Response.FavoriteItem],
         database: Database

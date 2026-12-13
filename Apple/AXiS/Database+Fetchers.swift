@@ -164,6 +164,10 @@ extension Database {
         await commonImageAsync(named: "\(usingHighDefinition ? "LWMP" : "WMP")\(day)\(hall.rawValue)")
     }
 
+    public func mapImageAsync(named filename: String) async -> UIImage? {
+        await commonImageAsync(named: filename)
+    }
+
     public func genreImageAsync(for hall: ComiketHall, on day: Int, usingHighDefinition: Bool) async -> UIImage? {
         await commonImageAsync(named: "\(usingHighDefinition ? "LWGR" : "WGR")\(day)\(hall.rawValue)")
     }

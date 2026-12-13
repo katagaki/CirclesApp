@@ -10,6 +10,7 @@ enum UnifiedDisplayMode {
 enum UnifiedControlMenu {
     case date
     case hall
+    case customMap
 }
 
 enum SidebarPosition {
@@ -81,6 +82,13 @@ class Unifier {
         displayMode == .sheet && isPresenting
     }
     var isSharedBuysDebugPresenting: Bool = false
+
+    // Custom event sheets (accountless mode)
+    var isMapFileImporterPresenting: Bool = false
+    var isMapPhotoPickerPresenting: Bool = false
+    var pendingMapImportSource: MapImportSource?
+    var addCircleRequest: AddCircleRequest?
+    var isCustomMapRequiredAlertPresented: Bool = false
 
     // Date and hall menus, drawn as overlays so the panel stays open
     var presentedControlMenu: UnifiedControlMenu?

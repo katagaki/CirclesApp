@@ -14,6 +14,8 @@ final class Navigator {
         let mapID: Int
         let mapName: String
         let hall: ComiketHall?
+        var mapFilename: String? = nil
+        var customSpaceSize: CGFloat? = nil
         let day: Int
         let layouts: Mapper.Layouts
         let favoriteColors: [Int: WebCatalogColor]
@@ -31,6 +33,10 @@ final class Navigator {
     }
 
     static let planningSpaceSize: CGFloat = 40.0
+
+    var activePlanningSpaceSize: CGFloat {
+        context?.customSpaceSize ?? Self.planningSpaceSize
+    }
 
     private(set) var route: PlannedRoute?
     private(set) var stepIndex: Int = 0
@@ -189,7 +195,7 @@ final class Navigator {
     /// Holds a long-pressed spot, in the map's display coordinates, until the visitor says
     /// whether they are standing there or the way is closed there.
     func hold(_ point: CGPoint, spaceSize: CGFloat) {
-        let scale = Self.planningSpaceSize / spaceSize
+        let scale = activePlanningSpaceSize / spaceSize
         withAnimation(.smooth) {
             selectedClosureID = nil
             pendingPoint = CGPoint(x: point.x * scale, y: point.y * scale)
@@ -316,10 +322,10 @@ final class Navigator {
 
     @discardableResult
     func selectClosure(near point: CGPoint, spaceSize: CGFloat) -> Bool {
-        let scale = Self.planningSpaceSize / spaceSize
+        let scale = activePlanningSpaceSize / spaceSize
         let target = CGPoint(x: point.x * scale, y: point.y * scale)
         guard let closure = activeClosures.first(where: {
-            hypot($0.point.x - target.x, $0.point.y - target.y) < Self.planningSpaceSize
+            hypot($0.point.x - target.x, $0.point.y - target.y) < activePlanningSpaceSize
         }) else { return false }
         withAnimation(.smooth) {
             pendingPoint = nil
@@ -464,15 +470,17 @@ final class Navigator {
     /// Picks up the session left when the app last closed, once the map it was on is open
     /// again with its layouts loaded.
     func resume(
-        eventNumber: Int, mapID: Int, mapName: String, hall: ComiketHall, day: Int,
-        layouts: Mapper.Layouts, database: Database
+        eventNumber: Int, mapID: Int, mapName: String, hall: ComiketHall?,
+        mapFilename: String? = nil, customSpaceSize: CGFloat? = nil,
+        day: Int, layouts: Mapper.Layouts, database: Database
     ) {
         guard let session = savedSession, !isActive, context == nil, !layouts.isEmpty,
               session.isCorporate != true,
               session.eventNumber == eventNumber, session.mapID == mapID, session.day == day else { return }
         savedSession = nil
         context = Context(
-            eventNumber: eventNumber, mapID: mapID, mapName: mapName, hall: hall, day: day,
+            eventNumber: eventNumber, mapID: mapID, mapName: mapName, hall: hall,
+            mapFilename: mapFilename, customSpaceSize: customSpaceSize, day: day,
             layouts: layouts, favoriteColors: session.favoriteColors,
             visitedCircleIDs: session.visitedCircleIDs, colorPriority: session.colorPriority
         )
@@ -590,11 +598,20 @@ final class Navigator {
     }
 
     private static func buildMap(
-        hall: ComiketHall, day: Int, tables: [RouteTable], database: Database
+        hall: ComiketHall?, mapFilename: String?, day: Int, tables: [RouteTable], database: Database
     ) async -> WalkableMap? {
-        guard let image = await database.mapImageAsync(for: hall, on: day, usingHighDefinition: true),
-              let cgImage = image.cgImage else { return nil }
-        let entrances = hall.entrances
+        let image: UIImage?
+        let entrances: HallEntrances
+        if let hall {
+            image = await database.mapImageAsync(for: hall, on: day, usingHighDefinition: true)
+            entrances = hall.entrances
+        } else if let mapFilename {
+            image = await database.mapImageAsync(named: mapFilename)
+            entrances = .signs
+        } else {
+            return nil
+        }
+        guard let image, let cgImage = image.cgImage else { return nil }
         return await Task.detached(priority: .userInitiated) {
             WalkableMap.build(image: cgImage, tables: tables, entrances: entrances)
         }.value
@@ -611,7 +628,7 @@ final class Navigator {
                 cached: cached, cachedHalls: cachedHalls
             )
         }
-        guard let hall = context.hall else { return Outcome(route: nil, map: nil) }
+        guard context.hall != nil || context.mapFilename != nil else { return Outcome(route: nil, map: nil) }
         var stopIDs: [Int] = []
         var layoutsByStop: [Int: (LayoutCatalogMapping, Int)] = [:]
         for (layout, webCatalogIDs) in context.layouts {
@@ -635,7 +652,7 @@ final class Navigator {
         let blockNames = Dictionary(database.blocks().map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let halls = await fetcher.hallAreas(inMap: context.mapID)
 
-        let space = planningSpaceSize
+        let space = context.customSpaceSize ?? planningSpaceSize
         var positions: [String: LayoutCatalogMapping] = [:]
         let tables = tablesLayouts.map { layout -> RouteTable in
             positions[layout.viewID()] = layout
@@ -653,7 +670,8 @@ final class Navigator {
             let opensSideways = layout.layoutType != .aOnTop && layout.layoutType != .aOnBottom
             let isReversed = layout.layoutType == .aOnBottom || layout.layoutType == .aOnRight
             let total = CGFloat(max(count, 1))
-            let index = CGFloat(min(isReversed ? count - 1 - circle.spaceNumberSuffix : circle.spaceNumberSuffix,
+            let safeSuffix = max(0, min(circle.spaceNumberSuffix, count - 1))
+            let index = CGFloat(min(isReversed ? count - 1 - safeSuffix : safeSuffix,
                                     count - 1))
             let base = CGRect(x: CGFloat(position.positionX), y: CGFloat(position.positionY), width: space, height: space)
             let rect = opensSideways
@@ -670,7 +688,13 @@ final class Navigator {
 
         var map = cached
         if map == nil {
-            map = await buildMap(hall: hall, day: context.day, tables: tables, database: database)
+            map = await buildMap(
+                hall: context.hall,
+                mapFilename: context.mapFilename,
+                day: context.day,
+                tables: tables,
+                database: database
+            )
         }
         guard let map else { return Outcome(route: nil, map: nil) }
         let route = await Task.detached(priority: .userInitiated) {

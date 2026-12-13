@@ -53,10 +53,10 @@ class Mapper {
         let count = webCatalogIDs.count
         guard count > 0 else { return false }
 
-        var circleIndex = spaceNumberSuffix
+        var circleIndex = max(0, min(spaceNumberSuffix, count - 1))
 
         if layout.layoutType == .aOnBottom || layout.layoutType == .aOnRight {
-            circleIndex = count - 1 - spaceNumberSuffix
+            circleIndex = max(0, min(count - 1 - circleIndex, count - 1))
         }
 
         let countCGFloat = CGFloat(count)

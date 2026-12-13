@@ -4,6 +4,8 @@ import AXiS
 
 struct MapView: View {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
     @Environment(Favorites.self) var favorites
@@ -24,11 +26,15 @@ struct MapView: View {
     @AppStorage(wrappedValue: .popover, "Map.ScrollType") var scrollType: MapAutoScrollType
 
     var spaceSize: Int {
-        useHighResolutionMaps ? 40 : 20
+        if authenticator.isUsingWithoutAccount {
+            return customEvents.spaceSize(forMapID: selections.map?.id)
+        }
+        return useHighResolutionMaps ? 40 : 20
     }
 
     var mapInvalidationID: String {
-        "M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")"
+        let customTag = authenticator.isUsingWithoutAccount ? "_C\(customEvents.activeEvent?.id.uuidString ?? "none")" : ""
+        return "M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")\(customTag)"
     }
 
     var popoverInvalidationID: String {
@@ -69,6 +75,23 @@ struct MapView: View {
                 .onChange(of: mapper.popoverPosition) { _, newValue in
                     if scrollType == .popover {
                         mapper.scrollToPosition = newValue
+                    }
+                }
+            } else if authenticator.isUsingWithoutAccount && !customEvents.hasAnyMaps {
+                ContentUnavailableView {
+                    Label("CustomEvents.NoMaps", systemImage: "map")
+                } description: {
+                    Text("CustomEvents.NoMaps.Description")
+                } actions: {
+                    VStack(spacing: 10.0) {
+                        Button("CustomEvents.Import.File", systemImage: "doc.fill") {
+                            unifier.isMapFileImporterPresenting = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle") {
+                            unifier.isMapPhotoPickerPresenting = true
+                        }
+                        .buttonStyle(.bordered)
                     }
                 }
             } else if !unifier.isDataReady || database.maps().isEmpty {
@@ -114,12 +137,28 @@ struct MapView: View {
                 updateCanvasSize(mapImage)
             }
         }
+        .onChange(of: customEvents.revision) { _, _ in
+            if authenticator.isUsingWithoutAccount, let map = selections.map {
+                let mapID = map.id
+                let selectedDate = selections.date?.id
+                let isCustom = true
+                let useHD = useHighResolutionMaps
+                Task.detached {
+                    await reloadMapLayouts(
+                        mapID: mapID,
+                        selectedDate: selectedDate,
+                        useHighResolutionMaps: useHD,
+                        includeEmptySpaces: isCustom
+                    )
+                }
+            }
+        }
         .onChange(of: mapper.layouts) {
             resumeGuide()
         }
         .onChange(of: navigator.currentStep) { _, step in
             if let step, let first = step.path.first, let last = step.path.last {
-                let scale = selections.isCorporate ? 1.0 : CGFloat(spaceSize) / Navigator.planningSpaceSize
+                let scale = selections.isCorporate ? 1.0 : CGFloat(spaceSize) / navigator.activePlanningSpaceSize
                 mapper.scrollToPosition = CGPoint(x: (first.x + last.x) / 2.0 * scale,
                                                   y: (first.y + last.y) / 2.0 * scale)
             }
@@ -150,6 +189,22 @@ struct MapView: View {
                         }
                         mapper.highlightTarget = nil
                     }
+                }
+            }
+        }
+        .onChange(of: customEvents.revision) { _, _ in
+            if authenticator.isUsingWithoutAccount, let map = selections.map {
+                let mapID = map.id
+                let selectedDate = selections.date?.id
+                let isCustom = true
+                let useHD = useHighResolutionMaps
+                Task.detached {
+                    await reloadMapLayouts(
+                        mapID: mapID,
+                        selectedDate: selectedDate,
+                        useHighResolutionMaps: useHD,
+                        includeEmptySpaces: isCustom
+                    )
                 }
             }
         }

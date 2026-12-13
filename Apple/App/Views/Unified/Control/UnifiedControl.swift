@@ -3,12 +3,15 @@ import SwiftUI
 import AXiS
 
 struct UnifiedControl: View {
+    @Environment(Authenticator.self) var authenticator
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
     var body: some View {
         Group {
-            if selections.date != nil && selections.map != nil {
+            if authenticator.isUsingWithoutAccount {
+                CustomMapPickerButton()
+            } else if selections.date != nil && selections.map != nil {
                 HStack {
                     DatePicker()
                         .padding([.leading], 12.0)

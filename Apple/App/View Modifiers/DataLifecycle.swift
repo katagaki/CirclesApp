@@ -6,6 +6,7 @@ struct DataLifecycleModifier: ViewModifier {
 
     @Environment(Authenticator.self) var authenticator
     @Environment(BackupManager.self) var backupManager
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
     @Environment(Database.self) var database
     @Environment(ImageCache.self) var imageCache
@@ -47,9 +48,22 @@ struct DataLifecycleModifier: ViewModifier {
             .onChange(of: authenticator.didFinishAuthenticating) { _, newValue in
                 if newValue {
                     authenticator.didFinishAuthenticating = false
-                    if !authenticator.isAuthenticating && authenticator.token != nil {
+                    if !authenticator.isAuthenticating && (authenticator.token != nil || authenticator.isUsingWithoutAccount) {
                         reloadData(shouldResetSelections: true, animated: false)
                     }
+                }
+            }
+            .onChange(of: authenticator.isUsingWithoutAccount) { _, isAccountless in
+                if authenticator.isReady && !authenticator.isAuthenticating {
+                    if isAccountless && (unifier.current == .circles || unifier.current == nil) {
+                        unifier.current = .favorites
+                    }
+                    reloadData(shouldResetSelections: true, animated: false)
+                }
+            }
+            .onChange(of: customEvents.revision) { _, _ in
+                if authenticator.isUsingWithoutAccount && !authenticator.isAuthenticating {
+                    Task { await reloadCustomEventData(preserveSelections: true) }
                 }
             }
             .onChange(of: unifier.shouldUpdateData) { _, newValue in
@@ -59,6 +73,7 @@ struct DataLifecycleModifier: ViewModifier {
                 }
             }
             .onChange(of: planner.activeEventNumber) { oldValue, _ in
+                if authenticator.isUsingWithoutAccount { return }
                 if isRevertingEvent {
                     isRevertingEvent = false
                     return
@@ -207,6 +222,12 @@ extension DataLifecycleModifier {
     }
 
     func reloadData(forceDownload: Bool = false, shouldResetSelections: Bool = false, animated: Bool = true) {
+        if authenticator.isUsingWithoutAccount {
+            Task {
+                await reloadCustomEventData(preserveSelections: !shouldResetSelections, animated: animated)
+            }
+            return
+        }
         if !isReloadingData {
             isReloadingData = true
             unifier.isDataReady = false
@@ -246,6 +267,64 @@ extension DataLifecycleModifier {
                     finishReload(shouldResetSelections: shouldResetSelections)
                 }
             }
+        }
+    }
+
+    @MainActor
+    func reloadCustomEventData(preserveSelections: Bool, animated: Bool = true) async {
+        unifier.animatesReload = animated
+        if unifier.current == .circles || unifier.current == nil {
+            unifier.current = .favorites
+        }
+
+        guard let event = customEvents.activeEvent else {
+            database.reset()
+            selections.resetSelections()
+            selections.date = nil
+            selections.map = nil
+            favorites.applyCustomCircles([])
+            favorites.circles = [:]
+            unifier.isDataReady = true
+            if !authenticator.isAuthenticating {
+                unifier.show(animated: animated)
+            }
+            return
+        }
+
+        let previousMapID = preserveSelections ? selections.map?.id : nil
+        let previousDayID = preserveSelections ? selections.date?.id : nil
+
+        await customEvents.ensureDatabasesExist(for: event)
+        await database.prepareCustomEvent(
+            textDatabaseURL: customEvents.textDatabaseURL(for: event.eventNumber),
+            imageDatabaseURL: customEvents.imageDatabaseURL(for: event.eventNumber)
+        )
+
+        planner.activeEventNumber = event.eventNumber
+        planner.isActiveEventLatest = true
+        favorites.applyCustomCircles(event.circles)
+
+        let maps = database.maps()
+        let dates = database.dates()
+        if let previousMapID, let matchingMap = maps.first(where: { $0.id == previousMapID }) {
+            selections.map = matchingMap
+        } else {
+            selections.map = maps.first
+        }
+
+        if let currentMap = selections.map,
+           let customMap = event.maps.first(where: { $0.id == currentMap.id }),
+           let mapDate = dates.first(where: { $0.id == customMap.dayID }) {
+            selections.date = mapDate
+        } else if let previousDayID, let matchingDate = dates.first(where: { $0.id == previousDayID }) {
+            selections.date = matchingDate
+        } else {
+            selections.date = dates.first
+        }
+
+        unifier.isDataReady = true
+        if !authenticator.isAuthenticating {
+            unifier.show(animated: animated)
         }
     }
 

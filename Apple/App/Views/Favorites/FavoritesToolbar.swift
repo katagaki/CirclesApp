@@ -5,8 +5,10 @@ import AXiS
 struct FavoritesToolbar: ToolbarContent {
 
     @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
     @Environment(UserSelections.self) var selections
+    @Environment(Unifier.self) var unifier
 
     @Binding var displayMode: CircleDisplayMode
     @Binding var listDisplayMode: ListDisplayMode
@@ -24,7 +26,17 @@ struct FavoritesToolbar: ToolbarContent {
         ToolbarSpacer(.flexible, placement: .bottomBar)
         if !selections.isCorporate {
             ToolbarItem(placement: .bottomBar) {
-                refreshButton()
+                if authenticator.isUsingWithoutAccount {
+                    Button {
+                        unifier.addCircleRequest = AddCircleRequest()
+                    } label: {
+                        ToolbarButtonLabel("CustomEvents.AddCircle.Title", image: .system("plus"))
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(customEvents.activeEvent?.maps.isEmpty ?? true)
+                } else {
+                    refreshButton()
+                }
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }

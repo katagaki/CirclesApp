@@ -88,6 +88,7 @@ struct UnifiedView: View {
             switch unifier.presentedControlMenu {
             case .date: DateSelectorMenu()
             case .hall: HallMinimapMenu()
+            case .customMap: CustomMapPickerMenu()
             case nil: EmptyView()
             }
         }
@@ -96,6 +97,7 @@ struct UnifiedView: View {
             showReviewPromptIfLaunchedEnoughTimes()
         }
         .loginSheet()
+        .customEventSheets(isFromPanel: false)
         .dataLifecycle()
         .backupLifecycle()
         .urlSchemeHandler()

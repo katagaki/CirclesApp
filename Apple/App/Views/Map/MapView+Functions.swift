@@ -24,11 +24,13 @@ extension MapView {
             let mapID = map.id
             let selectedDate = selections.date?.id
             let useHighResolutionMaps = useHighResolutionMaps
+            let isCustom = authenticator.isUsingWithoutAccount
             Task.detached {
                 await reloadMapLayouts(
                     mapID: mapID,
                     selectedDate: selectedDate,
-                    useHighResolutionMaps: useHighResolutionMaps
+                    useHighResolutionMaps: useHighResolutionMaps,
+                    includeEmptySpaces: isCustom
                 )
             }
         }
@@ -36,20 +38,24 @@ extension MapView {
 
     func reloadMapImage() async {
         guard let date = selections.date,
-              let map = selections.map,
-              let selectedHall = ComiketHall(rawValue: map.filename) else {
+              let map = selections.map else {
             mapImage = nil
             genreImage = nil
             return
         }
-        // Show the base map (and everything layered on it, including the filter dim) as
-        // soon as it decodes — don't block it behind the optional genre overlay.
         let hadPreviousImage = mapImage != nil
-        let newMapImage = await database.mapImageAsync(
-            for: selectedHall,
-            on: date.id,
-            usingHighDefinition: useHighResolutionMaps
-        )
+        let newMapImage: UIImage?
+        if authenticator.isUsingWithoutAccount {
+            newMapImage = await database.mapImageAsync(named: map.filename)
+        } else if let selectedHall = ComiketHall(rawValue: map.filename) {
+            newMapImage = await database.mapImageAsync(
+                for: selectedHall,
+                on: date.id,
+                usingHighDefinition: useHighResolutionMaps
+            )
+        } else {
+            newMapImage = nil
+        }
         if hadPreviousImage {
             withAnimation(.smooth.speed(2.0)) {
                 mapImage = newMapImage
@@ -57,7 +63,9 @@ extension MapView {
         } else {
             mapImage = newMapImage
         }
-        await reloadGenreImage()
+        if !authenticator.isUsingWithoutAccount {
+            await reloadGenreImage()
+        }
     }
 
     func reloadGenreImage() async {
@@ -78,7 +86,12 @@ extension MapView {
         }
     }
 
-    func reloadMapLayouts(mapID: Int, selectedDate: Int?, useHighResolutionMaps: Bool) async {
+    func reloadMapLayouts(
+        mapID: Int,
+        selectedDate: Int?,
+        useHighResolutionMaps: Bool,
+        includeEmptySpaces: Bool = false
+    ) async {
         var layoutWebCatalogIDMappings: [LayoutCatalogMapping: [Int]] = [:]
         if let selectedDate {
             let actor = DataFetcher(database: database.newReadOnlyTextConnection())
@@ -86,10 +99,18 @@ extension MapView {
                 inMap: mapID,
                 useHighResolutionMaps: useHighResolutionMaps
             )
+            if includeEmptySpaces {
+                for mapping in layoutCatalogMappings {
+                    layoutWebCatalogIDMappings[mapping] = []
+                }
+            }
             if layoutCatalogMappings.count > 0 {
-                layoutWebCatalogIDMappings = await actor.layoutCatalogMappingToWebCatalogIDs(
+                let populated = await actor.layoutCatalogMappingToWebCatalogIDs(
                     forMappings: layoutCatalogMappings, on: selectedDate
                 )
+                for (mapping, ids) in populated {
+                    layoutWebCatalogIDMappings[mapping] = ids
+                }
             }
         }
 
@@ -101,11 +122,19 @@ extension MapView {
     }
 
     func resumeGuide() {
-        guard let map = selections.map, let date = selections.date,
-              let hall = ComiketHall(rawValue: map.filename) else { return }
+        guard let map = selections.map, let date = selections.date else { return }
+        let hall = ComiketHall(rawValue: map.filename)
+        if !authenticator.isUsingWithoutAccount && hall == nil { return }
         navigator.resume(
-            eventNumber: planner.activeEventNumber, mapID: map.id, mapName: map.name, hall: hall,
-            day: date.id, layouts: mapper.layouts, database: database
+            eventNumber: planner.activeEventNumber,
+            mapID: map.id,
+            mapName: map.name,
+            hall: hall,
+            mapFilename: authenticator.isUsingWithoutAccount ? map.filename : nil,
+            customSpaceSize: authenticator.isUsingWithoutAccount ? CGFloat(spaceSize) : nil,
+            day: date.id,
+            layouts: mapper.layouts,
+            database: database
         )
     }
 }

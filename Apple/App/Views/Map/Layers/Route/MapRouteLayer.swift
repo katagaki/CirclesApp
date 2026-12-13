@@ -8,7 +8,7 @@ struct MapRouteLayer: View {
     let spaceSize: Int
 
     var scale: CGFloat {
-        CGFloat(spaceSize) / Navigator.planningSpaceSize
+        CGFloat(spaceSize) / navigator.activePlanningSpaceSize
     }
 
     var lineWidth: CGFloat {
