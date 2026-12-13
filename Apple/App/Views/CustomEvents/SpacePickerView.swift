@@ -24,13 +24,14 @@ struct SpacePickerView: View {
         if query.isEmpty {
             filtered = map.spaces
         } else {
-            let normalizedQuery = query.applyingTransform(.fullwidthToHalfwidth, reverse: false)?.lowercased() ?? query.lowercased()
+            let normalizedQuery = Self.normalizeSearchText(query)
             filtered = map.spaces.filter { space in
-                let display = space.displayName.lowercased()
-                let plain = "\(space.blockName)\(space.spaceNumber)".lowercased()
+                let display = Self.normalizeSearchText(space.displayName)
+                let plain = Self.normalizeSearchText("\(space.blockName)\(space.spaceNumber)")
+                let block = Self.normalizeSearchText(space.blockName)
                 return display.contains(normalizedQuery)
                     || plain.contains(normalizedQuery)
-                    || space.blockName.lowercased().contains(normalizedQuery)
+                    || block.contains(normalizedQuery)
                     || String(space.spaceNumber).contains(normalizedQuery)
             }
         }
@@ -104,5 +105,9 @@ struct SpacePickerView: View {
         .searchable(text: $searchText, prompt: Text("CustomEvents.SpacePicker.SearchPrompt"))
         .navigationTitle("CustomEvents.SpacePicker.Title")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    static func normalizeSearchText(_ text: String) -> String {
+        (text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text).lowercased()
     }
 }
