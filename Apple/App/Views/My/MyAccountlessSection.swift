@@ -10,16 +10,10 @@ struct MyAccountlessSection: View {
             HStack(spacing: 14.0) {
                 MyProfilePhoto()
                     .frame(width: 60.0, height: 60.0)
-                VStack(alignment: .leading, spacing: 2.0) {
-                    Text("My.Accountless.Title")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                    Text("My.Accountless.Subtitle")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
+                Text("My.Accountless.Title")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
             }
             .padding(.vertical, 2.0)
             Button("Shared.Login") {
