@@ -99,18 +99,33 @@ struct CustomMapPickerMenu: View {
 
     @ViewBuilder
     func eventSection(_ event: CustomEvent, close: @escaping () -> Void) -> some View {
+        let maps = sortedMaps(in: event)
         VStack(alignment: .leading, spacing: 6.0) {
             Text(event.name)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4.0)
 
-            VStack(spacing: 4.0) {
-                ForEach(sortedMaps(in: event)) { map in
-                    mapRow(map, in: event, close: close)
+            VStack(spacing: 0.0) {
+                ForEach(Array(maps.enumerated()), id: \.element.id) { index, map in
+                    let isSelected = isMapSelected(map, in: event)
+                    mapRow(map, in: event, isSelected: isSelected, close: close)
+                    if index < maps.count - 1 {
+                        let nextSelected = isMapSelected(maps[index + 1], in: event)
+                        if !isSelected && !nextSelected {
+                            Divider()
+                                .padding(.leading, 12.0)
+                        }
+                    }
                 }
             }
+            .background(Color.primary.opacity(0.06))
+            .clipShape(.rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous))
         }
+    }
+
+    func isMapSelected(_ map: CustomMap, in event: CustomEvent) -> Bool {
+        customEvents.activeEvent?.id == event.id && selections.map?.id == map.id
     }
 
     func sortedMaps(in event: CustomEvent) -> [CustomMap] {
@@ -121,8 +136,7 @@ struct CustomMapPickerMenu: View {
     }
 
     @ViewBuilder
-    func mapRow(_ map: CustomMap, in event: CustomEvent, close: @escaping () -> Void) -> some View {
-        let isSelected = customEvents.activeEvent?.id == event.id && selections.map?.id == map.id
+    func mapRow(_ map: CustomMap, in event: CustomEvent, isSelected: Bool, close: @escaping () -> Void) -> some View {
         Button {
             select(map: map, in: event)
             close()
@@ -147,10 +161,7 @@ struct CustomMapPickerMenu: View {
             }
             .padding(.horizontal, 12.0)
             .padding(.vertical, 9.0)
-            .background(
-                isSelected ? Color.accentColor : Color.primary.opacity(0.06),
-                in: .rect(cornerRadius: ControlMenuMetrics.contentCornerRadius, style: .continuous)
-            )
+            .background(isSelected ? Color.accentColor : Color.clear)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
