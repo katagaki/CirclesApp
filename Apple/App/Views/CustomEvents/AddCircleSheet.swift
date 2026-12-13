@@ -27,6 +27,7 @@ struct AddCircleSheet: View {
 
     @State private var cutPhotoItem: PhotosPickerItem?
     @State private var cutImage: UIImage?
+    @State private var didChangeCut: Bool = false
     @State private var didRemoveCut: Bool = false
 
     @State private var isParsingImportedText: Bool = false
@@ -134,6 +135,7 @@ struct AddCircleSheet: View {
                 if let data = try? await newItem.loadTransferable(type: Data.self),
                    let image = UIImage(data: data) {
                     cutImage = image
+                    didChangeCut = true
                     didRemoveCut = false
                 }
             }
@@ -176,7 +178,7 @@ struct AddCircleSheet: View {
                         }
                     }
                     .frame(width: 72.0, height: 102.0)
-                    .clipShape(.rect(cornerRadius: 8.0, style: .continuous))
+                    .clipped()
                 }
                 .buttonStyle(.plain)
 
@@ -187,6 +189,7 @@ struct AddCircleSheet: View {
                         Button("CustomEvents.AddCircle.RemoveCut", role: .destructive) {
                             cutImage = nil
                             cutPhotoItem = nil
+                            didChangeCut = false
                             didRemoveCut = true
                         }
                         .font(.caption)
@@ -388,7 +391,7 @@ struct AddCircleSheet: View {
             descriptionText: descriptionText,
             memo: memo,
             color: selectedColor,
-            cutImage: cutImage,
+            cutImage: didChangeCut ? cutImage : nil,
             removeExistingCut: didRemoveCut,
             urlString: urlString,
             twitterURLString: twitterURLString,
