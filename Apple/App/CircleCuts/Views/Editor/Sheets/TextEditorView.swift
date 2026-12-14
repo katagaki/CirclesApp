@@ -1,9 +1,5 @@
 import SwiftUI
 
-// MARK: - Inline Text Properties List
-
-/// Inline settings-style list for editing a text element's properties.
-/// Embed this directly in a `List` or `Form` - it emits sections.
 struct TextPropertiesSections: View {
     @Binding var element: TextElement
 
@@ -89,8 +85,6 @@ struct TextPropertiesSections: View {
     }
 }
 
-// MARK: - Font Picker Row
-
 struct FontPickerRow: View {
     @Binding var selectedFontName: String
     let label: String
@@ -135,8 +129,6 @@ struct FontPickerRow: View {
         return stripped.isEmpty ? String(localized: "Cuts.Fonts.Regular") : stripped
     }
 }
-
-// MARK: - Font Picker Sheet
 
 struct FontPickerSheet: View {
     @Binding var selectedFontName: String
@@ -201,8 +193,6 @@ struct FontPickerSheet: View {
         return stripped.isEmpty ? String(localized: "Cuts.Fonts.Regular") : stripped
     }
 }
-
-// MARK: - Color Picker Row
 
 struct ColorPickerRow: View {
     let title: String

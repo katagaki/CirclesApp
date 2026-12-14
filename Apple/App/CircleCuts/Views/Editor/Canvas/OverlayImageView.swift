@@ -15,7 +15,6 @@ struct OverlayImageView: View {
     @State private var resizeStartPosition: CGPoint?
     @State private var resizeStartLocation: CGPoint?
 
-    /// Rotation threshold in degrees before rotation kicks in.
     private let rotationThreshold: Double = 10
     private let handleSize: CGFloat = 10
     private let handleHitSize: CGFloat = 44
@@ -117,8 +116,6 @@ struct OverlayImageView: View {
         }
     }
 
-    // MARK: - Selection Overlay with Grab Handles
-
     private func imageHandleView(
         for handle: ResizeHandle, width: CGFloat,
         height: CGFloat, aspectRatio: CGFloat
@@ -153,8 +150,6 @@ struct OverlayImageView: View {
                     }
             )
     }
-
-    // MARK: - Resize Logic
 
     private func applyImageResize(handle: ResizeHandle, translation: CGSize, aspectRatio: CGFloat) {
         guard let startScale = resizeStartScale, let startPos = resizeStartPosition else { return }

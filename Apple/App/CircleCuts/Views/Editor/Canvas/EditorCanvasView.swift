@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Editor Canvas View
-
 struct EditorCanvasView: View {
     @Bindable var editor: EditorState
     @Environment(\.displayScale) private var displayScale
@@ -93,8 +91,6 @@ struct EditorCanvasView: View {
         }
     }
 
-    // MARK: - Helpers
-
     private func isLayerSelected(_ layer: CanvasLayer) -> Bool {
         switch layer {
         case .image(let img): return editor.selectedImageID == img.id
@@ -102,8 +98,6 @@ struct EditorCanvasView: View {
         case .shape(let shp): return editor.selectedShapeID == shp.id
         }
     }
-
-    // MARK: - Subviews
 
     private var canvasBackground: some View {
         Rectangle()
@@ -286,8 +280,6 @@ struct EditorCanvasView: View {
 
 }
 
-// MARK: - Geometry Helpers & Border
-
 extension EditorCanvasView {
     var canvasBorder: some View {
         let template = editor.document.template
@@ -332,7 +324,6 @@ extension EditorCanvasView {
         return canvasSize.height - border * 2 - textH
     }
 
-    /// The text area rect, positioned after the outer border and to the right of the checkbox area when at top.
     var textAreaRect: CGRect {
         let template = editor.document.template
         let border = template.outerBorderThickness
@@ -354,7 +345,6 @@ extension EditorCanvasView {
         }
     }
 
-    /// The text area content rect, excluding the divider border thickness.
     var textAreaContentRect: CGRect {
         let template = editor.document.template
         let rect = textAreaRect

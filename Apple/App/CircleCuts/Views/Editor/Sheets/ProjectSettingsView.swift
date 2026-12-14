@@ -1,8 +1,5 @@
 import SwiftUI
 
-// MARK: - Project Settings View
-
-/// Shows document-level settings: circle info, space number, canvas size, and layout.
 struct ProjectSettingsView: View {
     @Bindable var editor: EditorState
     @Environment(\.dismiss) private var dismiss

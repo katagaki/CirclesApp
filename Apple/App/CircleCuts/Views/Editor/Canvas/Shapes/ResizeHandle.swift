@@ -12,7 +12,6 @@ enum ResizeHandle: CaseIterable {
         }
     }
 
-    /// How much width changes per pixel of drag translation
     var xFactor: CGFloat {
         switch self {
         case .topLeft, .left, .bottomLeft: return -1
@@ -21,7 +20,6 @@ enum ResizeHandle: CaseIterable {
         }
     }
 
-    /// How much height changes per pixel of drag translation
     var yFactor: CGFloat {
         switch self {
         case .topLeft, .top, .topRight: return -1

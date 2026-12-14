@@ -70,8 +70,6 @@ struct ShapeElementView: View {
             .onTapGesture(perform: onTap)
     }
 
-    // MARK: - Selection Overlay with Grab Handles
-
     private func handleView(for handle: ResizeHandle, width: CGFloat, height: CGFloat) -> some View {
         let pos = handle.position(in: CGSize(width: width, height: height))
         return Circle()
@@ -103,8 +101,6 @@ struct ShapeElementView: View {
                     }
             )
     }
-
-    // MARK: - Resize Logic
 
     private func applyResize(handle: ResizeHandle, translation: CGSize) {
         guard let startSize = resizeStartSize, let startPos = resizeStartPosition else { return }

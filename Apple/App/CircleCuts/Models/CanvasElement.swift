@@ -1,31 +1,20 @@
 import SwiftUI
 
-// MARK: - Canvas Element Base
-
 nonisolated enum CanvasElementType: String, Codable {
     case image
     case text
     case shape
 }
 
-// MARK: - Image Cache
-
-/// Global cache so repeated accesses to `ImageElement.uiImage` don't re-decode.
 nonisolated(unsafe) private let _imageCache = NSCache<NSData, UIImage>()
-
-// MARK: - Image Element
 
 nonisolated struct ImageElement: Identifiable, Codable {
     var id: UUID = UUID()
     var customName: String?
     var imageData: Data
-    /// Position as fraction of canvas (0–1)
     var position: CGPoint = CGPoint(x: 0.5, y: 0.5)
-    /// Scale multiplier
     var scale: CGFloat = 1.0
-    /// Rotation in degrees
     var rotation: CGFloat = 0.0
-    /// Whether this is the main background image
     var isBackground: Bool = false
     var shadow: TextShadowStyle = TextShadowStyle()
 
@@ -39,8 +28,6 @@ nonisolated struct ImageElement: Identifiable, Codable {
         return image
     }
 }
-
-// MARK: - Text Style
 
 nonisolated struct TextShadowStyle: Codable, Hashable {
     var enabled: Bool = false
@@ -66,12 +53,9 @@ nonisolated struct TextElement: Identifiable, Codable {
     var outline: TextOutlineStyle = TextOutlineStyle()
     var shadow: TextShadowStyle = TextShadowStyle()
     var alignment: TextAlignment = .center
-    /// Position as fraction of canvas (0–1)
     var position: CGPoint = CGPoint(x: 0.5, y: 0.5)
     var rotation: CGFloat = 0.0
 }
-
-// MARK: - Shape Element
 
 nonisolated enum ShapeKind: String, Codable, CaseIterable, Identifiable {
     case square
@@ -123,20 +107,14 @@ nonisolated struct ShapeElement: Identifiable, Codable {
     var id: UUID = UUID()
     var customName: String?
     var shapeKind: ShapeKind = .rectangle
-    /// Position as fraction of canvas (0–1)
     var position: CGPoint = CGPoint(x: 0.5, y: 0.5)
-    /// Scale multiplier
     var scale: CGFloat = 1.0
-    /// Rotation in degrees
     var rotation: CGFloat = 0.0
-    /// Size as fraction of canvas (0–1)
     var size: CGSize = CGSize(width: 0.2, height: 0.2)
     var fillColor: CodableColor = CodableColor(color: UIColor.black)
     var strokeColor: CodableColor = CodableColor(color: UIColor.black)
     var strokeWidth: CGFloat = 2.0
 }
-
-// MARK: - Canvas Layer
 
 nonisolated enum CanvasLayer: Identifiable, Codable {
     case image(ImageElement)
@@ -182,8 +160,6 @@ nonisolated enum CanvasLayer: Identifiable, Codable {
     }
 }
 
-// MARK: - Space Number
-
 nonisolated enum SpaceNumberPosition: String, Codable, CaseIterable {
     case textArea
     case textAreaLeading
@@ -214,8 +190,6 @@ nonisolated struct SpaceNumberInfo: Codable {
     var color: CodableColor = CodableColor(color: UIColor.black)
 }
 
-// MARK: - Bleed Option
-
 nonisolated enum BleedOption: String, Codable, CaseIterable {
     case none
     case full
@@ -227,8 +201,6 @@ nonisolated enum BleedOption: String, Codable, CaseIterable {
         }
     }
 }
-
-// MARK: - CodableColor helper
 
 nonisolated struct CodableColor: Codable, Hashable {
     var red: Double
@@ -255,15 +227,11 @@ nonisolated struct CodableColor: Codable, Hashable {
     }
 }
 
-// MARK: - Safe Array Subscript
-
 extension Array {
     subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
     }
 }
-
-// MARK: - TextAlignment Codable
 
 extension TextAlignment: @retroactive Codable {
     public init(from decoder: Decoder) throws {

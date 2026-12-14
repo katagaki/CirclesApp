@@ -1,9 +1,5 @@
 import SwiftUI
 
-// MARK: - Selected Element Inspector
-
-/// Inline inspector panel for element properties.
-/// Appears when any element (text, shape, or image) is selected.
 struct SelectedElementInspectorView: View {
     @Bindable var editor: EditorState
     @Environment(\.dismiss) private var dismiss
@@ -89,8 +85,6 @@ struct SelectedElementInspectorView: View {
         }
     }
 
-    // MARK: - Text Inspector (inline settings list)
-
     private func textInspector(layerIdx: Int) -> some View {
         let textBinding = Binding<TextElement>(
             get: {
@@ -110,8 +104,6 @@ struct SelectedElementInspectorView: View {
         .listSectionSpacing(.compact)
         .scrollDismissesKeyboard(.interactively)
     }
-
-    // MARK: - Shape Inspector
 
     private func shapeInspector(layerIdx: Int) -> some View {
         let shapeBinding = Binding<ShapeElement>(
@@ -133,8 +125,6 @@ struct SelectedElementInspectorView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    // MARK: - Image Inspector
-
     private func imageInspector(layerIdx: Int) -> some View {
         let imageBinding = Binding<ImageElement>(
             get: {
@@ -154,8 +144,6 @@ struct SelectedElementInspectorView: View {
         .listSectionSpacing(.compact)
     }
 }
-
-// MARK: - Image Properties Sections
 
 struct ImagePropertiesSections: View {
     @Binding var element: ImageElement
@@ -209,8 +197,6 @@ struct ImagePropertiesSections: View {
         }
     }
 }
-
-// MARK: - Shape Properties Sections
 
 struct ShapePropertiesSections: View {
     @Binding var element: ShapeElement

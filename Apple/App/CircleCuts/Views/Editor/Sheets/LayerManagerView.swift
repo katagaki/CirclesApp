@@ -1,8 +1,6 @@
 import SwiftUI
 import PhotosUI
 
-// MARK: - Layer Manager View
-
 struct LayerManagerView: View {
     @Bindable var editor: EditorState
     @Environment(\.dismiss) private var dismiss
@@ -137,8 +135,6 @@ struct LayerManagerView: View {
         }
     }
 
-    // MARK: - Fixed Layer Label
-
     private func fixedLayerLabel(systemImage: String, label: String, enabled: Bool) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
@@ -150,8 +146,6 @@ struct LayerManagerView: View {
                 .lineLimit(1)
         }
     }
-
-    // MARK: - Element Row
 
     private func elementRow(layer: CanvasLayer, index: Int) -> some View {
         let isSelected: Bool = {
@@ -218,8 +212,6 @@ struct LayerManagerView: View {
             }
         }
     }
-
-    // MARK: - Layer Preview
 
     @ViewBuilder
     private func layerPreview(layer: CanvasLayer) -> some View {
@@ -314,8 +306,6 @@ struct LayerManagerView: View {
                 .strokeBorder(stroke, lineWidth: lineWidth)
         }
     }
-
-    // MARK: - Helpers
 
     private func loadBackgroundImage(item: PhotosPickerItem?) async {
         guard let item else { return }

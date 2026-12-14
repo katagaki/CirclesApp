@@ -1,8 +1,6 @@
 import SwiftUI
 import PhotosUI
 
-// MARK: - Toolbar Panel
-
 struct ToolbarPanelView: View {
     var editor: EditorState
     var transitionNamespace: Namespace.ID
@@ -38,8 +36,6 @@ struct ToolbarPanelView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
     }
-
-    // MARK: - Add Menu
 
     private var addMenu: some View {
         Menu {
@@ -80,8 +76,6 @@ struct ToolbarPanelView: View {
             Task { await loadOverlayImage(item: item) }
         }
     }
-
-    // MARK: - Helpers
 
     private func loadOverlayImage(item: PhotosPickerItem?) async {
         guard let item else { return }

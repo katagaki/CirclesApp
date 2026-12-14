@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Text Area Position
-
 nonisolated enum TextAreaPosition: String, Codable, CaseIterable {
     case top
     case bottom
@@ -13,8 +11,6 @@ nonisolated enum TextAreaPosition: String, Codable, CaseIterable {
         }
     }
 }
-
-// MARK: - Template
 
 nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     var id: UUID = UUID()
@@ -126,12 +122,9 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     }
 }
 
-// MARK: - Predefined Templates
-
 nonisolated extension CircleCutTemplate {
     // All sizes in pixels.
 
-    /// Comiket サークルカットテンプレートA (635×903px)
     static let templateA = CircleCutTemplate(
         name: "templateA",
         displayName: "Comiket Template A (635×903)",
@@ -149,7 +142,6 @@ nonisolated extension CircleCutTemplate {
         headerFontName: "HiraginoSans-W3"
     )
 
-    /// Comiket サークルカットテンプレートB (635×903px)
     static let templateB = CircleCutTemplate(
         name: "templateB",
         displayName: "Comiket Template B (635×903)",
@@ -167,7 +159,6 @@ nonisolated extension CircleCutTemplate {
         headerFontName: "HiraginoSans-W6"
     )
 
-    /// Comiket まんがレポートテンプレート (850×1275px)
     static let mangaReport = CircleCutTemplate(
         name: "mangaReport",
         displayName: "Comiket Manga Report (850×1275)",
@@ -185,7 +176,6 @@ nonisolated extension CircleCutTemplate {
         headerFontName: "HiraginoSans-W3"
     )
 
-    /// COMITIA サークルカットテンプレート (638×945px)
     static let comitia = CircleCutTemplate(
         name: "comitia",
         displayName: "COMITIA (638×945)",

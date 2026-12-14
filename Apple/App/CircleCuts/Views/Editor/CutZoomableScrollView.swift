@@ -1,15 +1,10 @@
 import SwiftUI
 
-/// A UIScrollView-backed zoomable container that provides native
-/// pinch-to-zoom with correct anchor point behavior.
 struct CutZoomableScrollView<Content: View>: UIViewRepresentable {
     var minZoom: CGFloat
     var maxZoom: CGFloat
-    /// Extra bottom inset (e.g. for a toolbar that overlaps the scroll view).
     var additionalBottomInset: CGFloat
-    /// The size to fit into view on initial zoom (e.g. the actual canvas, not the full scrollable content).
     var focalSize: CGSize?
-    /// Changing this value triggers a re-zoom to fit the focal size.
     var zoomResetToken: Int
     @ViewBuilder var content: () -> Content
 
@@ -75,8 +70,6 @@ struct CutZoomableScrollView<Content: View>: UIViewRepresentable {
         }
     }
 
-    /// UIScrollView subclass that triggers initial zoom after layout is complete,
-    /// ensuring bounds and safeAreaInsets are accurate.
     class LayoutAwareScrollView: UIScrollView {
         weak var coordinator: Coordinator?
 
@@ -100,7 +93,6 @@ struct CutZoomableScrollView<Content: View>: UIViewRepresentable {
         var additionalBottomInset: CGFloat = 0
         var focalSize: CGSize?
 
-        /// Padding fraction around the content when fitting to view (e.g. 0.05 = 5% padding on each side).
         private let fitPadding: CGFloat = 0.05
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? {

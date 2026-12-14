@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Editor View
-
 struct EditorView: View {
     @Bindable var editor: EditorState
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -156,8 +154,6 @@ struct EditorView: View {
             }
     }
 
-    // MARK: - Canvas Preview
-
     @ViewBuilder
     private var canvasPreview: some View {
         let template = editor.document.template
@@ -183,8 +179,6 @@ struct EditorView: View {
     }
 }
 
-// MARK: - Inspector Presentation Environment
-
 private struct InspectorPresentationKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -195,8 +189,6 @@ extension EnvironmentValues {
         set { self[InspectorPresentationKey.self] = newValue }
     }
 }
-
-// MARK: - Adaptive Sheet / Inspector
 
 private extension View {
     @ViewBuilder

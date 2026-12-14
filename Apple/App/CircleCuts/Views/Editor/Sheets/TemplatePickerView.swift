@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Template Picker View
-
 struct TemplatePickerView: View {
     var editor: EditorState
     @Environment(\.dismiss) private var dismiss
