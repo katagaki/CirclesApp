@@ -27,6 +27,7 @@ struct CirclesApp: App {
     @State var backupManager = BackupManager()
     @State var sharedBuys = SharedBuysSession()
     @State var navigator = Navigator()
+    @State var circleTools = CircleTools()
 
     @State var hasAppLaunchedForTheFirstTime: Bool = false
 
@@ -98,6 +99,13 @@ struct CirclesApp: App {
                 if let token = appDelegate.sharedBuysPushToken {
                     sharedBuys.applyPushToken(token, environment: Self.pushEnvironment)
                 }
+                circleTools.registerQuickActions()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .circleToolsQuickAction)) { notification in
+                guard let type = notification.object as? String,
+                      let tool = CircleTool(shortcutType: type),
+                      !authenticator.isAuthenticating else { return }
+                circleTools.open(tool, closing: unifier)
             }
             // The relay address is not compiled in, so `restore()` holds its connect until
             // this lands. Outside the shell branch above so a guest — who has no
@@ -148,6 +156,7 @@ struct CirclesApp: App {
         .environment(backupManager)
         .environment(sharedBuys)
         .environment(navigator)
+        .environment(circleTools)
         .onChange(of: scenePhase) { _, newValue in
             if !hasAppLaunchedForTheFirstTime {
                 hasAppLaunchedForTheFirstTime = true

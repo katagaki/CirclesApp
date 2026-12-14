@@ -21,7 +21,10 @@ struct UnifiedToolbar: ToolbarContent {
             .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItem(placement: .topBarTrailing) {
-            MyComiketButton()
+            HStack(spacing: 8.0) {
+                CircleToolsButton()
+                MyComiketButton()
+            }
         }
         .sharedBackgroundVisibility(.hidden)
         if unifier.displayMode == .sheet {
