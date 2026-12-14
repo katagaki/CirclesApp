@@ -81,6 +81,22 @@ final class Navigator {
 
     var isActive: Bool { route != nil || isPlanning || isTrapped }
 
+    var activeEventNumber: Int? { context?.eventNumber }
+    var activeMapName: String? { context?.mapName }
+    var activeDay: Int? { context?.day }
+    var activeHall: ComiketHall? { context?.hall }
+    var activeMapFilename: String? { context?.mapFilename ?? context?.hall?.rawValue }
+    var activeIsCorporate: Bool { context?.isCorporate ?? false }
+    var activeCorporateArea: String? { context?.corporateArea }
+    var activeCorporateLayouts: [CorporateLayout] { context?.corporateLayouts ?? [] }
+    var activeMapSize: CGSize? {
+        guard let map = walkableMap else { return nil }
+        return CGSize(
+            width: CGFloat(map.columns * WalkableMap.cellSize),
+            height: CGFloat(map.rows * WalkableMap.cellSize)
+        )
+    }
+
     var currentStep: RouteStep? {
         guard let route, route.steps.indices.contains(stepIndex) else { return nil }
         return route.steps[stepIndex]

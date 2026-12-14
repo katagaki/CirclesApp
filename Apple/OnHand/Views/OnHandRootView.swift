@@ -6,7 +6,9 @@ struct OnHandRootView: View {
 
     var body: some View {
         NavigationStack {
-            if store.payload.favorites.isEmpty {
+            if store.payload.guide != nil && !store.isShowingFavoritesDuringGuide {
+                GuideView()
+            } else if store.payload.favorites.isEmpty {
                 WaitingForPhoneView()
             } else {
                 RouteView()

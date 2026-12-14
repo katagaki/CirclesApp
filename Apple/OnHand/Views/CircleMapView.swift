@@ -4,7 +4,8 @@ struct CircleMapView: View {
 
     @Environment(OnHandStore.self) var store
 
-    let circleID: Int
+    let circleID: Int?
+    let guide: OnHandGuide?
 
     @State var image: UIImage?
     @State var zoom: Double = 0.5
@@ -13,20 +14,60 @@ struct CircleMapView: View {
     @State var isPanning: Bool = false
     @State var isDragging: Bool = false
 
+    init(circleID: Int) {
+        self.circleID = circleID
+        self.guide = nil
+    }
+
+    init(guide: OnHandGuide) {
+        self.circleID = nil
+        self.guide = guide
+    }
+
+    var activeGuide: OnHandGuide? {
+        guard guide != nil else { return nil }
+        return store.payload.guide ?? guide
+    }
+
     var favorite: OnHandFavorite? {
-        store.payload.favorites.first { $0.id == circleID }
+        guard let circleID else { return nil }
+        return store.payload.favorites.first { $0.id == circleID }
+    }
+
+    var targetMapKey: String? {
+        activeGuide?.mapKey ?? favorite?.mapKey
+    }
+
+    var targetHallName: String {
+        activeGuide?.hallName ?? favorite?.hallName ?? ""
+    }
+
+    var targetRect: OnHandRect? {
+        if let activeGuide {
+            if !activeGuide.isCorporate,
+               let favRect = store.payload.favorites.first(where: { $0.id == activeGuide.circleID })?.mapRect {
+                return favRect
+            }
+            return activeGuide.stopRect
+        }
+        return favorite?.mapRect
+    }
+
+    var stepPath: [OnHandPoint] {
+        activeGuide?.stepPath ?? []
     }
 
     var neighbours: [OnHandFavorite] {
-        guard let favorite else { return [] }
+        guard let mapKey = targetMapKey else { return [] }
+        let excludedID = activeGuide?.isCorporate == true ? nil : (activeGuide?.circleID ?? circleID)
         return store.payload.favorites.filter {
-            $0.mapKey == favorite.mapKey && $0.mapRect != nil && $0.id != circleID
+            $0.mapKey == mapKey && $0.mapRect != nil && $0.id != excludedID
         }
     }
 
     var body: some View {
         Group {
-            if let image, let favorite, let rect = favorite.mapRect {
+            if let image, let rect = targetRect {
                 map(image: image, rect: rect)
             } else {
                 ContentUnavailableView(
@@ -36,9 +77,9 @@ struct CircleMapView: View {
                 )
             }
         }
-        .navigationTitle(favorite?.hallName ?? "")
+        .navigationTitle(targetHallName)
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: store.assetsVersion) {
+        .task(id: "\(store.assetsVersion)-\(targetMapKey ?? "")") {
             await load()
         }
     }
@@ -93,6 +134,10 @@ struct CircleMapView: View {
                     }
                 }
 
+                if stepPath.count > 1 {
+                    routeOverlay(points: stepPath, layout: layout)
+                }
+
                 marker(color: .red, isVisited: false, in: rect, layout: layout)
 
                 if max(rect.width * layout.content.width, rect.height * layout.content.height) < 22.0 {
@@ -144,6 +189,27 @@ struct CircleMapView: View {
         }
     }
 
+    func routeOverlay(points: [OnHandPoint], layout: MapLayout) -> some View {
+        Path { path in
+            for (index, point) in points.enumerated() {
+                let cgPoint = CGPoint(
+                    x: point.x * layout.content.width,
+                    y: point.y * layout.content.height
+                )
+                if index == 0 {
+                    path.move(to: cgPoint)
+                } else {
+                    path.addLine(to: cgPoint)
+                }
+            }
+        }
+        .stroke(
+            Color.accentColor,
+            style: StrokeStyle(lineWidth: 3.0, lineCap: .round, lineJoin: .round)
+        )
+        .frame(width: layout.content.width, height: layout.content.height, alignment: .topLeading)
+    }
+
     func marker(color: Color, isVisited: Bool, in rect: OnHandRect, layout: MapLayout) -> some View {
         Rectangle()
             .fill(color.opacity(isVisited ? 0.3 : 0.75))
@@ -155,7 +221,7 @@ struct CircleMapView: View {
     }
 
     func load() async {
-        guard let mapKey = favorite?.mapKey else { return }
+        guard let mapKey = targetMapKey else { return }
         let url = OnHandAssets.mapURL(forKey: mapKey)
         image = await Task.detached(priority: .userInitiated) {
             OnHandAssets.image(at: url)
