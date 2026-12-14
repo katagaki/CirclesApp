@@ -1,0 +1,12 @@
+{
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  },
+  "symbols" : [
+    {
+      "filename" : "booth.register.fill.svg",
+      "idiom" : "universal"
+    }
+  ]
+}
