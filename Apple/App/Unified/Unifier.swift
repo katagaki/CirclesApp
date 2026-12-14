@@ -22,7 +22,7 @@ enum SidebarPosition {
 @Observable
 class Unifier {
 
-    var displayMode: UnifiedDisplayMode
+    var displayMode: UnifiedDisplayMode = .sheet
 
     var isPresenting: Bool = false
     var sidebarPosition: SidebarPosition = .leading
@@ -33,9 +33,7 @@ class Unifier {
     }
 
     @MainActor
-    init() {
-        self.displayMode = UIDevice.current.userInterfaceIdiom == .phone ? .sheet : .panel
-    }
+    init() {}
 
     private static var tabs: [UnifiedPath] { [.circles, .favorites, .buys, .navi] }
     private static let tabKey = "Unifier.LastTab"

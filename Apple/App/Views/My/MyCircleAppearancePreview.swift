@@ -2,6 +2,9 @@ import SwiftUI
 
 struct MyCircleAppearancePreview: View {
 
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    @Environment(\.verticalSizeClass) var verticalSizeClass
+
     var showsWebCut: Bool
     var showsSpaceName: Bool
     var showsDay: Bool
@@ -15,7 +18,7 @@ struct MyCircleAppearancePreview: View {
     ]
 
     var cutWidth: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .phone ? 76.0 : 68.0
+        (horizontalSizeClass == .regular && verticalSizeClass == .regular) ? 68.0 : 76.0
     }
 
     var body: some View {
