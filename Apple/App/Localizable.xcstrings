@@ -24483,31 +24483,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle Cuts"
+            "value": "Circle Cut Maker"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サークルカット"
+            "value": "カットメーカー"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서클 컷"
+            "value": "컷 메이커"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "社团剪图"
+            "value": "剪图制作器"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "社團剪圖"
+            "value": "剪圖製作器"
           }
         }
       }
@@ -26923,31 +26923,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle Cuts"
+            "value": "Circle Cut Maker"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サークルカット"
+            "value": "カットメーカー"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서클 컷"
+            "value": "컷 메이커"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "社团剪图"
+            "value": "剪图制作器"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "社團剪圖"
+            "value": "剪圖製作器"
           }
         }
       }
@@ -26991,31 +26991,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touch and hold the CiRCLES icon on your Home Screen to open Booth Register or Circle Cuts directly."
+            "value": "Touch and hold the CiRCLES icon on your Home Screen to open Booth Register or Circle Cut Maker directly."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ホーム画面でサークルズのアイコンを長押しすると、レジやサークルカットを直接開けます。"
+            "value": "ホーム画面でサークルズのアイコンを長押しすると、レジやカットメーカーを直接開けます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "홈 화면에서 CiRCLES 아이콘을 길게 누르면 계산대나 서클 컷을 바로 열 수 있습니다."
+            "value": "홈 화면에서 CiRCLES 아이콘을 길게 누르면 계산대나 컷 메이커를 바로 열 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在主屏幕上长按CiRCLES图标，可直接打开收银台或社团剪图。"
+            "value": "在主屏幕上长按CiRCLES图标，可直接打开收银台或剪图制作器。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在主畫面上長按CiRCLES圖像，可直接開啟收銀台或社團剪圖。"
+            "value": "在主畫面上長按CiRCLES圖像，可直接開啟收銀台或剪圖製作器。"
           }
         }
       }
