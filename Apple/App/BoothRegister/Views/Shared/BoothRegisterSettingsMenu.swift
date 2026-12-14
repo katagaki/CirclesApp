@@ -1,12 +1,10 @@
 import SwiftUI
-import SwiftData
 
 struct BoothRegisterSettingsMenu: View {
-    @Environment(\.modelContext) private var context
     @AppStorage("BoothRegister.Currency") private var currency: Currency = .yen
     @AppStorage("BoothRegister.ShowReceiptScreen") private var showReceiptScreen = true
     @AppStorage("BoothRegister.KeepScreenOn") private var keepScreenOn = false
-    @State private var showSampleDataConfirm = false
+    @State private var isOnboardingPresented = false
 
     var body: some View {
         Menu {
@@ -28,31 +26,18 @@ struct BoothRegisterSettingsMenu: View {
                 Label("Register.Settings.ShowReceiptScreen", systemImage: "checkmark.seal")
             }
 
-            #if DEBUG
             Section {
                 Button {
-                    showSampleDataConfirm = true
+                    isOnboardingPresented = true
                 } label: {
-                    Label("Register.Settings.CreateSampleData", systemImage: "sparkles")
+                    Label("Register.Onboarding.Show", systemImage: "info.circle")
                 }
             }
-            #endif
         } label: {
             Label("Register.Common.More", systemImage: "ellipsis")
         }
-        #if DEBUG
-        .confirmationDialog(
-            "Register.Settings.CreateSampleData.Confirm.Title",
-            isPresented: $showSampleDataConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Register.Settings.CreateSampleData.Confirm.Action") {
-                SampleData.populate(context: context)
-            }
-            Button("Register.Common.Cancel", role: .cancel) { }
-        } message: {
-            Text("Register.Settings.CreateSampleData.Confirm.Message")
+        .sheet(isPresented: $isOnboardingPresented) {
+            BoothRegisterOnboardingView()
         }
-        #endif
     }
 }
