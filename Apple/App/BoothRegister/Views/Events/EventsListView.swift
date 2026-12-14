@@ -10,7 +10,7 @@ struct EventsListView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Register.Events.Title")
+                .navigationTitle("CircleTools.Register")
                 .searchable(text: $searchText, prompt: Text("Register.Events.Search.Prompt"))
                 .toolbarTitleDisplayMode(.inlineLarge)
                 .toolbar {

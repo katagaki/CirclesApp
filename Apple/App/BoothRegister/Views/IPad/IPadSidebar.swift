@@ -56,6 +56,7 @@ struct IPadSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .navigationTitle("CircleTools.Register")
         .searchable(text: $searchText, prompt: Text("Register.Common.Search"))
         .onChange(of: selectedEventID) { _, newID in
             if let event = events.first(where: { $0.persistentModelID == newID }) {
