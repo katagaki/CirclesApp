@@ -19,7 +19,7 @@ struct MapRouteHoldLayer: View {
 
     var sourceRect: CGRect? {
         guard let anchor else { return nil }
-        let scale = CGFloat(spaceSize) / Navigator.planningSpaceSize
+        let scale = CGFloat(spaceSize) / navigator.activePlanningSpaceSize
         let size = CGFloat(spaceSize)
         return CGRect(x: anchor.x * scale - size / 2, y: anchor.y * scale - size / 2, width: size, height: size)
     }

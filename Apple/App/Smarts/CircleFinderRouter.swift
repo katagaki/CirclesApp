@@ -15,5 +15,8 @@ final class CircleFinderRouter {
     /// Text to look for circles in, shown as a list of the circles found.
     var pendingText: String?
 
+    /// Recognized text from Visual Intelligence to import into the Add Circle sheet.
+    var pendingCustomCircleText: String?
+
     private init() { }
 }

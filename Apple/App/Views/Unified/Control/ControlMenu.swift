@@ -12,6 +12,7 @@ struct ControlMenu<Content: View>: View {
 
     let contentWidth: CGFloat
     let isContentEdgeToEdge: Bool
+    let isVerticallyEdgeToEdge: Bool
     let content: (@escaping () -> Void) -> Content
 
     let padding: CGFloat = ControlMenuMetrics.padding
@@ -25,10 +26,12 @@ struct ControlMenu<Content: View>: View {
     init(
         contentWidth: CGFloat,
         isContentEdgeToEdge: Bool = false,
+        isVerticallyEdgeToEdge: Bool = false,
         @ViewBuilder content: @escaping (@escaping () -> Void) -> Content
     ) {
         self.contentWidth = contentWidth
         self.isContentEdgeToEdge = isContentEdgeToEdge
+        self.isVerticallyEdgeToEdge = isVerticallyEdgeToEdge
         self.content = content
     }
 
@@ -62,7 +65,7 @@ struct ControlMenu<Content: View>: View {
                     .glassEffect(.regular, in: shape)
                     .offset(x: originX, y: anchor.minY - container.minY)
                 content(close)
-                    .padding(.vertical, padding)
+                    .padding(.vertical, isVerticallyEdgeToEdge ? 0.0 : padding)
                     .padding(.horizontal, isContentEdgeToEdge ? 0.0 : padding)
                     .frame(width: menuWidth)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuHeight = $0 }

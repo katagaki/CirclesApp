@@ -28,6 +28,7 @@ struct CirclesApp: App {
     @State var sharedBuys = SharedBuysSession()
     @State var navigator = Navigator()
     @State var circleTools = CircleTools()
+    @State var customEvents = CustomEventStore()
 
     @State var hasAppLaunchedForTheFirstTime: Bool = false
 
@@ -42,7 +43,7 @@ struct CirclesApp: App {
         _planner = State(initialValue: events)
 
         let db = Database()
-        if events.activeEventNumber > 0 {
+        if !auth.isUsingWithoutAccount && events.activeEventNumber > 0 {
             let defaults = UserDefaults.standard
             let dateID = defaults.object(forKey: selectedDateKey) as? Int
             let mapID = defaults.object(forKey: selectedMapKey) as? Int
@@ -72,13 +73,8 @@ struct CirclesApp: App {
             // map, no browsing and no favourites. Chosen before UnifiedView is built so
             // the login sheet it carries never gets a chance to appear over the top.
             Group {
-                // A guest shell with the feature switched off is an empty app: send them
-                // back to login rather than to a room they cannot reach. Guest Mode is
-                // left set, so flipping the switch on returns them to it.
                 if Self.isSharedBuysDebugRoot {
                     SharedBuysDebugView()
-                } else if sharedBuys.isGuest && sharedBuys.isFeatureEnabled {
-                    GuestView()
                 } else {
                     unifiedShell()
                 }
@@ -126,14 +122,16 @@ struct CirclesApp: App {
                     isFeatureEnabled: config?.isFeatureEnabled ?? true
                 )
                 if !sharedBuys.isFeatureEnabled && unifier.current == .buys {
-                    unifier.current = .circles
+                    unifier.current = authenticator.isUsingWithoutAccount ? .favorites : .circles
                 }
             }
             // The cached favourites need neither a login nor the catalog, so they load
             // straight away instead of waiting for the rest of launch.
             .task(priority: .userInitiated) {
-                await favorites.loadFromCache()
-                await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
+                if !authenticator.isUsingWithoutAccount {
+                    await favorites.loadFromCache()
+                    await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
+                }
             }
             .onRotate { newOrientation in
                 orientation.update(to: newOrientation)
@@ -157,6 +155,7 @@ struct CirclesApp: App {
         .environment(sharedBuys)
         .environment(navigator)
         .environment(circleTools)
+        .environment(customEvents)
         .onChange(of: scenePhase) { _, newValue in
             if !hasAppLaunchedForTheFirstTime {
                 hasAppLaunchedForTheFirstTime = true
@@ -165,6 +164,7 @@ struct CirclesApp: App {
                 case .active:
                     authenticator.enforceOfflineModeExpiry()
                     if !authenticator.isOfflineModeActive
+                        && !authenticator.isUsingWithoutAccount
                         && authenticator.token != nil && authenticator.onlineState == .online {
                         if authenticator.shouldProactivelyRefresh {
                             Task {

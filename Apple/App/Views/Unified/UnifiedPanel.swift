@@ -41,6 +41,7 @@ struct UnifiedPanel: View {
                 .presentationDetents([.large])
         }
         .circleToolsCover(isPanelHost: true)
+        .customEventSheets(isFromPanel: true)
         .circleFinderSheet()
         .presentationBackgroundInteraction(.enabled)
         .presentationDetents([unifier.compactDetent, .height(360), .large], selection: $unifier.selectedDetent)

@@ -54,18 +54,23 @@ struct MapFavoritesLayer: View {
 
         var colorRects: [WebCatalogColor: Path] = [:]
 
+        let customSpaceSize = await MainActor.run { mapper.customSpaceSize }
+        let customSpaceSizes = await MainActor.run { mapper.customSpaceSizes }
+
         func getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int) -> CGRect {
+            let size = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
+                ?? customSpaceSize
+                ?? CGSize(width: CGFloat(spaceSize), height: CGFloat(spaceSize))
             let rectWidth: CGFloat
             let rectHeight: CGFloat
-            let castSpaceSize = CGFloat(spaceSize)
 
             switch layout.layoutType {
             case .aOnLeft, .aOnRight, .unknown:
-                rectWidth = castSpaceSize / CGFloat(total)
-                rectHeight = castSpaceSize
+                rectWidth = size.width / CGFloat(total)
+                rectHeight = size.height
             case .aOnTop, .aOnBottom:
-                rectWidth = castSpaceSize
-                rectHeight = castSpaceSize / CGFloat(total)
+                rectWidth = size.width
+                rectHeight = size.height / CGFloat(total)
             }
 
             let baseX = CGFloat(layout.positionX)

@@ -6,6 +6,8 @@ import SwiftUI
 
 struct NaviView: View {
 
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
     @Environment(Favorites.self) var favorites
@@ -28,6 +30,8 @@ struct NaviView: View {
     @State var isOnboardingPresented: Bool = false
     @State var pendingGo: (() -> Void)?
     @State var isSafetyAlertPresented: Bool = false
+    @State var pendingCustomRouteStart: (() -> Void)?
+    @State var isCustomMapAlertPresented: Bool = false
 
     @AppStorage(wrappedValue: false, "Route.HasSeenOnboarding") var hasSeenOnboarding: Bool
     @AppStorage(wrappedValue: false, "Route.HidesSafetyAlert") var hidesSafetyAlert: Bool
@@ -143,6 +147,21 @@ struct NaviView: View {
                 hidesSafetyAlert = true
                 continueGo()
             }
+        }
+        .alert(
+            "Route.CustomMapAlert.Title",
+            isPresented: $isCustomMapAlertPresented
+        ) {
+            Button("Shared.Cancel", role: .cancel) {
+                pendingCustomRouteStart = nil
+            }
+            Button("Route.CustomMapAlert.Continue") {
+                let action = pendingCustomRouteStart
+                pendingCustomRouteStart = nil
+                action?()
+            }
+        } message: {
+            Text("Route.CustomMapAlert.Message")
         }
         .alert(
             "Route.NoStops.Title",
@@ -377,23 +396,38 @@ struct NaviView: View {
             )
             return
         }
-        guard let map = selections.map, let date = selections.date,
-              let hall = ComiketHall(rawValue: map.filename) else { return }
-        navigator.start(
-            Navigator.Context(
-                eventNumber: eventNumber,
-                mapID: map.id,
-                mapName: map.name,
-                hall: hall,
-                day: date.id,
-                layouts: mapper.layouts,
-                favoriteColors: favoriteColors,
-                visitedCircleIDs: includesVisited
-                    ? []
-                    : visits.filter { $0.eventNumber == eventNumber }.map(\.circleID),
-                colorPriority: colorPriority
-            ),
-            database: database
+        guard let map = selections.map, let date = selections.date else { return }
+        let hall = ComiketHall(rawValue: map.filename)
+        if !authenticator.isUsingWithoutAccount && hall == nil { return }
+        let context = Navigator.Context(
+            eventNumber: eventNumber,
+            mapID: map.id,
+            mapName: map.name,
+            hall: hall,
+            mapFilename: authenticator.isUsingWithoutAccount ? map.filename : nil,
+            customSpaceSize: authenticator.isUsingWithoutAccount
+                ? CGFloat(customEvents.spaceSize(forMapID: map.id))
+                : nil,
+            day: date.id,
+            layouts: mapper.layouts,
+            favoriteColors: favoriteColors,
+            visitedCircleIDs: includesVisited
+                ? []
+                : visits.filter { $0.eventNumber == eventNumber }.map(\.circleID),
+            colorPriority: colorPriority
         )
+        if authenticator.isUsingWithoutAccount {
+            pendingCustomRouteStart = {
+                navigator.start(context, database: database)
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                if pendingCustomRouteStart != nil {
+                    isCustomMapAlertPresented = true
+                }
+            }
+        } else {
+            navigator.start(context, database: database)
+        }
     }
 }

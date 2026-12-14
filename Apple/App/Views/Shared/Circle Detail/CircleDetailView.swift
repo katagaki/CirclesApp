@@ -11,6 +11,7 @@ import ORBiT
 struct CircleDetailView: View {
 
     @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
@@ -110,6 +111,12 @@ struct CircleDetailView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if authenticator.isUsingWithoutAccount,
+                   let customCircle = customEvents.customCircle(id: circle.id) {
+                    Button("Shared.Edit", systemImage: "pencil") {
+                        unifier.addCircleRequest = AddCircleRequest(editingCircle: customCircle)
+                    }
+                }
                 Button("Circles.ShowOnMap", systemImage: "mappin.and.ellipse") {
                     showOnMap()
                 }
@@ -148,6 +155,13 @@ struct CircleDetailView: View {
         .onChange(of: circle.id) {
             Task {
                 await prepareCircle()
+            }
+        }
+        .onChange(of: customEvents.revision) {
+            if authenticator.isUsingWithoutAccount,
+               let refreshed = database.circles([circle.id]).first {
+                circle = refreshed
+                Task { await prepareCircle() }
             }
         }
     }
@@ -247,7 +261,11 @@ extension CircleDetailView {
                 self.extendedInformation = extendedInformation
             }
         }
-        if let token = authenticator.token, let extendedInformation {
+        if authenticator.isUsingWithoutAccount {
+            if let extendedInformation {
+                favoriteMemo = favorites.wcIDMappedItems?[extendedInformation.webCatalogID]?.favorite.memo ?? ""
+            }
+        } else if let token = authenticator.token, let extendedInformation {
             if let circleResponse = await WebCatalog.circle(
                 with: extendedInformation.webCatalogID, authToken: token
             ),

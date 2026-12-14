@@ -36,14 +36,15 @@ struct AssetImage<Placeholder: View>: View {
 struct CircleCutImage: View {
 
     let circleID: Int
+    var isCorporate: Bool = false
 
     var body: some View {
         AssetImage {
-            OnHandAssets.circleCutURL(for: circleID)
+            OnHandAssets.circleCutURL(for: circleID, isCorporate: isCorporate)
         } placeholder: {
             RoundedRectangle(cornerRadius: 4.0)
                 .fill(.quaternary)
-                .aspectRatio(0.7, contentMode: .fit)
+                .aspectRatio(isCorporate ? 4.0 / 3.0 : 0.7, contentMode: .fit)
         }
         .clipShape(.rect(cornerRadius: 4.0))
     }

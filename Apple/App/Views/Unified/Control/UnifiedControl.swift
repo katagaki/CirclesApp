@@ -3,12 +3,27 @@ import SwiftUI
 import AXiS
 
 struct UnifiedControl: View {
+    @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
     var body: some View {
         Group {
-            if selections.date != nil && selections.map != nil {
+            if authenticator.isUsingWithoutAccount {
+                if customEvents.activeEvent != nil && selections.map != nil {
+                    HStack {
+                        CustomEventPickerButton()
+                            .padding([.leading], 12.0)
+                        Spacer()
+                        CustomMapPickerButton()
+                            .background(Color.accentColor)
+                            .clipShape(.capsule)
+                    }
+                } else {
+                    CustomEventPickerButton()
+                }
+            } else if selections.date != nil && selections.map != nil {
                 HStack {
                     DatePicker()
                         .padding([.leading], 12.0)

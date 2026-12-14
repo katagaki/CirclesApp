@@ -16,8 +16,8 @@ enum OnHandAssets {
         return url
     }
 
-    static func circleCutURL(for circleID: Int) -> URL? {
-        existingURL(named: "cut-\(circleID).jpg")
+    static func circleCutURL(for circleID: Int, isCorporate: Bool = false) -> URL? {
+        existingURL(named: isCorporate ? "cut-corp-\(circleID).jpg" : "cut-\(circleID).jpg")
     }
 
     static func mapURL(forKey mapKey: String) -> URL? {

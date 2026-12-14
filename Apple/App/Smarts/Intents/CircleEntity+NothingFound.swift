@@ -39,6 +39,7 @@ extension CircleEntity {
         self.spaceName = reason.message
         self.cut = Self.nothingFoundImage(systemName: reason.systemImage, message: reason.message)
         self.nothingFound = reason
+        self.customCircleText = nil
     }
 
     init?(nothingFoundIdentifier identifier: String) {
