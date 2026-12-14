@@ -99,11 +99,9 @@ struct GuideView: View {
             isMenuPresented = true
         } label: {
             HStack(alignment: .center, spacing: 7.0) {
-                Image(systemName: guide.symbolName)
-                    .font(.system(size: 16.0, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28.0, height: 28.0)
-                    .background(Color.accentColor.gradient, in: .rect(cornerRadius: 8.0))
+                CircleCutImage(circleID: guide.circleID, isCorporate: guide.isCorporate)
+                    .frame(height: 38.0)
+                    .opacity(isLuminanceReduced ? 0.7 : 1.0)
 
                 VStack(alignment: .leading, spacing: 1.0) {
                     Text(guide.instruction)
