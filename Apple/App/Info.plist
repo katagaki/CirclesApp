@@ -51,6 +51,28 @@
 	</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>書き出したサークルカットを写真ライブラリに保存します。</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.tsubuzaki.kamicut.cut</string>
+			<key>UTTypeDescription</key>
+			<string>Circle Cut</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.package</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>cut</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>共同購入リストに参加するためのQRコードを読み取るために使用します。</string>
 	<key>UIBackgroundModes</key>
