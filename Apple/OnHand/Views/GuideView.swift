@@ -83,11 +83,12 @@ struct GuideView: View {
                 .padding(.horizontal, 4.0)
                 .padding(.top, 2.0)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0.0) {
+        .overlay(alignment: .bottom) {
             if !isLuminanceReduced {
                 actions(for: guide)
-                    .padding(.horizontal, 6.0)
-                    .padding(.bottom, 2.0)
+                    .padding(.horizontal, 8.0)
+                    .padding(.bottom, 10.0)
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
     }
