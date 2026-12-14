@@ -147,7 +147,97 @@ struct OnHandGuide: Codable, Sendable, Equatable, Hashable {
     var isFinished: Bool
     var stopRect: OnHandRect?
     var stepPath: [OnHandPoint]
+    var legPath: [OnHandPoint] = []
+    var currentPoint: OnHandPoint? = nil
     var items: [OnHandBuyItem]
+
+    enum CodingKeys: String, CodingKey {
+        case hallName, mapKey, instruction, symbolName, stopSpace, stopName
+        case circleID, buysEntryID, isCorporate, colorValue
+        case stepIndex, stepCount, stopNumber, stopCount
+        case isArriving, canReportBlocked, isPlanning, isTrapped, isFinished
+        case stopRect, stepPath, legPath, currentPoint, items
+    }
+
+    init(
+        hallName: String,
+        mapKey: String,
+        instruction: String,
+        symbolName: String,
+        stopSpace: String,
+        stopName: String,
+        circleID: Int,
+        buysEntryID: Int,
+        isCorporate: Bool,
+        colorValue: Int,
+        stepIndex: Int,
+        stepCount: Int,
+        stopNumber: Int,
+        stopCount: Int,
+        isArriving: Bool,
+        canReportBlocked: Bool,
+        isPlanning: Bool,
+        isTrapped: Bool,
+        isFinished: Bool,
+        stopRect: OnHandRect?,
+        stepPath: [OnHandPoint],
+        legPath: [OnHandPoint] = [],
+        currentPoint: OnHandPoint? = nil,
+        items: [OnHandBuyItem]
+    ) {
+        self.hallName = hallName
+        self.mapKey = mapKey
+        self.instruction = instruction
+        self.symbolName = symbolName
+        self.stopSpace = stopSpace
+        self.stopName = stopName
+        self.circleID = circleID
+        self.buysEntryID = buysEntryID
+        self.isCorporate = isCorporate
+        self.colorValue = colorValue
+        self.stepIndex = stepIndex
+        self.stepCount = stepCount
+        self.stopNumber = stopNumber
+        self.stopCount = stopCount
+        self.isArriving = isArriving
+        self.canReportBlocked = canReportBlocked
+        self.isPlanning = isPlanning
+        self.isTrapped = isTrapped
+        self.isFinished = isFinished
+        self.stopRect = stopRect
+        self.stepPath = stepPath
+        self.legPath = legPath
+        self.currentPoint = currentPoint
+        self.items = items
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hallName = try container.decode(String.self, forKey: .hallName)
+        mapKey = try container.decode(String.self, forKey: .mapKey)
+        instruction = try container.decode(String.self, forKey: .instruction)
+        symbolName = try container.decode(String.self, forKey: .symbolName)
+        stopSpace = try container.decode(String.self, forKey: .stopSpace)
+        stopName = try container.decode(String.self, forKey: .stopName)
+        circleID = try container.decode(Int.self, forKey: .circleID)
+        buysEntryID = try container.decode(Int.self, forKey: .buysEntryID)
+        isCorporate = try container.decode(Bool.self, forKey: .isCorporate)
+        colorValue = try container.decode(Int.self, forKey: .colorValue)
+        stepIndex = try container.decode(Int.self, forKey: .stepIndex)
+        stepCount = try container.decode(Int.self, forKey: .stepCount)
+        stopNumber = try container.decode(Int.self, forKey: .stopNumber)
+        stopCount = try container.decode(Int.self, forKey: .stopCount)
+        isArriving = try container.decode(Bool.self, forKey: .isArriving)
+        canReportBlocked = try container.decode(Bool.self, forKey: .canReportBlocked)
+        isPlanning = try container.decode(Bool.self, forKey: .isPlanning)
+        isTrapped = try container.decode(Bool.self, forKey: .isTrapped)
+        isFinished = try container.decode(Bool.self, forKey: .isFinished)
+        stopRect = try container.decodeIfPresent(OnHandRect.self, forKey: .stopRect)
+        stepPath = try container.decodeIfPresent([OnHandPoint].self, forKey: .stepPath) ?? []
+        legPath = try container.decodeIfPresent([OnHandPoint].self, forKey: .legPath) ?? []
+        currentPoint = try container.decodeIfPresent(OnHandPoint.self, forKey: .currentPoint)
+        items = try container.decodeIfPresent([OnHandBuyItem].self, forKey: .items) ?? []
+    }
 }
 
 struct OnHandGuideUpdate: Codable, Sendable, Equatable {

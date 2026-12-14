@@ -176,6 +176,8 @@ enum OnHandPayloadBuilder {
 
         let mapSize = await guideMapSize(navigator: navigator, customEvent: customEvent, database: database)
         var stepPath: [OnHandPoint] = []
+        var legPath: [OnHandPoint] = []
+        var currentPoint: OnHandPoint?
         var stopRect: OnHandRect?
         if let mapSize, mapSize.width > 0.0, mapSize.height > 0.0 {
             if let path = step?.path {
@@ -185,6 +187,20 @@ enum OnHandPayloadBuilder {
                         y: Double(point.y / mapSize.height)
                     )
                 }
+            }
+            if let route, let stopIndex = step?.stopIndex, route.legs.indices.contains(stopIndex) {
+                legPath = route.legs[stopIndex].map { point in
+                    OnHandPoint(
+                        x: Double(point.x / mapSize.width),
+                        y: Double(point.y / mapSize.height)
+                    )
+                }
+            }
+            if let location = navigator.currentLocation {
+                currentPoint = OnHandPoint(
+                    x: Double(location.x / mapSize.width),
+                    y: Double(location.y / mapSize.height)
+                )
             }
             if let stop {
                 if isCorporate {
@@ -236,6 +252,8 @@ enum OnHandPayloadBuilder {
             isFinished: navigator.isFinished,
             stopRect: stopRect,
             stepPath: stepPath,
+            legPath: legPath,
+            currentPoint: currentPoint,
             items: items
         )
     }

@@ -12,6 +12,37 @@ struct GuideMenuView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 6.0) {
+                if let guide, !guide.stopSpace.isEmpty || !guide.stopName.isEmpty {
+                    let color = OnHandColor(value: guide.colorValue)
+                    let pendingItems = guide.items.filter { $0.statusValue == 0 }
+
+                    HStack(alignment: .center, spacing: 8.0) {
+                        CircleCutImage(circleID: guide.circleID, isCorporate: guide.isCorporate)
+                            .frame(width: guide.isCorporate ? 48.0 : 38.0)
+
+                        VStack(alignment: .leading, spacing: 2.0) {
+                            SpaceLabel(label: guide.stopSpace, color: color, fontSize: 20.0)
+                            if !guide.hallName.isEmpty {
+                                Text(guide.hallName)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Text(guide.stopName)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            if !pendingItems.isEmpty {
+                                Text("\(pendingItems.count) · ¥\(pendingItems.reduce(0) { $0 + $1.cost })")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.vertical, 4.0)
+                }
+
                 if let guide, !guide.items.isEmpty {
                     NavigationLink {
                         GuideBuysView()

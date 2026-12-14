@@ -1,7 +1,6 @@
 import SwiftUI
 
 enum GuideDestination: Hashable {
-    case map
     case buys
 }
 
@@ -19,30 +18,30 @@ struct GuideView: View {
     var body: some View {
         Group {
             if let guide {
-                content(for: guide)
-                    .containerBackground(
-                        backgroundTint(for: guide).gradient.opacity(isLuminanceReduced ? 0.0 : 0.16),
-                        for: .navigation
-                    )
+                if guide.isPlanning || guide.isTrapped || guide.isFinished {
+                    statusScreen(for: guide)
+                        .containerBackground(
+                            backgroundTint(for: guide).gradient.opacity(isLuminanceReduced ? 0.0 : 0.18),
+                            for: .navigation
+                        )
+                } else {
+                    mapNavigationScreen(for: guide)
+                }
             }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: GuideDestination.self) { destination in
             switch destination {
-            case .map:
-                if let guide {
-                    CircleMapView(guide: guide)
-                }
             case .buys:
                 GuideBuysView()
             }
         }
         .toolbar {
-            if let guide, guide.stopRect != nil, !guide.isPlanning, !guide.isTrapped {
+            if let guide, !guide.items.isEmpty, !guide.isPlanning, !guide.isTrapped, !guide.isFinished {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink(value: GuideDestination.map) {
-                        Image(systemName: "map.fill")
+                    NavigationLink(value: GuideDestination.buys) {
+                        Image(systemName: "cart.fill")
                     }
                 }
             }
@@ -67,21 +66,144 @@ struct GuideView: View {
         return OnHandColor(value: guide.colorValue).background
     }
 
-    @ViewBuilder
-    func content(for guide: OnHandGuide) -> some View {
+    func mapNavigationScreen(for guide: OnHandGuide) -> some View {
+        ZStack(alignment: .top) {
+            GuideMapCanvas(guide: guide)
+
+            LinearGradient(
+                colors: [Color.black.opacity(0.75), Color.black.opacity(0.0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 54.0)
+            .allowsHitTesting(false)
+            .ignoresSafeArea()
+
+            maneuverBanner(for: guide)
+                .padding(.horizontal, 4.0)
+                .padding(.top, 2.0)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0.0) {
+            if !isLuminanceReduced {
+                actions(for: guide)
+                    .padding(.horizontal, 6.0)
+                    .padding(.bottom, 2.0)
+            }
+        }
+    }
+
+    func maneuverBanner(for guide: OnHandGuide) -> some View {
+        let color = OnHandColor(value: guide.colorValue)
+
+        return Button {
+            isMenuPresented = true
+        } label: {
+            HStack(alignment: .center, spacing: 7.0) {
+                Image(systemName: guide.symbolName)
+                    .font(.system(size: 16.0, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28.0, height: 28.0)
+                    .background(Color.accentColor.gradient, in: .rect(cornerRadius: 8.0))
+
+                VStack(alignment: .leading, spacing: 1.0) {
+                    Text(guide.instruction)
+                        .font(.system(size: 13.0, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.leading)
+
+                    HStack(spacing: 4.0) {
+                        if !guide.stopSpace.isEmpty {
+                            Text(guide.stopSpace)
+                                .font(.system(size: 11.0, weight: .heavy, design: .rounded))
+                                .foregroundStyle(color.background)
+                        }
+                        if !guide.stopName.isEmpty {
+                            Text(guide.stopName)
+                                .font(.system(size: 11.0))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 2.0)
+                        if guide.stopCount > 0 {
+                            Text("\(guide.stopNumber)/\(guide.stopCount)")
+                                .font(.system(size: 10.0, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.65))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 8.0)
+            .padding(.vertical, 6.0)
+            .background(
+                RoundedRectangle(cornerRadius: 14.0, style: .continuous)
+                    .fill(Color.black.opacity(isLuminanceReduced ? 0.9 : 0.78))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14.0, style: .continuous)
+                            .strokeBorder(.white.opacity(0.16), lineWidth: 0.75)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    func statusScreen(for guide: OnHandGuide) -> some View {
         VStack(spacing: 0.0) {
-            header(for: guide)
+            HStack(spacing: 4.0) {
+                if !guide.hallName.isEmpty {
+                    Text(guide.hallName)
+                        .font(.system(size: 12.0, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4.0)
+                if guide.stopCount > 0 && !guide.isPlanning && !guide.isTrapped {
+                    Text("\(guide.stopNumber)/\(guide.stopCount)")
+                        .font(.system(size: 12.0, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
 
             Spacer(minLength: 4.0)
 
             if guide.isPlanning {
-                planningBody
+                VStack(spacing: 8.0) {
+                    ProgressView()
+                    Text("OnHand.Guide.Planning")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             } else if guide.isTrapped {
-                trappedBody
-            } else if guide.isFinished {
-                finishedBody
+                VStack(spacing: 6.0) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.orange)
+                    Text("OnHand.Guide.Trapped")
+                        .font(.footnote.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                    Text("OnHand.Guide.Trapped.Description")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                }
+                .frame(maxWidth: .infinity)
             } else {
-                stepBody(for: guide)
+                VStack(spacing: 6.0) {
+                    Image(systemName: "flag.checkered")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.green)
+                    Text("OnHand.Guide.Finished")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             }
 
             Spacer(minLength: 4.0)
@@ -91,112 +213,6 @@ struct GuideView: View {
             if !isLuminanceReduced, !guide.isPlanning {
                 actions(for: guide)
                     .padding(.horizontal, 6.0)
-            }
-        }
-    }
-
-    func header(for guide: OnHandGuide) -> some View {
-        HStack(spacing: 4.0) {
-            if !guide.hallName.isEmpty {
-                Text(guide.hallName)
-                    .font(.system(size: 12.0, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4.0)
-            if guide.stopCount > 0 && !guide.isPlanning && !guide.isTrapped {
-                Text("\(guide.stopNumber)/\(guide.stopCount)")
-                    .font(.system(size: 12.0, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    var planningBody: some View {
-        VStack(spacing: 8.0) {
-            ProgressView()
-            Text("OnHand.Guide.Planning")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    var trappedBody: some View {
-        VStack(spacing: 6.0) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.title2)
-                .foregroundStyle(.orange)
-            Text("OnHand.Guide.Trapped")
-                .font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.center)
-            Text("OnHand.Guide.Trapped.Description")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    var finishedBody: some View {
-        VStack(spacing: 6.0) {
-            Image(systemName: "flag.checkered")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(.green)
-            Text("OnHand.Guide.Finished")
-                .font(.headline)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    func stepBody(for guide: OnHandGuide) -> some View {
-        let color = OnHandColor(value: guide.colorValue)
-        let pendingItems = guide.items.filter { $0.statusValue == 0 }
-
-        return VStack(alignment: .leading, spacing: 6.0) {
-            HStack(alignment: .top, spacing: 6.0) {
-                Image(systemName: guide.symbolName)
-                    .font(.system(size: 15.0, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28.0, height: 28.0)
-                    .background(Color.accentColor.gradient, in: .rect(cornerRadius: 8.0))
-                    .opacity(isLuminanceReduced ? 0.7 : 1.0)
-
-                Text(guide.instruction)
-                    .font(.system(size: 14.0, weight: .semibold))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if !guide.stopSpace.isEmpty || !guide.stopName.isEmpty {
-                HStack(alignment: .center, spacing: 6.0) {
-                    CircleCutImage(circleID: guide.circleID, isCorporate: guide.isCorporate)
-                        .frame(width: guide.isCorporate ? 44.0 : 32.0)
-                        .opacity(isLuminanceReduced ? 0.7 : 1.0)
-
-                    VStack(alignment: .leading, spacing: 1.0) {
-                        SpaceLabel(
-                            label: guide.stopSpace,
-                            color: color,
-                            fontSize: 18.0
-                        )
-                        Text(guide.stopName)
-                            .font(.caption2)
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
-                        if !isLuminanceReduced, !pendingItems.isEmpty {
-                            Text("\(pendingItems.count) · ¥\(pendingItems.reduce(0) { $0 + $1.cost })")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
         }
     }
