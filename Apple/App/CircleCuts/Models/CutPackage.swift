@@ -1,11 +1,8 @@
 import Foundation
 import UIKit
 
-// MARK: - Meta.json
-
 nonisolated struct CutMeta: Codable {
     var id: UUID
-    var name: String
     var circleName: String
     var createdAt: Date
     var updatedAt: Date
@@ -16,8 +13,6 @@ nonisolated struct CutMeta: Codable {
     var exportSettings: ExportSettings
 }
 
-// MARK: - Layers.json
-
 nonisolated struct LayerReference: Codable {
     var elementID: UUID
     var type: CanvasElementType
@@ -26,8 +21,6 @@ nonisolated struct LayerReference: Codable {
 nonisolated struct LayersManifest: Codable {
     var layers: [LayerReference]
 }
-
-// MARK: - Element JSON (stored as {UUID}.json in Elements/)
 
 nonisolated enum ElementPayload: Codable {
     case image(ImageElementFile)
@@ -67,9 +60,9 @@ nonisolated enum ElementPayload: Codable {
     }
 }
 
-/// Image element metadata stored in JSON; actual image data is in Assets/
 nonisolated struct ImageElementFile: Codable {
     var id: UUID
+    var customName: String?
     var assetFilename: String
     var position: CGPoint
     var scale: CGFloat
@@ -79,6 +72,7 @@ nonisolated struct ImageElementFile: Codable {
 
     init(from element: ImageElement, assetFilename: String) {
         self.id = element.id
+        self.customName = element.customName
         self.assetFilename = assetFilename
         self.position = element.position
         self.scale = element.scale

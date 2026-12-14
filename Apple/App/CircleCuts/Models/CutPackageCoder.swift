@@ -77,6 +77,7 @@ enum CutPackageCoder {
         }
         return ImageElement(
             id: bgFile.id,
+            customName: bgFile.customName,
             imageData: imageData,
             position: bgFile.position,
             scale: bgFile.scale,
@@ -107,6 +108,7 @@ enum CutPackageCoder {
                       let imageData = assetWrapper.regularFileContents else { continue }
                 let element = ImageElement(
                     id: imgFile.id,
+                    customName: imgFile.customName,
                     imageData: imageData,
                     position: imgFile.position,
                     scale: imgFile.scale,
@@ -124,51 +126,102 @@ enum CutPackageCoder {
         return layers
     }
 
-    // MARK: - Build FileWrapper
+    @discardableResult
+    nonisolated static func write(
+        document: EditorDocument,
+        to packageURL: URL,
+        createdAt: Date
+    ) throws -> CutMeta {
+        let fileManager = FileManager.default
+        let assetsDir = packageURL.appendingPathComponent("Assets", isDirectory: true)
+        let elementsDir = packageURL.appendingPathComponent("Elements", isDirectory: true)
+        try fileManager.createDirectory(at: assetsDir, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: elementsDir, withIntermediateDirectories: true)
 
-    @MainActor
-    static func fileWrapper(for document: EditorDocument, createdAt: Date) throws -> FileWrapper {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
 
-        var children: [String: FileWrapper] = [:]
-
-        children["Meta.json"] = try buildMetaWrapper(
-            document: document, name: document.circleName, createdAt: createdAt, encoder: encoder
-        )
-
-        var assetChildren: [String: FileWrapper] = [:]
-        var elementChildren: [String: FileWrapper] = [:]
+        var expectedAssets: Set<String> = []
+        var expectedElements: Set<String> = []
         var layerRefs: [LayerReference] = []
-        try buildLayerWrappers(
-            document: document, encoder: encoder,
-            assetChildren: &assetChildren,
-            elementChildren: &elementChildren,
-            layerRefs: &layerRefs
-        )
-        children["Assets"] = FileWrapper(directoryWithFileWrappers: assetChildren)
-        children["Elements"] = FileWrapper(directoryWithFileWrappers: elementChildren)
 
-        let manifest = LayersManifest(layers: layerRefs)
-        children["Layers.json"] = FileWrapper(
-            regularFileWithContents: try encoder.encode(manifest)
-        )
-
-        if let thumbnailWrapper = buildThumbnailWrapper(document: document) {
-            children["Thumbnail.jpg"] = thumbnailWrapper
+        if let backgroundImage = document.backgroundImage {
+            let assetFilename = "background-\(backgroundImage.id.uuidString).png"
+            expectedAssets.insert(assetFilename)
+            let assetURL = assetsDir.appendingPathComponent(assetFilename)
+            if !fileManager.fileExists(atPath: assetURL.path) {
+                try backgroundImage.imageData.write(to: assetURL, options: .atomic)
+            }
+            let bgPayload = ElementPayload.image(
+                ImageElementFile(from: backgroundImage, assetFilename: assetFilename)
+            )
+            let elementFilename = "background.json"
+            expectedElements.insert(elementFilename)
+            try encoder.encode(bgPayload).write(
+                to: elementsDir.appendingPathComponent(elementFilename),
+                options: .atomic
+            )
         }
 
-        return FileWrapper(directoryWithFileWrappers: children)
-    }
+        for layer in document.layers {
+            switch layer {
+            case .image(let img):
+                let assetFilename = "\(img.id.uuidString).png"
+                expectedAssets.insert(assetFilename)
+                let assetURL = assetsDir.appendingPathComponent(assetFilename)
+                if !fileManager.fileExists(atPath: assetURL.path) {
+                    try img.imageData.write(to: assetURL, options: .atomic)
+                }
+                let payload = ElementPayload.image(
+                    ImageElementFile(from: img, assetFilename: assetFilename)
+                )
+                let elementFilename = "\(img.id.uuidString).json"
+                expectedElements.insert(elementFilename)
+                try encoder.encode(payload).write(
+                    to: elementsDir.appendingPathComponent(elementFilename),
+                    options: .atomic
+                )
+                layerRefs.append(LayerReference(elementID: img.id, type: .image))
+            case .text(let txt):
+                let payload = ElementPayload.text(txt)
+                let elementFilename = "\(txt.id.uuidString).json"
+                expectedElements.insert(elementFilename)
+                try encoder.encode(payload).write(
+                    to: elementsDir.appendingPathComponent(elementFilename),
+                    options: .atomic
+                )
+                layerRefs.append(LayerReference(elementID: txt.id, type: .text))
+            case .shape(let shp):
+                let payload = ElementPayload.shape(shp)
+                let elementFilename = "\(shp.id.uuidString).json"
+                expectedElements.insert(elementFilename)
+                try encoder.encode(payload).write(
+                    to: elementsDir.appendingPathComponent(elementFilename),
+                    options: .atomic
+                )
+                layerRefs.append(LayerReference(elementID: shp.id, type: .shape))
+            }
+        }
 
-    @MainActor
-    private static func buildMetaWrapper(
-        document: EditorDocument, name: String, createdAt: Date, encoder: JSONEncoder
-    ) throws -> FileWrapper {
+        removeStaleFiles(in: assetsDir, keeping: expectedAssets, fileManager: fileManager)
+        removeStaleFiles(in: elementsDir, keeping: expectedElements, fileManager: fileManager)
+
+        let manifest = LayersManifest(layers: layerRefs)
+        try encoder.encode(manifest).write(
+            to: packageURL.appendingPathComponent("Layers.json"),
+            options: .atomic
+        )
+
+        if let thumbnailData = buildThumbnailData(document: document) {
+            try thumbnailData.write(
+                to: packageURL.appendingPathComponent("Thumbnail.jpg"),
+                options: .atomic
+            )
+        }
+
         let meta = CutMeta(
             id: document.id,
-            name: name,
             circleName: document.circleName,
             createdAt: createdAt,
             updatedAt: Date(),
@@ -178,65 +231,27 @@ enum CutPackageCoder {
             spaceNumber: document.spaceNumber,
             exportSettings: document.exportSettings
         )
-        return FileWrapper(regularFileWithContents: try encoder.encode(meta))
+        try encoder.encode(meta).write(
+            to: packageURL.appendingPathComponent("Meta.json"),
+            options: .atomic
+        )
+        return meta
     }
 
-    @MainActor
-    private static func buildLayerWrappers(
-        document: EditorDocument, encoder: JSONEncoder,
-        assetChildren: inout [String: FileWrapper],
-        elementChildren: inout [String: FileWrapper],
-        layerRefs: inout [LayerReference]
-    ) throws {
-
-        if let backgroundImage = document.backgroundImage {
-            let assetFilename = "background.png"
-            assetChildren[assetFilename] = FileWrapper(
-                regularFileWithContents: backgroundImage.imageData
-            )
-            let bgPayload = ElementPayload.image(
-                ImageElementFile(from: backgroundImage, assetFilename: assetFilename)
-            )
-            elementChildren["background.json"] = FileWrapper(
-                regularFileWithContents: try encoder.encode(bgPayload)
-            )
+    private nonisolated static func removeStaleFiles(
+        in directory: URL,
+        keeping expected: Set<String>,
+        fileManager: FileManager
+    ) {
+        let existing = (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        for filename in existing where !expected.contains(filename) {
+            try? fileManager.removeItem(at: directory.appendingPathComponent(filename))
         }
-
-        for layer in document.layers {
-            switch layer {
-            case .image(let img):
-                let assetFilename = "\(img.id.uuidString).png"
-                assetChildren[assetFilename] = FileWrapper(
-                    regularFileWithContents: img.imageData
-                )
-                let payload = ElementPayload.image(
-                    ImageElementFile(from: img, assetFilename: assetFilename)
-                )
-                elementChildren["\(img.id.uuidString).json"] = FileWrapper(
-                    regularFileWithContents: try encoder.encode(payload)
-                )
-                layerRefs.append(LayerReference(elementID: img.id, type: .image))
-            case .text(let txt):
-                let payload = ElementPayload.text(txt)
-                elementChildren["\(txt.id.uuidString).json"] = FileWrapper(
-                    regularFileWithContents: try encoder.encode(payload)
-                )
-                layerRefs.append(LayerReference(elementID: txt.id, type: .text))
-            case .shape(let shp):
-                let payload = ElementPayload.shape(shp)
-                elementChildren["\(shp.id.uuidString).json"] = FileWrapper(
-                    regularFileWithContents: try encoder.encode(payload)
-                )
-                layerRefs.append(LayerReference(elementID: shp.id, type: .shape))
-            }
-        }
-
     }
 
-    @MainActor
-    private static func buildThumbnailWrapper(document: EditorDocument) -> FileWrapper? {
+    private nonisolated static func buildThumbnailData(document: EditorDocument) -> Data? {
         let renderer = CircleCutRenderer()
-        guard let rendered = renderer.render(document: document) else { return nil }
+        let rendered = renderer.renderCanvas(document: document)
         let maxDimension: CGFloat = 512
         let aspect = rendered.size.width / rendered.size.height
         let thumbSize: CGSize
@@ -256,7 +271,6 @@ enum CutPackageCoder {
         let thumb = UIGraphicsImageRenderer(size: thumbSize, format: format).image { _ in
             rendered.draw(in: CGRect(origin: .zero, size: thumbSize))
         }
-        guard let jpegData = thumb.jpegData(compressionQuality: 0.7) else { return nil }
-        return FileWrapper(regularFileWithContents: jpegData)
+        return thumb.jpegData(compressionQuality: 0.7)
     }
 }

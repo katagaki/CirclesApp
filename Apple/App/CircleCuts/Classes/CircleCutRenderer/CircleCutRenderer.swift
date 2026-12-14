@@ -1,36 +1,28 @@
 import UIKit
 
-// MARK: - Circle Cut Renderer
+nonisolated struct CircleCutRenderer: Sendable {
 
-/// Renders the full EditorDocument into a UIImage at the configured resolution.
-final class CircleCutRenderer {
-
-    func render(document: EditorDocument) -> UIImage? {
-        let settings = document.exportSettings
+    func renderCanvas(document: EditorDocument, scale: CGFloat = 1.0) -> UIImage {
         let template = document.template
-
         let canvasSize = template.canvasSize
-        let image = renderCanvas(document: document, template: template, canvasSize: canvasSize)
-
-        guard settings.colorMode == .blackAndWhite else {
-            return applyFormat(image, settings: settings)
-        }
-
-        guard let bwImage = convertToBlackAndWhite(image) else { return image }
-        return applyFormat(bwImage, settings: settings)
-    }
-
-    // MARK: - Canvas Rendering
-
-    private func renderCanvas(document: EditorDocument, template: CircleCutTemplate, canvasSize: CGSize) -> UIImage {
+        let outputSize = CGSize(
+            width: max(1, (canvasSize.width * scale).rounded()),
+            height: max(1, (canvasSize.height * scale).rounded())
+        )
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         format.preferredRange = .standard
 
-        let renderer = UIGraphicsImageRenderer(size: canvasSize, format: format)
+        let renderer = UIGraphicsImageRenderer(size: outputSize, format: format)
         return renderer.image { ctx in
             let cgCtx = ctx.cgContext
+            if scale != 1.0 {
+                cgCtx.scaleBy(
+                    x: outputSize.width / canvasSize.width,
+                    y: outputSize.height / canvasSize.height
+                )
+            }
             let layout = CanvasLayout(template: template, canvasSize: canvasSize)
 
             drawBackground(document: document, context: cgCtx, canvasSize: canvasSize)
@@ -42,7 +34,27 @@ final class CircleCutRenderer {
         }
     }
 
-    // MARK: - Layout
+    func renderPreview(document: EditorDocument) -> UIImage {
+        let image = renderCanvas(document: document)
+        guard document.exportSettings.colorMode == .blackAndWhite else { return image }
+        return convertToBlackAndWhite(image) ?? image
+    }
+
+    func renderExport(document: EditorDocument) -> UIImage {
+        let image = renderCanvas(document: document, scale: document.exportSettings.resolution.scaleFactor)
+        guard document.exportSettings.colorMode == .blackAndWhite else { return image }
+        return convertToBlackAndWhite(image) ?? image
+    }
+
+    func exportData(for document: EditorDocument) -> Data? {
+        let image = renderExport(document: document)
+        switch document.exportSettings.format {
+        case .png:
+            return image.pngData()
+        case .jpg:
+            return image.jpegData(compressionQuality: document.exportSettings.jpegQuality)
+        }
+    }
 
     struct CanvasLayout {
         let imageAreaRect: CGRect
@@ -81,8 +93,6 @@ final class CircleCutRenderer {
             }
         }
     }
-
-    // MARK: - Render Sub-steps
 
     private func drawBackground(document: EditorDocument, context: CGContext, canvasSize: CGSize) {
         let color = document.backgroundColor?.uiColor ?? UIColor.white

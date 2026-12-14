@@ -105,7 +105,6 @@ struct CircleCutsView: View {
     }
 
     private func createCut() {
-        guard let id = try? library.create() else { return }
-        path.append(id)
+        path.append(UUID())
     }
 }

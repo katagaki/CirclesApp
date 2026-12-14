@@ -1,10 +1,6 @@
 import SwiftUI
 import PencilKit
 
-// MARK: - Squiggle Editor View
-
-/// Full-screen drawing overlay using PencilKit.
-/// Users can draw continuously with pencil or eraser, then confirm to add as a layer.
 struct SquiggleEditorView: View {
     var editor: EditorState
     @Environment(\.dismiss) private var dismiss
@@ -45,7 +41,7 @@ struct SquiggleEditorView: View {
             .ignoresSafeArea(.container, edges: .bottom)
             .onAppear {
                 let renderer = CircleCutRenderer()
-                backgroundSnapshot = renderer.render(document: editor.document)
+                backgroundSnapshot = renderer.renderCanvas(document: editor.document)
             }
             .navigationTitle(String(localized: "Cuts.Squiggle.Title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -80,8 +76,6 @@ struct SquiggleEditorView: View {
             }
         }
     }
-
-    // MARK: - Tool Selector
 
     private var toolSelector: some View {
         HStack(spacing: 20) {
@@ -124,8 +118,6 @@ struct SquiggleEditorView: View {
         }
     }
 
-    // MARK: - Confirm
-
     private func confirmDrawing() {
         let drawing = canvasView.drawing
         guard !drawing.strokes.isEmpty else { return }
@@ -141,8 +133,6 @@ struct SquiggleEditorView: View {
         dismiss()
     }
 }
-
-// MARK: - PencilKit Canvas Representable
 
 struct SquiggleCanvasRepresentable: UIViewRepresentable {
     @Binding var canvasView: PKCanvasView
@@ -183,8 +173,6 @@ struct SquiggleCanvasRepresentable: UIViewRepresentable {
             return PKEraserTool(.bitmap)
         }
     }
-
-    // MARK: - Coordinator
 
     class Coordinator: NSObject, PKCanvasViewDelegate {
         var hasStrokes: Binding<Bool>

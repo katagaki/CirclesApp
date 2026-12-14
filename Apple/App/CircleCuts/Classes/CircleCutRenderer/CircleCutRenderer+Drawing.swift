@@ -1,8 +1,6 @@
 import UIKit
 
-// MARK: - Drawing Helpers
-
-extension CircleCutRenderer {
+nonisolated extension CircleCutRenderer {
 
     func drawImage(_ uiImage: UIImage, in rect: CGRect, context: CGContext, element: ImageElement, canvasSize: CGSize) {
         let imgSize = uiImage.size
@@ -84,8 +82,6 @@ extension CircleCutRenderer {
 
         context.restoreGState()
     }
-
-    // MARK: - Private Helpers
 
     private func buildTextAttributes(element: TextElement, font: UIFont) -> [NSAttributedString.Key: Any] {
         var attrs: [NSAttributedString.Key: Any] = [

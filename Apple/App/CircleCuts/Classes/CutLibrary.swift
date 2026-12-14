@@ -8,6 +8,7 @@ final class CutLibrary {
     var items: [CutLibraryItem] = []
 
     private let fileManager = FileManager.default
+    private var activeSaveTasks: [UUID: Task<Void, Never>] = [:]
 
     private var directory: URL {
         let root = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -37,13 +38,6 @@ final class CutLibrary {
             .sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    @discardableResult
-    func create() throws -> UUID {
-        let document = EditorDocument()
-        try save(document, createdAt: Date())
-        return document.id
-    }
-
     func document(for item: CutLibraryItem) async throws -> EditorDocument {
         let url = item.url
         return try await Task.detached {
@@ -51,16 +45,37 @@ final class CutLibrary {
         }.value
     }
 
-    func save(_ document: EditorDocument, createdAt: Date? = nil) throws {
-        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let existing = item(id: document.id)
-        let url = existing?.url ?? directory.appendingPathComponent("\(document.id.uuidString).cut", isDirectory: true)
-        let wrapper = try CutPackageCoder.fileWrapper(
-            for: document,
-            createdAt: createdAt ?? existing?.createdAt ?? Date()
+    func save(_ document: EditorDocument, createdAt: Date? = nil) async throws {
+        let cutID = document.id
+        let previousTask = activeSaveTasks[cutID]
+        let existing = item(id: cutID)
+        let directory = self.directory
+        let url = existing?.url ?? directory.appendingPathComponent("\(cutID.uuidString).cut", isDirectory: true)
+        let effectiveCreatedAt = createdAt ?? existing?.createdAt ?? Date()
+
+        let task = Task.detached(priority: .utility) {
+            await previousTask?.value
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            return try CutPackageCoder.write(document: document, to: url, createdAt: effectiveCreatedAt)
+        }
+        activeSaveTasks[cutID] = Task { _ = try? await task.value }
+
+        let meta = try await task.value
+        let updatedItem = CutLibraryItem(
+            id: meta.id,
+            url: url,
+            circleName: meta.circleName,
+            spaceNumber: meta.spaceNumber.text,
+            canvasSize: meta.template.canvasSize,
+            createdAt: meta.createdAt,
+            updatedAt: meta.updatedAt
         )
-        try wrapper.write(to: url, options: .atomic, originalContentsURL: nil)
-        reload()
+        if let index = items.firstIndex(where: { $0.id == cutID }) {
+            items[index] = updatedItem
+        } else {
+            items.append(updatedItem)
+        }
+        items.sort { $0.updatedAt > $1.updatedAt }
     }
 
     func duplicate(_ item: CutLibraryItem) async throws {
@@ -69,12 +84,12 @@ final class CutLibrary {
         if !document.circleName.isEmpty {
             document.circleName = String(localized: "Cuts.Projects.DuplicateSuffix \(document.circleName)")
         }
-        try save(document, createdAt: Date())
+        try await save(document, createdAt: Date())
     }
 
     func delete(_ item: CutLibraryItem) {
         try? fileManager.removeItem(at: item.url)
-        reload()
+        items.removeAll { $0.id == item.id }
     }
 
     func importPackage(at sourceURL: URL) async throws {
@@ -89,6 +104,6 @@ final class CutLibrary {
         if item(id: document.id) != nil {
             document.id = UUID()
         }
-        try save(document, createdAt: createdAt ?? Date())
+        try await save(document, createdAt: createdAt ?? Date())
     }
 }

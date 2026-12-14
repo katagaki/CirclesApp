@@ -1,8 +1,6 @@
 import UIKit
 
-// MARK: - Shape Path Helpers
-
-extension CircleCutRenderer {
+nonisolated extension CircleCutRenderer {
 
     func trianglePath(in rect: CGRect) -> CGPath {
         let path = CGMutablePath()
@@ -40,8 +38,6 @@ extension CircleCutRenderer {
 
         return normalizedPolygonPath(xCoords: xCoords, yCoords: yCoords, count: sides, in: rect)
     }
-
-    // MARK: - Private
 
     private func normalizedPolygonPath(xCoords: [CGFloat], yCoords: [CGFloat], count: Int, in rect: CGRect) -> CGPath {
         let minX = xCoords.min()!, maxX = xCoords.max()!

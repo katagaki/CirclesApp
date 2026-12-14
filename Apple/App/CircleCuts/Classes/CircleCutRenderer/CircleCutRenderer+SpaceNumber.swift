@@ -1,8 +1,6 @@
 import UIKit
 
-// MARK: - Space Number Drawing
-
-extension CircleCutRenderer {
+nonisolated extension CircleCutRenderer {
 
     func drawSpaceNumber(
         _ info: SpaceNumberInfo, in rect: CGRect, context: CGContext, alignment: NSTextAlignment = .center

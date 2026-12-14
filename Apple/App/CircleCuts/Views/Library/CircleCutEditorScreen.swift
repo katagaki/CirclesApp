@@ -36,8 +36,16 @@ struct CircleCutEditorScreen: View {
     }
 
     private func load() async {
-        guard editor == nil, let item = library.item(id: cutID),
-              let document = try? await library.document(for: item) else { return }
+        guard editor == nil else { return }
+        let document: EditorDocument
+        if let item = library.item(id: cutID) {
+            guard let loaded = try? await library.document(for: item) else { return }
+            document = loaded
+        } else {
+            var newDocument = EditorDocument()
+            newDocument.id = cutID
+            document = newDocument
+        }
         let state = EditorState()
         state.document = document
         state.documentRevision = 0
@@ -47,6 +55,9 @@ struct CircleCutEditorScreen: View {
     private func save() {
         guard let editor, editor.documentRevision != savedRevision else { return }
         savedRevision = editor.documentRevision
-        try? library.save(editor.document)
+        let document = editor.document
+        Task {
+            try? await library.save(document)
+        }
     }
 }

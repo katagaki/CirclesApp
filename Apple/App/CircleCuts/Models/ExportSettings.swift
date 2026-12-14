@@ -1,7 +1,5 @@
 import Foundation
 
-// MARK: - Export Format
-
 nonisolated enum ExportFormat: String, Codable, CaseIterable, Identifiable {
     case png
     case jpg
@@ -21,8 +19,6 @@ nonisolated enum ExportFormat: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Export Color Mode
-
 nonisolated enum ExportColorMode: String, Codable, CaseIterable, Identifiable {
     case color
     case blackAndWhite
@@ -36,8 +32,6 @@ nonisolated enum ExportColorMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Export Resolution
-
 nonisolated enum ExportResolution: Int, Codable, CaseIterable, Identifiable {
     case low = 150
     case medium = 300
@@ -45,6 +39,11 @@ nonisolated enum ExportResolution: Int, Codable, CaseIterable, Identifiable {
     case ultra = 600
 
     var id: Int { rawValue }
+
+    var scaleFactor: CGFloat {
+        CGFloat(rawValue) / CGFloat(ExportResolution.high.rawValue)
+    }
+
     var label: String {
         switch self {
         case .low: return String(localized: "Cuts.Export.Resolution.Low")
@@ -55,12 +54,9 @@ nonisolated enum ExportResolution: Int, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Export Settings
-
 nonisolated struct ExportSettings: Codable {
     var format: ExportFormat = .png
     var colorMode: ExportColorMode = .color
     var resolution: ExportResolution = .high
     var jpegQuality: Double = 0.9
-
 }
