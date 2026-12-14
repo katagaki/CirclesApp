@@ -63,15 +63,30 @@ struct RouteView: View {
             }
         }
         .onAppear {
-            if selection == 0 {
+            syncSelectedDay()
+            if selection == 0 || !route.contains(where: { $0.id == selection }) {
                 selection = (route.first(where: { !$0.isVisited }) ?? route.first)?.id ?? -1
             }
+        }
+        .onChange(of: store.payload.eventNumber) {
+            syncSelectedDay()
+            selection = (route.first(where: { !$0.isVisited }) ?? route.first)?.id ?? -1
+        }
+        .onChange(of: store.payload.days) {
+            syncSelectedDay()
         }
         .onChange(of: selectedDay) {
             selection = route.first?.id ?? -1
         }
         .onChange(of: store.colorFilter) {
             selection = (route.first(where: { !$0.isVisited }) ?? route.first)?.id ?? -1
+        }
+    }
+
+    func syncSelectedDay() {
+        guard !store.payload.days.isEmpty else { return }
+        if !store.payload.days.contains(where: { $0.id == selectedDay }) {
+            selectedDay = store.payload.days.first?.id ?? 1
         }
     }
 
@@ -203,20 +218,37 @@ struct RouteCard: View {
 struct RouteMenuView: View {
 
     @Environment(OnHandStore.self) var store
+    @Environment(\.dismiss) var dismiss
 
     @Binding var selectedDay: Int
 
     var body: some View {
         ScrollView {
             VStack(spacing: 6.0) {
+                if store.payload.guide != nil {
+                    Button {
+                        store.isShowingFavoritesDuringGuide = false
+                        dismiss()
+                    } label: {
+                        Label("OnHand.Guide", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath")
+                    }
+                    .tint(.accentColor)
+                }
+
                 if store.payload.days.count > 1 {
                     Picker("OnHand.Day", selection: $selectedDay) {
                         ForEach(store.payload.days) { day in
                             VStack(alignment: .leading, spacing: 1.0) {
-                                Text("Shared.\(day.id)th.Day")
-                                Text("\(day.month)/\(day.day)")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                if let label = day.label, !label.isEmpty {
+                                    Text(label)
+                                } else {
+                                    Text("Shared.\(day.id)th.Day")
+                                    if day.month > 0 && day.day > 0 {
+                                        Text("\(day.month)/\(day.day)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
                             }
                             .tag(day.id)
                         }

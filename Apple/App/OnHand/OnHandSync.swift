@@ -50,6 +50,17 @@ final class OnHandSync: NSObject, WCSessionDelegate, @unchecked Sendable {
     }
 
     @MainActor
+    func sendGuide(_ guide: OnHandGuide?) {
+        guard let activeSession,
+              activeSession.activationState == .activated,
+              activeSession.isReachable else { return }
+        guard let data = try? JSONEncoder().encode(OnHandGuideUpdate(guide: guide)) else { return }
+        activeSession.sendMessage([OnHandMessage.guide: data], replyHandler: nil) { error in
+            debugPrint("OnHandSync: Failed to send live guide update: \(error.localizedDescription)")
+        }
+    }
+
+    @MainActor
     func hasSentAssets(version: String) -> Bool {
         lastSentAssetsVersion == version
     }

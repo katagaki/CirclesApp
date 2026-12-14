@@ -9,25 +9,65 @@ enum OnHandAssetBuilder {
     static let mapOutputSize: CGFloat = 2000.0
     static let circleCutOutputSize: CGFloat = 220.0
 
-    static func version(for payload: OnHandPayload) -> String {
+    static func version(
+        for payload: OnHandPayload,
+        navigator: Navigator? = nil,
+        customEventRevision: Int = 0
+    ) -> String {
         let identifiers = payload.favorites.map { String($0.id) }.sorted().joined(separator: ",")
-        return "\(payload.eventNumber)-\(identifiers.hashValue)"
+        let mapKeys = Set(payload.favorites.map(\.mapKey)).sorted().joined(separator: ",")
+        var guideTag = ""
+        if let guide = payload.guide {
+            let stopIDs = (navigator?.route?.stops.map { String($0.circleID) } ?? [String(guide.circleID)])
+                .sorted()
+                .joined(separator: ",")
+            guideTag = "|g:\(guide.isCorporate ? "c" : "d"):\(guide.mapKey):\(stopIDs)"
+        }
+        return "\(payload.eventNumber)-\(customEventRevision)-\(identifiers.hashValue)-\(mapKeys.hashValue)-\(guideTag.hashValue)"
     }
 
-    static func build(payload: OnHandPayload, database: Database) async -> OnHandAssetBundle? {
-        guard !payload.favorites.isEmpty else { return nil }
+    static func build(
+        payload: OnHandPayload,
+        navigator: Navigator,
+        database: Database,
+        customEventRevision: Int = 0
+    ) async -> OnHandAssetBundle? {
+        let circles = payload.favorites.isEmpty ? [] : database.circles(payload.favorites.map { $0.id })
 
-        let circles = database.circles(payload.favorites.map { $0.id })
-        guard !circles.isEmpty else { return nil }
+        var circleCuts = await circleCuts(for: circles, database: database)
+        if let guide = payload.guide, guide.isCorporate {
+            let stopIDs = Set((navigator.route?.stops.map(\.circleID) ?? []) + [guide.circleID])
+            for boothID in stopIDs {
+                guard !Task.isCancelled else { break }
+                guard let image = await database.corporateCutImageAsync(for: boothID),
+                      let data = jpegData(from: image, fittingWithin: circleCutOutputSize) else { continue }
+                circleCuts["corp-\(boothID)"] = data
+            }
+        }
 
-        let circleCuts = await circleCuts(for: circles, database: database)
-        let maps = await maps(for: payload, database: database)
+        var maps = await maps(for: payload, database: database)
+        if let guide = payload.guide, !guide.mapKey.isEmpty, maps[guide.mapKey] == nil {
+            let guideImage: UIImage?
+            if guide.isCorporate, let area = navigator.activeCorporateArea {
+                guideImage = await database.corporateMapImageAsync(forArea: area)
+            } else if let hall = navigator.activeHall, let day = navigator.activeDay {
+                guideImage = await database.mapImageAsync(for: hall, on: day, usingHighDefinition: true)
+            } else if let filename = navigator.activeMapFilename {
+                guideImage = await database.mapImageAsync(named: filename)
+            } else {
+                guideImage = nil
+            }
+            if let guideImage,
+               let data = jpegData(from: guideImage, fittingWithin: mapOutputSize, quality: 0.75) {
+                maps[guide.mapKey] = data
+            }
+        }
 
         guard !Task.isCancelled else { return nil }
         guard !circleCuts.isEmpty || !maps.isEmpty else { return nil }
 
         return OnHandAssetBundle(
-            version: version(for: payload),
+            version: version(for: payload, navigator: navigator, customEventRevision: customEventRevision),
             circleCuts: circleCuts,
             maps: maps
         )
@@ -56,12 +96,18 @@ enum OnHandAssetBuilder {
         let mapped = payload.favorites.filter { $0.mapRect != nil }
         for favorite in mapped where maps[favorite.mapKey] == nil {
             guard !Task.isCancelled else { break }
-            guard let hall = ComiketHall(rawValue: favorite.hallFilename) else { continue }
-            guard let image = await database.mapImageAsync(
-                for: hall,
-                on: favorite.day,
-                usingHighDefinition: true
-            ) else { continue }
+            guard !favorite.hallFilename.isEmpty else { continue }
+            let image: UIImage?
+            if let hall = ComiketHall(rawValue: favorite.hallFilename) {
+                image = await database.mapImageAsync(
+                    for: hall,
+                    on: favorite.day,
+                    usingHighDefinition: true
+                )
+            } else {
+                image = await database.mapImageAsync(named: favorite.hallFilename)
+            }
+            guard let image else { continue }
             guard let data = jpegData(
                 from: image,
                 fittingWithin: mapOutputSize,
