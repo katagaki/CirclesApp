@@ -13,32 +13,21 @@ struct ItemThumbnail: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                let colors = Self.colors(for: name)
-                ZStack {
-                    colors.bg
-                    Text(String(name.trimmingCharacters(in: .whitespaces).first ?? "?"))
-                        .font(.system(size: size * 0.4, weight: .bold))
-                        .foregroundStyle(colors.fg)
-                }
+                Rectangle()
+                    .fill(Self.color(for: name).gradient)
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
-    static func colors(for name: String) -> (bg: Color, fg: Color) {
+    static func color(for name: String) -> Color {
         let idx = abs(Int(name.unicodeScalars.first?.value ?? 0)) % palette.count
-        return (Color(hex: palette[idx].bg), Color(hex: palette[idx].fg))
+        return Color(hex: palette[idx])
     }
 
-    private static let palette: [(bg: String, fg: String)] = [
-        ("#FFE4DC", "#C7372A"),
-        ("#DFEEFF", "#1F5AA6"),
-        ("#E0F4E2", "#1E8A38"),
-        ("#FFF4D6", "#A07300"),
-        ("#EBE3FF", "#6A3FB0"),
-        ("#FFE2EE", "#B43374"),
-        ("#FFE9CF", "#9C5F00"),
-        ("#E6F4F1", "#1A6E5E")
+    private static let palette: [String] = [
+        "#C7372A", "#1F5AA6", "#1E8A38", "#A07300",
+        "#6A3FB0", "#B43374", "#9C5F00", "#1A6E5E"
     ]
 }

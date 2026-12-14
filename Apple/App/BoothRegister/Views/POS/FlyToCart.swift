@@ -183,13 +183,8 @@ private struct CartFlightView: View {
             case .image(let image):
                 Image(uiImage: image).resizable().scaledToFill()
             case .letter(let name):
-                let colors = ItemThumbnail.colors(for: name)
-                ZStack {
-                    colors.bg
-                    Text(String(name.trimmingCharacters(in: .whitespaces).first ?? "?"))
-                        .font(.system(size: max(12, size.height * 0.4), weight: .bold))
-                        .foregroundStyle(colors.fg)
-                }
+                Rectangle()
+                    .fill(ItemThumbnail.color(for: name).gradient)
             }
         }
         .frame(width: size.width, height: size.height)

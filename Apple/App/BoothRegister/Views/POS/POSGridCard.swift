@@ -64,13 +64,8 @@ struct POSGridCard: View {
                 .resizable()
                 .scaledToFill()
         } else {
-            let colors = ItemThumbnail.colors(for: item.name)
-            ZStack {
-                colors.bg
-                Text(String(item.name.trimmingCharacters(in: .whitespaces).first ?? "?"))
-                    .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(colors.fg)
-            }
+            Rectangle()
+                .fill(ItemThumbnail.color(for: item.name).gradient)
         }
     }
 }
