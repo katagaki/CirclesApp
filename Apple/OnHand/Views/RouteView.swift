@@ -150,10 +150,13 @@ struct RouteCard: View {
             Spacer(minLength: 0.0)
         }
         .padding(.horizontal, 6.0)
-        .safeAreaInset(edge: .bottom, spacing: 4.0) {
+        .padding(.bottom, isLuminanceReduced ? 0.0 : 44.0)
+        .overlay(alignment: .bottom) {
             if !isLuminanceReduced {
                 actions
-                    .padding(.horizontal, 6.0)
+                    .padding(.horizontal, 14.0)
+                    .padding(.bottom, 16.0)
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
         .containerBackground(
