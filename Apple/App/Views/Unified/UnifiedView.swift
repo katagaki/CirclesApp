@@ -7,6 +7,7 @@ struct UnifiedView: View {
 
     @Environment(\.requestReview) var requestReview
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    @Environment(\.verticalSizeClass) var verticalSizeClass
     @Environment(Authenticator.self) var authenticator
     @Environment(Events.self) var planner
     @Environment(Unifier.self) var unifier
@@ -20,12 +21,12 @@ struct UnifiedView: View {
     let sidebarWidth: CGFloat = 360.0
     let sidebarHeight: CGFloat = 400.0
 
-    var isiPad: Bool {
-        UIDevice.current.userInterfaceIdiom != .phone
+    var usesPanelLayout: Bool {
+        horizontalSizeClass == .regular && verticalSizeClass == .regular
     }
 
     var displayMode: UnifiedDisplayMode {
-        isiPad && horizontalSizeClass == .regular ? .panel : .sheet
+        usesPanelLayout ? .panel : .sheet
     }
 
     var mapLeadingPadding: CGFloat {
@@ -55,7 +56,7 @@ struct UnifiedView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ignoresSafeArea(.all, edges: isiPad ? [] : .top) // HACK: .top breaks iPad UI
+                .ignoresSafeArea(.all, edges: usesPanelLayout ? [] : .top)
                 .contentShape(.rect)
                 .simultaneousGesture(TapGesture().onEnded { unifier.closeOfflineStatus() })
                 .overlay(alignment: .top) {
@@ -106,8 +107,8 @@ struct UnifiedView: View {
         #if DEBUG
         .debugOverlay()
         #endif
-        .onChange(of: horizontalSizeClass, initial: true) { _, _ in
-            unifier.updateDisplayMode(displayMode)
+        .onChange(of: displayMode, initial: true) { _, newMode in
+            unifier.updateDisplayMode(newMode)
         }
         .background {
             Color.clear

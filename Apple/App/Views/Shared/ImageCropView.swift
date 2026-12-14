@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ImageCropView: View {
 
+    @Environment(\.displayScale) var displayScale
+
     let image: UIImage
     let onCrop: (UIImage) -> Void
     let onCancel: () -> Void
@@ -137,7 +139,7 @@ struct ImageCropView: View {
                 .frame(width: 300, height: 300)
                 .clipped()
         )
-        renderer.scale = UIScreen.main.scale
+        renderer.scale = displayScale
         if let croppedUIImage = renderer.uiImage {
             onCrop(croppedUIImage)
         } else {
