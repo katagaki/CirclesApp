@@ -93,6 +93,9 @@ struct MapVisitedLayer: View {
         let allLayoutWCIDs = Array(Set(mapper.layouts.values.flatMap { $0 }))
         let spaceNumberSuffixes = await actor.spaceNumberSuffixes(forWebCatalogIDs: allLayoutWCIDs)
 
+        let customSpaceSize = await MainActor.run { mapper.customSpaceSize }
+        let customSpaceSizes = await MainActor.run { mapper.customSpaceSizes }
+
         var newFavoritePath = Path()
         var newPlainPath = Path()
 
@@ -114,7 +117,10 @@ struct MapVisitedLayer: View {
             guard count > 0 else { continue }
 
             for (index, id) in orderedIDs.enumerated() where visitedWCIDSet.contains(id) {
-                let rect = getGenericRect(layout: layout, index: index, total: count)
+                let cellSize = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
+                    ?? customSpaceSize
+                    ?? CGSize(width: CGFloat(spaceSize), height: CGFloat(spaceSize))
+                let rect = getGenericRect(layout: layout, index: index, total: count, cellSize: cellSize)
                 let checkmark = checkmarkPath(in: rect)
                 if favoriteWCIDSet.contains(id) {
                     newFavoritePath.addPath(checkmark)
@@ -134,18 +140,17 @@ struct MapVisitedLayer: View {
         }
     }
 
-    func getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int) -> CGRect {
+    func getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int, cellSize: CGSize) -> CGRect {
         let rectWidth: CGFloat
         let rectHeight: CGFloat
-        let castSpaceSize = CGFloat(spaceSize)
 
         switch layout.layoutType {
         case .aOnLeft, .aOnRight, .unknown:
-            rectWidth = castSpaceSize / CGFloat(total)
-            rectHeight = castSpaceSize
+            rectWidth = cellSize.width / CGFloat(total)
+            rectHeight = cellSize.height
         case .aOnTop, .aOnBottom:
-            rectWidth = castSpaceSize
-            rectHeight = castSpaceSize / CGFloat(total)
+            rectWidth = cellSize.width
+            rectHeight = cellSize.height / CGFloat(total)
         }
 
         let baseX = CGFloat(layout.positionX)

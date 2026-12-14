@@ -6,7 +6,9 @@ import AXiS
 struct CircleDetailToolbar: ToolbarContent {
 
     @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
+    @Environment(Unifier.self) var unifier
 
     @Environment(\.openURL) var openURL
 
@@ -22,7 +24,7 @@ struct CircleDetailToolbar: ToolbarContent {
     @AppStorage(wrappedValue: true, "Events.Active.IsLatest") var isActiveEventLatest: Bool
 
     var body: some ToolbarContent {
-        if isActiveEventLatest && authenticator.effectiveOnlineState == .online {
+        if authenticator.isUsingWithoutAccount || (isActiveEventLatest && authenticator.effectiveOnlineState == .online) {
             ToolbarItem(placement: .bottomBar) {
                 if isCallingFavoritesAPI {
                     ProgressView()
@@ -104,6 +106,20 @@ struct CircleDetailToolbar: ToolbarContent {
     }
 
     func saveFavorite(color: WebCatalogColor, memo: String, isExisting: Bool) async {
+        if authenticator.isUsingWithoutAccount {
+            guard let eventID = customEvents.activeEvent?.id else { return }
+            await customEvents.updateCircleFavorite(
+                in: eventID,
+                circleID: extendedInformation.id,
+                color: color,
+                memo: memo
+            )
+            await MainActor.run {
+                selectedFavoriteColor = color
+                favoriteMemo = memo
+            }
+            return
+        }
         if let token = authenticator.token {
             let actor = FavoritesActor(modelContainer: sharedModelContainer)
             let webCatalogID = extendedInformation.webCatalogID
@@ -122,6 +138,18 @@ struct CircleDetailToolbar: ToolbarContent {
     }
 
     func deleteFavorite() async {
+        if authenticator.isUsingWithoutAccount {
+            guard let eventID = customEvents.activeEvent?.id else { return }
+            await customEvents.deleteCircle(in: eventID, circleID: extendedInformation.id)
+            await MainActor.run {
+                selectedFavoriteColor = nil
+                favoriteMemo = ""
+                if !unifier.sheetPath.isEmpty {
+                    unifier.sheetPath.removeLast()
+                }
+            }
+            return
+        }
         if let token = authenticator.token {
             let actor = FavoritesActor(modelContainer: sharedModelContainer)
             let favoritesDeleteResult = await actor.delete(

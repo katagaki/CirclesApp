@@ -68,7 +68,7 @@ struct CircleCutImage: View {
         }
         .aspectRatio(180.0 / 256.0, contentMode: .fit)
         .overlay {
-            if database.hasCircleImage(circle.id) {
+            if database.hasCircleImage(circle.id) || favoriteColor() != nil {
                 let favoriteColor = favoriteColor()
                 Canvas { context, size in
                     if let favoriteColor {
@@ -185,6 +185,10 @@ struct CircleCutImage: View {
     }
 
     func prepareCutImage() {
+        if authenticator.isUsingWithoutAccount {
+            loadCatalogCut()
+            return
+        }
         let isOnline = authenticator.effectiveOnlineState == .online
         if cutType == .web, !(isOnline && forceReload), let cachedWebCut = cachedWebCut() {
             cutImage = cachedWebCut

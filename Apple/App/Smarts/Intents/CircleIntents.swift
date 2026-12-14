@@ -13,6 +13,11 @@ struct OpenCircleIntent: OpenIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard target.nothingFound == nil else { return .result() }
+        if target.id.hasPrefix(CircleEntity.customCirclePrefix) {
+            let text = target.customCircleText ?? CircleEntity.storedCustomCircleText(for: target.id) ?? ""
+            CircleFinderRouter.shared.pendingCustomCircleText = text
+            return .result()
+        }
         CircleFinderRouter.shared.pendingCircle = target.id
         return .result()
     }

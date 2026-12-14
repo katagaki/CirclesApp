@@ -11,7 +11,8 @@ struct UnifiedTopStatus: View {
     @State var collapsedHeight: CGFloat = 0.0
 
     var isVisible: Bool {
-        authenticator.effectiveOnlineState == .offline
+        !authenticator.isUsingWithoutAccount
+            && authenticator.effectiveOnlineState == .offline
             && !authenticator.isAuthenticating && !oasis.isShowing
     }
 

@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+*.app
+samples/
+*.pdf
+*.png
+*.db

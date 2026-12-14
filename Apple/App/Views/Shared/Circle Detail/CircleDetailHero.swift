@@ -3,6 +3,7 @@ import AXiS
 
 struct CircleDetailHero: View {
 
+    @Environment(Authenticator.self) var authenticator
     @Environment(Favorites.self) var favorites
 
     @Binding var circle: ComiketCircle
@@ -31,6 +32,7 @@ struct CircleDetailHero: View {
                 )
                 .frame(width: 120.0, height: 172.0)
                 .onTapGesture {
+                    guard !authenticator.isUsingWithoutAccount else { return }
                     withAnimation(.smooth.speed(2.0)) {
                         toggleCutType()
                     }
@@ -38,16 +40,18 @@ struct CircleDetailHero: View {
                 .overlay(alignment: .topLeading) {
                     CircleDetailVisitToggle(circle: circle, size: 44.0)
                 }
-                Group {
-                    switch displayedCutType {
-                    case .catalog:
-                        Text("Circles.Image.Catalog")
-                    case .web:
-                        Text("Circles.Image.Web")
+                if !authenticator.isUsingWithoutAccount {
+                    Group {
+                        switch displayedCutType {
+                        case .catalog:
+                            Text("Circles.Image.Catalog")
+                        case .web:
+                            Text("Circles.Image.Web")
+                        }
                     }
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
             }
 
             VStack(alignment: .leading, spacing: 8.0) {

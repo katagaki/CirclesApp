@@ -7,7 +7,9 @@ struct UnifiedOfflineStatus: View {
     @Environment(Unifier.self) var unifier
 
     var isVisible: Bool {
-        authenticator.effectiveOnlineState == .offline && !authenticator.isAuthenticating && !oasis.isShowing
+        !authenticator.isUsingWithoutAccount
+            && authenticator.effectiveOnlineState == .offline
+            && !authenticator.isAuthenticating && !oasis.isShowing
     }
 
     var isExpanded: Bool {

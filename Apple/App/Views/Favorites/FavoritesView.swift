@@ -6,6 +6,7 @@ import AXiS
 struct FavoritesView: View {
 
     @Environment(Authenticator.self) var authenticator
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
     @Environment(\.favoritesFilters) var filters
     @Environment(Database.self) var database
@@ -78,6 +79,12 @@ struct FavoritesView: View {
             )
         }
         .task {
+            if authenticator.isUsingWithoutAccount {
+                if let favoriteItems = favorites.items {
+                    await prepareCircles(using: favoriteItems)
+                }
+                return
+            }
             await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
             if favorites.items == nil {
                 await favorites.loadFromCache()
@@ -119,6 +126,11 @@ struct FavoritesView: View {
         }
         .onChange(of: favorites.items) {
             if let favoriteItems = favorites.items {
+                Task { await prepareCircles(using: favoriteItems) }
+            }
+        }
+        .onChange(of: customEvents.revision) {
+            if authenticator.isUsingWithoutAccount, let favoriteItems = favorites.items {
                 Task { await prepareCircles(using: favoriteItems) }
             }
         }

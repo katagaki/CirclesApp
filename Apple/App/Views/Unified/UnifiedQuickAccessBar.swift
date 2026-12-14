@@ -2,18 +2,33 @@ import SwiftUI
 
 struct UnifiedQuickAccessBar: View {
 
+    @Environment(Authenticator.self) var authenticator
     @Environment(Unifier.self) var unifier
     @Environment(UserSelections.self) var selections
 
     var body: some View {
         Button {
-            unifier.requestSearch()
+            if authenticator.isUsingWithoutAccount {
+                if unifier.current == .circles || unifier.current == nil {
+                    unifier.current = .favorites
+                }
+                unifier.expand()
+            } else {
+                unifier.requestSearch()
+            }
         } label: {
             HStack(spacing: 8.0) {
-                Image(systemName: "magnifyingglass")
-                    .font(.body)
-                Text(selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt")
-                    .lineLimit(1)
+                if authenticator.isUsingWithoutAccount {
+                    Image(systemName: "star.fill")
+                        .font(.body)
+                    Text("ViewTitle.Favorites")
+                        .lineLimit(1)
+                } else {
+                    Image(systemName: "magnifyingglass")
+                        .font(.body)
+                    Text(selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt")
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0.0)
             }
             .foregroundStyle(.secondary)
@@ -23,7 +38,7 @@ struct UnifiedQuickAccessBar: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(.isSearchField)
+        .accessibilityAddTraits(authenticator.isUsingWithoutAccount ? .isButton : .isSearchField)
         .padding(.horizontal, 20.0)
         .padding(.top, 20.0)
         .padding(.bottom, 20.0)

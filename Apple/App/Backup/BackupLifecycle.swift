@@ -62,6 +62,7 @@ struct BackupLifecycleModifier: ViewModifier {
 
     func resolvePID() async {
         guard !authenticator.isOfflineModeActive,
+              !authenticator.isUsingWithoutAccount,
               let token = authenticator.token, !token.accessToken.isEmpty else {
             if backupManager.pid == nil, lastKnownPID != 0 {
                 backupManager.pid = lastKnownPID
@@ -78,6 +79,7 @@ struct BackupLifecycleModifier: ViewModifier {
 
     /// Keeps the app alive long enough for the file copies to land when it is being suspended.
     func backupInBackground() {
+        guard !authenticator.isUsingWithoutAccount else { return }
         Task {
             let identifier = UIApplication.shared.beginBackgroundTask(withName: "Backup")
             await backupManager.backupIfNeeded()

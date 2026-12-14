@@ -15,6 +15,7 @@ struct BuysView: View {
     @State var dayMappedCircleIDs: [Int: Int] = [:]
     @State var expandedImage: UIImage?
     @State var isShowingSharedSheet: Bool = false
+    @State var isShowingScanner: Bool = false
     @State var scope: BuysScope = .mine
     @State var hasChosenScope: Bool = false
     @State var assignmentTarget: SharedBuyItem?
@@ -71,6 +72,12 @@ struct BuysView: View {
         .sheet(isPresented: $isShowingSharedSheet) {
             SharedBuysSheet()
         }
+        .sheet(isPresented: $isShowingScanner) {
+            SharedBuysScannerView { url in
+                sharedBuys.adoptIdentity()
+                sharedBuys.join(url: url, nickname: sharedBuys.nickname)
+            }
+        }
         .sheet(item: $assignmentTarget) { item in
             SharedBuyAssignSheet(item: item)
         }
@@ -88,6 +95,13 @@ struct BuysView: View {
             .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.flexible, placement: .bottomBar)
             if scope == .shared && !sharedBuys.isActive {
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Buys.Guest.Scan", systemImage: "qrcode.viewfinder") {
+                        isShowingScanner = true
+                    }
+                    .labelStyle(.iconOnly)
+                }
+                ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button("Buys.Shared.Create") {
                         startSharedBuys()

@@ -52,18 +52,15 @@ struct MapLayoutLayer: View {
             navigator.cancelHold()
             return
         }
+        let point = CGPoint(x: x, y: y)
         for (layout, webCatalogIDs) in mapper.layouts {
-            let xMin: Int = Int(Double(layout.positionX))
-            let xMax: Int = Int(Double(layout.positionX + spaceSize))
-            let yMin: Int = Int(Double(layout.positionY))
-            let yMax: Int = Int(Double(layout.positionY + spaceSize))
-            if x >= xMin && x < xMax && y >= yMin && y < yMax {
-                let spaceSize = Int(Double(spaceSize))
+            let rect = mapper.rect(for: layout, defaultSpaceSize: spaceSize)
+            if rect.contains(point) {
                 let newPopoverData = PopoverData(
                     layout: layout,
                     idSet: WebCatalogIDSet(ids: webCatalogIDs),
                     reversed: layout.layoutType == .aOnBottom || layout.layoutType == .aOnRight,
-                    sourceRect: CGRect(x: xMin, y: yMin, width: spaceSize, height: spaceSize)
+                    sourceRect: rect
                 )
                 if mapper.popoverData == newPopoverData {
                     closeMapPopover()

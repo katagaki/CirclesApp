@@ -18,6 +18,8 @@ struct CircleEntity: AppEntity {
     let cut: Data?
     /// Set on the one result that says Visual Intelligence found no circles.
     let nothingFound: NothingFound?
+    /// Recognized text carried by the "Add Non-Comiket Circle" Visual Intelligence item.
+    let customCircleText: String?
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(
@@ -34,6 +36,7 @@ struct CircleEntity: AppEntity {
         self.spaceName = summary.spaceName
         self.cut = cut
         self.nothingFound = nil
+        self.customCircleText = nil
     }
 
     static func identifier(eventNumber: Int, circleID: Int) -> String {
@@ -67,11 +70,12 @@ struct CircleEntityQuery: EntityStringQuery {
 
     func entities(for identifiers: [CircleEntity.ID]) async throws -> [CircleEntity] {
         let nothingFound = identifiers.compactMap(CircleEntity.init(nothingFoundIdentifier:))
-        guard let eventNumber = CircleFinder.catalog()?.eventNumber else { return nothingFound }
+        let customItems = identifiers.compactMap(CircleEntity.init(customCircleIdentifier:))
+        guard let eventNumber = CircleFinder.catalog()?.eventNumber else { return nothingFound + customItems }
         let circleIDs = identifiers.compactMap(CircleEntity.parse)
             .filter { $0.eventNumber == eventNumber }
             .map(\.circleID)
-        return nothingFound + (await CircleEntity.entities(limit: circleIDs.count) { _ in circleIDs })
+        return nothingFound + customItems + (await CircleEntity.entities(limit: circleIDs.count) { _ in circleIDs })
     }
 
     func entities(matching string: String) async throws -> [CircleEntity] {
