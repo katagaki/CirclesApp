@@ -40,6 +40,7 @@ struct UnifiedPanel: View {
             MyComiketSheet()
                 .presentationDetents([.large])
         }
+        .circleToolsCover(isPanelHost: true)
         .customEventSheets(isFromPanel: true)
         .circleFinderSheet()
         .presentationBackgroundInteraction(.enabled)

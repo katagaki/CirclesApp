@@ -26,6 +26,7 @@ struct MyComiketSheet: View {
                     MyAccountSection()
                     MyDataSection()
                 }
+                MyCircleToolsSection()
                 MyMapAppearanceSection()
                 MyCircleAppearanceSection()
                 MyModesSection()
