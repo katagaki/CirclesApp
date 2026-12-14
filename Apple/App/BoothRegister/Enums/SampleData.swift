@@ -58,7 +58,7 @@ enum SampleData {
             booth: "東-ア21b",
             colorHex: "#FF5A4E"
         )
-        event.oshinagakiImage = UIImage(named: "H110")?.pngData()
+        event.oshinagakiImage = UIImage(named: "BoothRegisterSample")?.pngData()
         context.insert(event)
 
         let firstDate = makeDate(year: 2026, month: 8, day: 15)
