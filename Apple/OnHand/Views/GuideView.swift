@@ -86,8 +86,8 @@ struct GuideView: View {
         .overlay(alignment: .bottom) {
             if !isLuminanceReduced {
                 actions(for: guide)
-                    .padding(.horizontal, 8.0)
-                    .padding(.bottom, 10.0)
+                    .padding(.horizontal, 14.0)
+                    .padding(.bottom, 16.0)
                     .ignoresSafeArea(edges: .bottom)
             }
         }
