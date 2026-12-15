@@ -4,6 +4,7 @@ import SwiftData
 struct EventsListView: View {
     @Query(sort: \BoothEvent.createdAt, order: .forward) private var events: [BoothEvent]
     @State private var showAdd = false
+    @State private var isOnboardingPresented = false
     @State private var searchText = ""
     @Environment(\.dismiss) private var dismiss
 
@@ -14,6 +15,12 @@ struct EventsListView: View {
                 .searchable(text: $searchText, prompt: Text("Register.Events.Search.Prompt"))
                 .toolbarTitleDisplayMode(.inlineLarge)
                 .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Register.Onboarding.Show", systemImage: "questionmark") {
+                            isOnboardingPresented = true
+                        }
+                    }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
                         BoothRegisterSettingsMenu()
                     }
@@ -36,6 +43,9 @@ struct EventsListView: View {
         }
         .sheet(isPresented: $showAdd) {
             AddEventSheet()
+        }
+        .sheet(isPresented: $isOnboardingPresented) {
+            BoothRegisterOnboardingView()
         }
     }
 
