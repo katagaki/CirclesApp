@@ -16,6 +16,7 @@ struct IPadSidebar: View {
     @State private var searchText = ""
     @State private var expandedEventID: PersistentIdentifier?
     @State private var pendingDelete: BoothEvent?
+    @State private var isOnboardingPresented = false
 
     var body: some View {
         List {
@@ -87,6 +88,12 @@ struct IPadSidebar: View {
                 Button(role: .confirm) { dismiss() }
             }
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Register.Onboarding.Show", systemImage: "questionmark") {
+                    isOnboardingPresented = true
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
                 BoothRegisterSettingsMenu()
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -94,6 +101,9 @@ struct IPadSidebar: View {
                     Label("Register.Events.Add", systemImage: "plus")
                 }
             }
+        }
+        .sheet(isPresented: $isOnboardingPresented) {
+            BoothRegisterOnboardingView()
         }
     }
 
