@@ -272,22 +272,10 @@ nonisolated struct CircleCutRenderer: Sendable {
             let rect = CGRect(x: textContentRect.midX, y: textContentRect.minY,
                               width: textContentRect.width / 2 - 8, height: textContentRect.height)
             drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
-        case .imageTopLeft:
-            let rect = CGRect(x: layout.imageAreaRect.minX + 8, y: layout.imageAreaRect.minY + 8,
-                              width: layout.imageAreaRect.width / 2, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .left)
-        case .imageTopRight:
-            let rect = CGRect(x: layout.imageAreaRect.midX, y: layout.imageAreaRect.minY + 8,
-                              width: layout.imageAreaRect.width / 2 - 8, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
-        case .imageBottomLeft:
-            let rect = CGRect(x: layout.imageAreaRect.minX + 8, y: layout.imageAreaRect.maxY - 58,
-                              width: layout.imageAreaRect.width / 2, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .left)
-        case .imageBottomRight:
-            let rect = CGRect(x: layout.imageAreaRect.midX, y: layout.imageAreaRect.maxY - 58,
-                              width: layout.imageAreaRect.width / 2 - 8, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
+        case .imageTopLeft, .imageTopRight, .imageBottomLeft, .imageBottomRight:
+            let left = spaceNum.position == .imageTopLeft || spaceNum.position == .imageBottomLeft
+            drawSpaceNumber(spaceNum, in: layout.imageAreaRect.insetBy(dx: 8, dy: 8),
+                            context: context, alignment: left ? .left : .right)
         }
     }
 }
