@@ -118,6 +118,7 @@ struct OshinagakiEditView: View {
 
     private func loadPhoto(_ item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { photosPick = nil }
         if let data = try? await item.loadTransferable(type: Data.self) {
             imageData = data
         }
