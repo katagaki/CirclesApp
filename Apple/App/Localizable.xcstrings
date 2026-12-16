@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "ja",
   "strings": {
+    "Register.Event.FirstDay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day 1"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初日"
+          }
+        }
+      }
+    },
+    "Register.Event.Day %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日目"
+          }
+        }
+      }
+    },
     "": {
       "shouldTranslate": false
     },
