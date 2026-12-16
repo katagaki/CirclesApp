@@ -13159,31 +13159,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Track what you want to buy and keep tabs on your total budget"
+            "value": "Track your budget and share a shopping list so friends can split up the stops."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "購入したいものをメモして、合計予算を管理する"
+            "value": "予算を確認しながら、リストを友達と共有して買い物を分担できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "구매하고 싶은 것을 기록하고 총 예산을 관리하세요"
+            "value": "예산을 확인하고 친구들과 쇼핑 목록을 공유해 구매를 분담하세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记录您想购买的物品并掌握总预算"
+            "value": "管理预算，与朋友共享购物清单，分头购买。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "記錄您想購買的物品並掌握總預算"
+            "value": "管理預算，與朋友共享購物清單，分頭購買。"
           }
         }
       }
@@ -13194,101 +13194,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan Your Buys"
+            "value": "Buys & Shared Buys"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "宝物リスト"
+            "value": "宝物リストと共同購入"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "구매 계획"
+            "value": "구매 목록과 공동 구매"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "规划购买"
+            "value": "购物清单与共同购买"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "規劃購買"
-          }
-        }
-      }
-    },
-    "Hero.Circles.Description": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browse participating circles without an Internet connection"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "インターネットに接続できなくても、サークルの情報にアクセスできる"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "인터넷 연결 없이 참가 서클 탐색"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离线浏览参展摊位"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "離線瀏覽參展攤位"
-          }
-        }
-      }
-    },
-    "Hero.Circles.Title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browse Circles"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サークルデータ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서클 탐색"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浏览摊位"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "瀏覽攤位"
+            "value": "購物清單與共同購買"
           }
         }
       }
@@ -13299,31 +13229,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assign colors to your favorite circles and easily find them on the day of the Comic Market"
+            "value": "Color-code circles to spot them on the map. Translate their details as you browse."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "好きなサークルに色付けて、コミケ当日に簡単に見分ける"
+            "value": "お気に入りを色で見分けて、マップですぐに発見。サークル情報もその場で翻訳できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "즐겨찾는 서클에 색상을 지정하여 코미케 당일 쉽게 찾을 수 있습니다"
+            "value": "서클을 색상별로 구분해 지도에서 찾고 상세 정보를 바로 번역하세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "为您最喜爱的摊位分配颜色，在Comic Market当天轻松找到它们"
+            "value": "用颜色标记社团，在地图上一眼找到它们，还能随时翻译社团信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為您最喜愛的攤位分配顏色，在Comic Market當天輕鬆找到它們"
+            "value": "用顏色標記社團，在地圖上一眼找到它們，還能隨時翻譯社團資訊。"
           }
         }
       }
@@ -13334,31 +13264,66 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage Favorites"
+            "value": "Find Your Favorites"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お気に入りを管理"
+            "value": "お気に入りを色分け"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "즐겨찾기 관리"
+            "value": "즐겨찾기 찾기"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "管理收藏"
+            "value": "查找收藏的社团"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "管理收藏"
+            "value": "尋找收藏的社團"
+          }
+        }
+      }
+    },
+    "Hero.Guide.Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a route through your favorites and take detours around closed aisles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入りを回るルートを案内。通れない通路は迂回できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾는 서클을 따라 이동하고 막힌 통로는 우회하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按路线走访收藏的社团，绕开封闭的通道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按路線走訪收藏的社團，繞開封閉的通道。"
           }
         }
       }
@@ -13369,31 +13334,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan and execute your visit to the Comic Market"
+            "value": "Browse Comiket circles offline or import a floor plan for another event."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケの前でも、当日でも簡単にマップを見て計画する"
+            "value": "コミケのサークルをオフラインでチェック。ほかの即売会の会場マップも取り込めます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코미케 방문 계획 및 실행"
+            "value": "오프라인에서 코미케 서클을 둘러보거나 다른 행사의 배치도를 가져오세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "规划并执行您的Comic Market参访"
+            "value": "离线浏览 Comiket 社团，或导入其他活动的会场地图。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "規劃並執行您的Comic Market參訪"
+            "value": "離線瀏覽 Comiket 社團，或匯入其他活動的會場地圖。"
           }
         }
       }
@@ -13404,31 +13369,66 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Navigate Halls"
+            "value": "Comiket & Other Events"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "会場マップ"
+            "value": "コミケも、ほかの即売会も"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "홀 안내"
+            "value": "코미케와 다른 행사"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导览场馆"
+            "value": "Comiket 和其他活动"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導覽場館"
+            "value": "Comiket 和其他活動"
+          }
+        }
+      }
+    },
+    "Hero.Tools.Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design your circle cut and calculate change at your booth with Booth Register."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カットメーカーでサークルカットを作成。当日はレジでお釣りを計算できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서클 컷을 만들고 부스에서 계산기로 거스름돈을 계산하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "制作社团宣传图，并在摊位上用收银机计算找零。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "製作社團宣傳圖，並在攤位上用收銀機計算找零。"
           }
         }
       }
@@ -14180,31 +14180,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To use CiRCLES, you will need a Comiket Web Catalog Gold Member subscription."
+            "value": "Circle.ms sign-in requires Comiket Web Catalog Gold. Use your own maps and Circle Tools without an account."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.msでログインするには、コミケWebカタログ・有料プラン（Gold会員）を契約する必要があります。"
+            "value": "Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。マップの取り込みとサークルツールはアカウントなしで使えます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "CiRCLES를 사용하려면 Comiket Web Catalog 골드 회원 구독이 필요합니다."
+            "value": "Circle.ms 로그인에는 코미케 웹 카탈로그 Gold 회원 자격이 필요합니다. 지도 가져오기와 서클 도구는 계정 없이 사용할 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要使用CiRCLES，您需要Comiket Web Catalog金会员订阅。"
+            "value": "使用 Circle.ms 登录需要 Comiket Web Catalog Gold 会员资格。无需账号即可导入地图和使用社团工具。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要使用CiRCLES，您需要Comiket Web Catalog金會員訂閱。"
+            "value": "使用 Circle.ms 登入需要 Comiket Web Catalog Gold 會員資格。無需帳號即可匯入地圖和使用社團工具。"
           }
         }
       }
@@ -14214,7 +14214,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to use CiRCLES"
+            "value": "Welcome to CiRCLES"
           }
         },
         "ja": {
@@ -14226,19 +14226,19 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "CiRCLES를 사용하려면 로그인하세요"
+            "value": "CiRCLES에 오신 것을 환영합니다"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录以使用CiRCLES"
+            "value": "欢迎使用 CiRCLES"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "登入以使用CiRCLES"
+            "value": "歡迎使用 CiRCLES"
           }
         }
       }
