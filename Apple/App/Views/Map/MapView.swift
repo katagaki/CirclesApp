@@ -83,16 +83,7 @@ struct MapView: View {
                 } description: {
                     Text("CustomEvents.NoMaps.Description")
                 } actions: {
-                    VStack(spacing: 10.0) {
-                        Button("CustomEvents.Import.File", systemImage: "doc.fill") {
-                            unifier.pendingMapImportPicker = .file
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle") {
-                            unifier.pendingMapImportPicker = .photos
-                        }
-                        .buttonStyle(.bordered)
-                    }
+                    MapImportButtons()
                 }
             } else if !unifier.isDataReady || database.maps().isEmpty {
                 ProgressView()
