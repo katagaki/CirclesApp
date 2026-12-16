@@ -33,6 +33,22 @@
         }
       }
     },
+    "Register.POS.Cart.Empty.Description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap an item to add it to the cart."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商品をタップしてカートに追加します。"
+          }
+        }
+      }
+    },
     "": {
       "shouldTranslate": false
     },
