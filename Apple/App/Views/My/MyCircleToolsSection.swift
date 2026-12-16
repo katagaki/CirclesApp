@@ -27,7 +27,7 @@ struct MyCircleToolsSection: View {
         } header: {
             HStack(spacing: 6.0) {
                 Text("CircleTools.Title")
-                Text(verbatim: "BETA")
+                Text("CircleTools.Beta")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 5.0)
