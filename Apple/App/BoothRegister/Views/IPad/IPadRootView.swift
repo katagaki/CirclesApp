@@ -24,18 +24,27 @@ struct IPadRootView: View {
         .navigationSplitViewStyle(.balanced)
         .sheet(isPresented: $showAddEvent) { AddEventSheet() }
         .onAppear { ensureSelection() }
-        .onChange(of: events.count) { _, _ in ensureSelection() }
+        .onChange(of: events.map(\.persistentModelID)) { ensureSelection() }
+        .onChange(of: currentEvent?.sortedDays.map(\.persistentModelID)) { ensureSelection() }
+        .onChange(of: selectedEventID) {
+            cart.clear()
+            ensureSelection()
+        }
+        .onChange(of: selectedDayID) {
+            cart.clear()
+            ensureSelection()
+        }
     }
 
     private func ensureSelection() {
-        if selectedEventID == nil {
+        if currentEvent == nil {
             let preferred = events.first { $0.timing == .today }
                 ?? events.first { $0.timing == .upcoming }
                 ?? events.first
-            if let preferred {
-                selectedEventID = preferred.persistentModelID
-                selectedDayID = preferred.sortedDays.first?.persistentModelID
-            }
+            selectedEventID = preferred?.persistentModelID
+        }
+        if currentDay == nil {
+            selectedDayID = currentEvent?.sortedDays.first?.persistentModelID
         }
     }
 
