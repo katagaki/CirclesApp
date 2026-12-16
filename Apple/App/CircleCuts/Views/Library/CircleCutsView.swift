@@ -50,6 +50,7 @@ struct CircleCutsView: View {
             Task {
                 do {
                     try await library.importPackage(at: result.get())
+                } catch let error as CocoaError where error.code == .userCancelled {
                 } catch {
                     importFailed = true
                 }
