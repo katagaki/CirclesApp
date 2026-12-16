@@ -8,6 +8,7 @@ final class CutLibrary {
     var items: [CutLibraryItem] = []
 
     private let fileManager = FileManager.default
+    private var deletedIDs = Set<UUID>()
     private var activeSaveTasks: [UUID: Task<Void, Never>] = [:]
 
     private var directory: URL {
@@ -24,7 +25,7 @@ final class CutLibrary {
         items = urls
             .filter { $0.pathExtension == "cut" }
             .compactMap { url in
-                guard let meta = try? CutPackageCoder.meta(at: url) else { return nil }
+                guard let meta = try? CutPackageCoder.meta(at: url), !deletedIDs.contains(meta.id) else { return nil }
                 return CutLibraryItem(
                     id: meta.id,
                     url: url,
@@ -47,6 +48,7 @@ final class CutLibrary {
 
     func save(_ document: EditorDocument, createdAt: Date? = nil) async throws {
         let cutID = document.id
+        guard !deletedIDs.contains(cutID) else { return }
         let previousTask = activeSaveTasks[cutID]
         let existing = item(id: cutID)
         let directory = self.directory
@@ -58,9 +60,14 @@ final class CutLibrary {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             return try CutPackageCoder.write(document: document, to: url, createdAt: effectiveCreatedAt)
         }
-        activeSaveTasks[cutID] = Task { _ = try? await task.value }
+        let completion = Task { _ = try? await task.value }
+        activeSaveTasks[cutID] = completion
+        defer {
+            if activeSaveTasks[cutID] == completion { activeSaveTasks[cutID] = nil }
+        }
 
         let meta = try await task.value
+        guard !deletedIDs.contains(cutID), activeSaveTasks[cutID] == completion else { return }
         let updatedItem = CutLibraryItem(
             id: meta.id,
             url: url,
@@ -88,8 +95,14 @@ final class CutLibrary {
     }
 
     func delete(_ item: CutLibraryItem) {
-        try? fileManager.removeItem(at: item.url)
+        deletedIDs.insert(item.id)
         items.removeAll { $0.id == item.id }
+        let pending = activeSaveTasks[item.id]
+        let url = item.url
+        Task.detached {
+            await pending?.value
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     func importPackage(at sourceURL: URL) async throws {
@@ -97,11 +110,12 @@ final class CutLibrary {
         defer {
             if isScoped { sourceURL.stopAccessingSecurityScopedResource() }
         }
-        var document = try await Task.detached {
-            try CutPackageCoder.document(at: sourceURL)
+        let (loaded, createdAt) = try await Task.detached {
+            let document = try CutPackageCoder.document(at: sourceURL)
+            return (document, (try? CutPackageCoder.meta(at: sourceURL))?.createdAt)
         }.value
-        let createdAt = (try? CutPackageCoder.meta(at: sourceURL))?.createdAt
-        if item(id: document.id) != nil {
+        var document = loaded
+        if item(id: document.id) != nil || deletedIDs.contains(document.id) {
             document.id = UUID()
         }
         try await save(document, createdAt: createdAt ?? Date())
