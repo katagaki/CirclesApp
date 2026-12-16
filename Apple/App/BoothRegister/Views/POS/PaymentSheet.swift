@@ -107,7 +107,7 @@ struct PaymentSheet: View {
     private func confirm() {
         guard paid >= cart.subtotal else { return }
         let transaction = SaleTransaction(
-            number: cart.transactionNumber,
+            number: (day.transactions.map(\.number).max() ?? 0) + 1,
             timestamp: Date(),
             total: cart.subtotal
         )
@@ -126,7 +126,6 @@ struct PaymentSheet: View {
             }
         }
         try? context.save()
-        cart.transactionNumber += 1
         if showReceiptScreen {
             confirmedTx = transaction
             showConfirmed = true
