@@ -17,7 +17,7 @@ struct ToolbarPanelView: View {
         HStack(spacing: 16) {
             if !useInspector {
                 Button {
-                    editor.showLayerManager.toggle()
+                    editor.toggle(.layers)
                 } label: {
                     Image(systemName: "square.3.layers.3d")
 
