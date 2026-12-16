@@ -4183,7 +4183,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サークルツール"
+            "value": "サークル向けツール"
           }
         },
         "ko": {
@@ -14186,7 +14186,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。マップの取り込みとサークルツールはアカウントなしで使えます。"
+            "value": "Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。マップの取り込みとサークル向けツールはアカウントなしで使えます。"
           }
         },
         "ko": {
