@@ -67,6 +67,13 @@ struct CirclesApp: App {
         #endif
     }
 
+    private func consumeQuickAction() {
+        guard !authenticator.isAuthenticating, let type = SceneDelegate.pendingQuickAction else { return }
+        SceneDelegate.pendingQuickAction = nil
+        guard let tool = CircleTool(shortcutType: type) else { return }
+        circleTools.open(tool, closing: unifier)
+    }
+
     var body: some Scene {
         WindowGroup {
             // Guest Mode is a different app, not a mode of this one: no catalog, so no
@@ -96,12 +103,13 @@ struct CirclesApp: App {
                     sharedBuys.applyPushToken(token, environment: Self.pushEnvironment)
                 }
                 circleTools.registerQuickActions()
+                consumeQuickAction()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .circleToolsQuickAction)) { notification in
-                guard let type = notification.object as? String,
-                      let tool = CircleTool(shortcutType: type),
-                      !authenticator.isAuthenticating else { return }
-                circleTools.open(tool, closing: unifier)
+            .onReceive(NotificationCenter.default.publisher(for: .circleToolsQuickAction)) { _ in
+                consumeQuickAction()
+            }
+            .onChange(of: authenticator.isAuthenticating) {
+                consumeQuickAction()
             }
             // The relay address is not compiled in, so `restore()` holds its connect until
             // this lands. Outside the shell branch above so a guest — who has no
