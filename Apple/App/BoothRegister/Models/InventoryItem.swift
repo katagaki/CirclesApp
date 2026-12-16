@@ -8,7 +8,7 @@ final class InventoryItem {
     var name: String = ""
     var sub: String = ""
     var price: Int = 0
-    var photoData: Data?
+    @Attribute(.externalStorage) var photoData: Data?
     var sortIndex: Int = 0
     var event: BoothEvent?
 
