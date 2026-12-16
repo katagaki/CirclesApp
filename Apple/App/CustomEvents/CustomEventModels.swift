@@ -120,6 +120,11 @@ struct CustomSpaceSelection: Identifiable, Hashable, Sendable {
     var id: String { "\(eventID.uuidString)-\(mapID)-\(blockID)-\(spaceNumber)" }
 }
 
+enum MapImportPickerType: Sendable {
+    case file
+    case photos
+}
+
 enum MapImportSource: Identifiable, Sendable {
     case file(URL)
     case images([Data])

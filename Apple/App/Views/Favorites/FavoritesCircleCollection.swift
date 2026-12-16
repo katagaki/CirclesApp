@@ -154,11 +154,11 @@ struct FavoritesCircleCollection: View {
                             Text("CustomEvents.AddCircle.ImportMapFirst")
                         } actions: {
                             Button("CustomEvents.Import.File") {
-                                unifier.isMapFileImporterPresenting = true
+                                unifier.pendingMapImportPicker = .file
                             }
                             .buttonStyle(.borderedProminent)
                             Button("CustomEvents.Import.Photos") {
-                                unifier.isMapPhotoPickerPresenting = true
+                                unifier.pendingMapImportPicker = .photos
                             }
                             .buttonStyle(.bordered)
                         }

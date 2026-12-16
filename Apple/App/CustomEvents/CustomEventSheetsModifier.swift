@@ -68,6 +68,31 @@ struct CustomEventSheetsModifier: ViewModifier {
                 AddCircleSheet(request: request)
             }
             .alert(
+                "CustomEvents.Import.AccuracyAlert.Title",
+                isPresented: Binding(
+                    get: { isOwner && unifier.pendingMapImportPicker != nil },
+                    set: { if !$0 { unifier.pendingMapImportPicker = nil } }
+                )
+            ) {
+                Button("Shared.Cancel", role: .cancel) {
+                    unifier.pendingMapImportPicker = nil
+                }
+                Button("CustomEvents.Import.AccuracyAlert.Continue") {
+                    let picker = unifier.pendingMapImportPicker
+                    unifier.pendingMapImportPicker = nil
+                    switch picker {
+                    case .file:
+                        unifier.isMapFileImporterPresenting = true
+                    case .photos:
+                        unifier.isMapPhotoPickerPresenting = true
+                    case nil:
+                        break
+                    }
+                }
+            } message: {
+                Text("CustomEvents.Import.AccuracyAlert.Message")
+            }
+            .alert(
                 "CustomEvents.VisualSearch.NoMap.Title",
                 isPresented: Binding(
                     get: { isOwner && unifier.isCustomMapRequiredAlertPresented },
@@ -78,13 +103,19 @@ struct CustomEventSheetsModifier: ViewModifier {
                     if !authenticator.isUsingWithoutAccount {
                         authenticator.enterWithoutAccount()
                     }
-                    unifier.isMapFileImporterPresenting = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        unifier.pendingMapImportPicker = .file
+                    }
                 }
                 Button("CustomEvents.Import.Photos") {
                     if !authenticator.isUsingWithoutAccount {
                         authenticator.enterWithoutAccount()
                     }
-                    unifier.isMapPhotoPickerPresenting = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        unifier.pendingMapImportPicker = .photos
+                    }
                 }
                 Button("Shared.Cancel", role: .cancel) { }
             } message: {

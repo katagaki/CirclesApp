@@ -85,11 +85,11 @@ struct MapView: View {
                 } actions: {
                     VStack(spacing: 10.0) {
                         Button("CustomEvents.Import.File", systemImage: "doc.fill") {
-                            unifier.isMapFileImporterPresenting = true
+                            unifier.pendingMapImportPicker = .file
                         }
                         .buttonStyle(.borderedProminent)
                         Button("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle") {
-                            unifier.isMapPhotoPickerPresenting = true
+                            unifier.pendingMapImportPicker = .photos
                         }
                         .buttonStyle(.bordered)
                     }
