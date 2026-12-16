@@ -30,9 +30,9 @@ struct PaymentSheet: View {
 
                 Section("Register.Payment.Received") {
                     HStack {
-                        Text("¥").foregroundStyle(.secondary)
-                        TextField("0", value: $paid, format: .number)
-                            .keyboardType(.numberPad)
+                        Text(currency.symbol).foregroundStyle(.secondary)
+                        TextField("0", value: currency.input($paid), format: .number.precision(.fractionLength(currency == .yen ? 0 : 2)))
+                            .keyboardType(currency == .yen ? .numberPad : .decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.title.weight(.semibold))
                             .monospacedDigit()

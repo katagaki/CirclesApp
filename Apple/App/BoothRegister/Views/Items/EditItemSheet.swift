@@ -3,6 +3,7 @@ import SwiftData
 import PhotosUI
 
 struct EditItemSheet: View {
+    @AppStorage("BoothRegister.Currency") private var currency: Currency = .yen
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Bindable var item: InventoryItem
@@ -65,8 +66,11 @@ struct EditItemSheet: View {
                 }
 
                 Section("Register.Item.Add.Price") {
-                    TextField("0", value: $price, format: .number)
-                        .keyboardType(.numberPad)
+                    HStack {
+                        Text(currency.symbol)
+                        TextField("0", value: currency.input($price), format: .number.precision(.fractionLength(currency == .yen ? 0 : 2)))
+                            .keyboardType(currency == .yen ? .numberPad : .decimalPad)
+                    }
                 }
 
                 Section("Register.Item.Edit.Stock") {
