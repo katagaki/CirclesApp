@@ -6,6 +6,7 @@ struct CircleCutEditorScreen: View {
 
     @Environment(CutLibrary.self) private var library
 
+    @State private var loadFailed = false
     @State private var editor: EditorState?
     @State private var savedRevision: Int = 0
 
@@ -18,6 +19,8 @@ struct CircleCutEditorScreen: View {
                         ? String(localized: "Cuts.Projects.Untitled")
                         : editor.document.circleName
                     )
+            } else if loadFailed {
+                ContentUnavailableView("Cuts.Projects.LoadFailed", systemImage: "doc.badge.ellipsis")
             } else {
                 ProgressView()
             }
@@ -39,7 +42,10 @@ struct CircleCutEditorScreen: View {
         guard editor == nil else { return }
         let document: EditorDocument
         if let item = library.item(id: cutID) {
-            guard let loaded = try? await library.document(for: item) else { return }
+            guard let loaded = try? await library.document(for: item) else {
+                loadFailed = true
+                return
+            }
             document = loaded
         } else {
             var newDocument = EditorDocument()

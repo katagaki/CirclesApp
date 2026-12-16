@@ -92,8 +92,9 @@ final class EditorState {
         document.backgroundColor = nil
     }
 
-    func setBackgroundImage(_ image: UIImage) {
-        guard let data = image.pngData() else { return }
+    func setBackgroundImage(_ image: UIImage) async {
+        let encoded = await Task.detached(priority: .userInitiated) { image.pngData() }.value
+        guard let data = encoded, !Task.isCancelled else { return }
         document.backgroundImage = ImageElement(imageData: data, isBackground: true)
     }
 
@@ -101,8 +102,9 @@ final class EditorState {
         document.backgroundImage = nil
     }
 
-    func addOverlayImage(_ image: UIImage) {
-        guard let data = image.pngData() else { return }
+    func addOverlayImage(_ image: UIImage) async {
+        let encoded = await Task.detached(priority: .userInitiated) { image.pngData() }.value
+        guard let data = encoded, !Task.isCancelled else { return }
         let element = ImageElement(imageData: data, isBackground: false)
         document.layers.append(.image(element))
         selectedImageID = element.id

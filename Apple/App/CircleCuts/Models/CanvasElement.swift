@@ -6,7 +6,7 @@ nonisolated enum CanvasElementType: String, Codable {
     case shape
 }
 
-nonisolated(unsafe) private let _imageCache = NSCache<NSData, UIImage>()
+nonisolated(unsafe) private let _imageCache = NSCache<NSString, UIImage>()
 
 nonisolated struct ImageElement: Identifiable, Codable {
     var id: UUID = UUID()
@@ -19,7 +19,7 @@ nonisolated struct ImageElement: Identifiable, Codable {
     var shadow: TextShadowStyle = TextShadowStyle()
 
     var uiImage: UIImage? {
-        let key = imageData as NSData
+        let key = "\(id)-\(imageData.count)" as NSString
         if let cached = _imageCache.object(forKey: key) {
             return cached
         }

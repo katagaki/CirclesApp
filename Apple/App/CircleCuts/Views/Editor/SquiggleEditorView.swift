@@ -141,8 +141,11 @@ struct SquiggleEditorView: View {
         lightTraits.performAsCurrent {
             image = drawing.image(from: bounds, scale: displayScale)
         }
-        editor.addOverlayImage(image)
-        dismiss()
+        guard let image else { return }
+        Task {
+            await editor.addOverlayImage(image)
+            dismiss()
+        }
     }
 }
 

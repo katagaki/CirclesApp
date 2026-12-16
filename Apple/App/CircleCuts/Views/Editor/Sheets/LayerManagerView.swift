@@ -309,8 +309,9 @@ struct LayerManagerView: View {
 
     private func loadBackgroundImage(item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { backgroundPickerItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else { return }
-        editor.setBackgroundImage(image)
+        await editor.setBackgroundImage(image)
     }
 }

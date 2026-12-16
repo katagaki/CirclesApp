@@ -49,6 +49,38 @@
         }
       }
     },
+    "Cuts.Projects.LoadFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t open this circle cut."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サークルカットを開けませんでした。"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.ImportFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t import this circle cut."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サークルカットを読み込めませんでした。"
+          }
+        }
+      }
+    },
     "": {
       "shouldTranslate": false
     },
