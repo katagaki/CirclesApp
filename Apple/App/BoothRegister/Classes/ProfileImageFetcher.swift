@@ -104,9 +104,16 @@ final class ProfileImageFetcher: @unchecked Sendable {
     // MARK: - Parsing
 
     private static func normalized(_ userName: String) -> String {
-        var trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        for prefix in ["https://x.com/", "https://twitter.com/"] where trimmed.hasPrefix(prefix) {
+            trimmed.removeFirst(prefix.count)
+            trimmed = String(trimmed.prefix { $0 != "?" && $0 != "#" })
+            if trimmed.hasSuffix("/") { trimmed.removeLast() }
+            break
+        }
         if trimmed.hasPrefix("@") { trimmed.removeFirst() }
-        return trimmed.lowercased()
+        guard trimmed.wholeMatch(of: /[a-z0-9_]{1,15}/) != nil else { return "" }
+        return trimmed
     }
 
     private static func ogImage(in html: String) -> String? {
