@@ -9,17 +9,14 @@ struct LoginView: View {
 
     @State var isOfflineModeConfirmationShowing: Bool = false
 
-    let fadeHeight: CGFloat = 44.0
+    let fadeHeight: CGFloat = 20.0
 
     var body: some View {
         @Bindable var authenticator = authenticator
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 16) {
                 LoginHero()
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Login.Title")
-                        .font(.largeTitle.bold())
-                        .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 14) {
                     OnboardingRow(title: "Hero.Map.Title", message: "Hero.Map.Description") {
                         LoginHeroIcon(kind: .circles, size: 36)
                     }

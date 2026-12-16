@@ -13159,13 +13159,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Track your budget and share a shopping list so friends can split up the stops."
+            "value": "Track your budget and split a shopping list with friends."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "予算を確認しながら、リストを友達と共有して買い物を分担できます。"
+            "value": "予算を確認し、友達とリストを共有して買い物を分担できます。"
           }
         },
         "ko": {
@@ -13229,13 +13229,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color-code circles to spot them on the map. Translate their details as you browse."
+            "value": "Color-code circles on the map and translate their details."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お気に入りを色で見分けて、マップですぐに発見。サークル情報もその場で翻訳できます。"
+            "value": "マップで見つけたサークルの情報をその場で翻訳できます。"
           }
         },
         "ko": {
@@ -13299,7 +13299,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow a route through your favorites and take detours around closed aisles."
+            "value": "Visit your favorites in order and reroute around closed aisles."
           }
         },
         "ja": {
@@ -13334,13 +13334,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Browse Comiket circles offline or import a floor plan for another event."
+            "value": "Browse Comiket offline or import another event’s map."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コミケのサークルをオフラインでチェック。ほかの即売会の会場マップも取り込めます。"
+            "value": "コミケのカタログをオフラインで閲覧。ほかの即売会のマップも取り込めます。"
           }
         },
         "ko": {
@@ -13404,13 +13404,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design your circle cut and calculate change at your booth with Booth Register."
+            "value": "Design your circle cut and calculate change at your booth."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カットメーカーでサークルカットを作成。当日はレジでお釣りを計算できます。"
+            "value": "サークルカットの作成から、当日のレジでのお釣り計算まで。"
           }
         },
         "ko": {
