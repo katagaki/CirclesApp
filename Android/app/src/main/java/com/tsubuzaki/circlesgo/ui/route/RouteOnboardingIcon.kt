@@ -5,8 +5,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -79,8 +79,9 @@ private fun DrawScope.drawDetour(drawing: IconDrawing, side: Float) = with(drawi
     drawLine(around, blue, side * 0.11f)
     val topLeft = Offset(side * 0.44f, side * 0.56f)
     val barSize = Size(side * 0.12f, side * 0.4f)
-    drawRoundRect(red, topLeft, barSize, CornerRadius(side * 0.06f))
-    drawRoundRect(outline, topLeft, barSize, CornerRadius(side * 0.06f), style = Stroke(width = side * 0.04f))
+    val bar = capsule(Rect(topLeft, barSize))
+    drawPath(bar, red)
+    drawPath(bar, outline, style = Stroke(width = side * 0.04f))
     drawDot(around[0], 0.09f * side, green)
     drawDot(around[5], 0.09f * side, red)
 }
