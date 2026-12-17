@@ -61,7 +61,7 @@ struct EventsListView: View {
                     Section("Register.Events.Section.Today") {
                         ForEach(filteredToday) { event in
                             NavigationLink(value: event) {
-                                EventRow(event: event, isLive: true)
+                                EventRow(event: event)
                             }
                         }
                     }
@@ -70,7 +70,7 @@ struct EventsListView: View {
                     Section("Register.Events.Section.Upcoming") {
                         ForEach(filteredUpcoming) { event in
                             NavigationLink(value: event) {
-                                EventRow(event: event, isLive: false)
+                                EventRow(event: event)
                             }
                         }
                     }
