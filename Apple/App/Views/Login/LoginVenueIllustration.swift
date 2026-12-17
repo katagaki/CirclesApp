@@ -1,74 +1,56 @@
 import SwiftUI
 
 struct LoginVenueIllustration: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         Canvas { context, size in
-            let scale = min(size.width / 160, size.height / 90)
+            let scale = min(size.width / 128, size.height / 72)
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.scaleBy(x: scale, y: scale)
-            context.translateBy(x: -80, y: -45)
+            context.translateBy(x: -64, y: -36)
 
-            let sky = Color(red: 0.55, green: 0.83, blue: 1)
-            let blue = Color(red: 0.13, green: 0.46, blue: 0.98)
-            let indigo = Color(red: 0.12, green: 0.22, blue: 0.59)
-            let navy = Color(red: 0.06, green: 0.12, blue: 0.35)
-            let sun = Path(ellipseIn: CGRect(x: 52, y: 2, width: 56, height: 56))
-            context.fill(sun, with: .linearGradient(
-                Gradient(colors: [Color(red: 1, green: 0.25, blue: 0.29), .orange]),
-                startPoint: CGPoint(x: 80, y: 2), endPoint: CGPoint(x: 80, y: 50)
-            ))
-
-            for cloud in [CGRect(x: 32, y: 16, width: 36, height: 3),
-                          CGRect(x: 94, y: 11, width: 24, height: 2)] {
-                context.fill(Path(roundedRect: cloud, cornerRadius: 2), with: .color(.onboardingHeroBackground))
+            let glass = CGRect(x: 32, y: 25, width: 64, height: 37)
+            IconDrawing.fillOutlined(in: &context, Path(glass), in: glass,
+                                     top: IconDrawing.blue, bottom: IconDrawing.cyan, lineWidth: 3)
+            for x in [52, 64, 76] {
+                IconDrawing.drawLine(in: &context, through: [CGPoint(x: x, y: 26), CGPoint(x: x, y: 61)],
+                                     color: .white.opacity(0.8), width: 2)
+            }
+            for y in [36, 47] {
+                IconDrawing.drawLine(in: &context, through: [CGPoint(x: 36, y: y), CGPoint(x: 92, y: y)],
+                                     color: .white.opacity(0.8), width: 2)
             }
 
-            func face(_ points: [(CGFloat, CGFloat)]) -> Path {
-                var path = IconDrawing.polyline(points.map { CGPoint(x: $0.0, y: $0.1) })
-                path.closeSubpath()
-                return path
-            }
-
-            let glass = CGRect(x: 46, y: 43, width: 68, height: 32)
-            context.fill(Path(glass), with: .linearGradient(
-                Gradient(colors: [indigo, sky]), startPoint: CGPoint(x: 80, y: 43), endPoint: CGPoint(x: 80, y: 75)
-            ))
-            for x in stride(from: 50, through: 110, by: 6) {
-                context.fill(Path(CGRect(x: x, y: 43, width: 1, height: 32)), with: .color(.white.opacity(0.55)))
-            }
-            for y in stride(from: 49, through: 73, by: 6) {
-                context.fill(Path(CGRect(x: 46, y: y, width: 68, height: 1)), with: .color(indigo.opacity(0.55)))
-            }
-
-            for mirrored in [false, true] {
+            for x in [34, 94] {
                 var tower = context
-                if mirrored {
-                    tower.translateBy(x: 160, y: 0)
-                    tower.scaleBy(x: -1, y: 1)
-                }
-                tower.fill(Path(CGRect(x: 36, y: 51, width: 17, height: 24)), with: .color(navy))
-                tower.fill(Path(CGRect(x: 36, y: 51, width: 9, height: 24)), with: .color(blue))
-                tower.fill(face([(6, 23), (78, 33), (53, 59), (36, 59)]), with: .color(indigo))
-                tower.fill(face([(6, 23), (45, 29), (45, 59), (36, 59)]), with: .linearGradient(
-                    Gradient(colors: [sky, blue]), startPoint: CGPoint(x: 25, y: 24), endPoint: CGPoint(x: 45, y: 59)
-                ))
-                tower.fill(face([(45, 29), (78, 33), (53, 59), (45, 59)]), with: .linearGradient(
-                    Gradient(colors: [blue, indigo]), startPoint: CGPoint(x: 60, y: 30), endPoint: CGPoint(x: 50, y: 59)
-                ))
-                tower.fill(face([(6, 23), (45, 29), (78, 33), (76, 36), (45, 32), (9, 27)]), with: .color(navy))
-                tower.fill(face([(6, 23), (45, 29), (45, 32), (9, 27)]), with: .color(blue))
-                tower.fill(face([(16, 64), (36, 61), (36, 75), (16, 75)]), with: .color(sky))
-                tower.fill(face([(16, 64), (36, 61), (36, 64), (16, 67)]), with: .color(indigo))
+                tower.translateBy(x: CGFloat(x), y: 0)
+                drawTower(in: &tower)
             }
 
-            context.fill(face([(55, 75), (64, 68), (96, 68), (105, 75)]), with: .color(navy))
-            for (y, inset) in [(75, 8), (80, 23), (85, 56)] {
-                let line = CGRect(x: inset, y: y, width: 160 - 2 * inset, height: 2)
-                context.fill(Path(roundedRect: line, cornerRadius: 1), with: .color(colorScheme == .dark ? sky : indigo))
-            }
+            let entrance = CGRect(x: 52, y: 53, width: 24, height: 10)
+            IconDrawing.fillOutlined(in: &context, Path(roundedRect: entrance, cornerRadius: 2), in: entrance,
+                                     top: IconDrawing.blue, bottom: IconDrawing.deepBlue, lineWidth: 3)
+            IconDrawing.drawLine(in: &context, through: [CGPoint(x: 14, y: 63), CGPoint(x: 114, y: 63)],
+                                 color: IconDrawing.outline, width: 3)
         }
         .accessibilityHidden(true)
+    }
+
+    private func drawTower(in context: inout GraphicsContext) {
+        let pillar = CGRect(x: -8, y: 37, width: 16, height: 26)
+        IconDrawing.fillOutlined(in: &context, Path(pillar), in: pillar,
+                                 top: IconDrawing.deepGray, bottom: IconDrawing.gray, lineWidth: 3)
+        var pyramid = Path()
+        pyramid.move(to: CGPoint(x: -24, y: 7))
+        pyramid.addLine(to: CGPoint(x: 24, y: 7))
+        pyramid.addQuadCurve(to: CGPoint(x: 27, y: 13), control: CGPoint(x: 30, y: 7))
+        pyramid.addLine(to: CGPoint(x: 8, y: 41))
+        pyramid.addLine(to: CGPoint(x: -8, y: 41))
+        pyramid.addLine(to: CGPoint(x: -27, y: 13))
+        pyramid.addQuadCurve(to: CGPoint(x: -24, y: 7), control: CGPoint(x: -30, y: 7))
+        pyramid.closeSubpath()
+        IconDrawing.fillOutlined(in: &context, pyramid, in: pyramid.boundingRect,
+                                 top: IconDrawing.cyan, bottom: IconDrawing.deepBlue, lineWidth: 3)
+        IconDrawing.drawLine(in: &context, through: [CGPoint(x: -18, y: 14), CGPoint(x: 18, y: 14)],
+                             color: .white, width: 3)
     }
 }
