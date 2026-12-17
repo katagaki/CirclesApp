@@ -9,14 +9,15 @@ struct LoginVenueIllustration: View {
             context.translateBy(x: -64, y: -36)
 
             let bridge = CGRect(x: 40, y: 15, width: 48, height: 34)
-            IconDrawing.fillOutlined(in: &context, Path(roundedRect: bridge, cornerRadius: 5, style: .continuous),
+            IconDrawing.fillOutlined(in: &context, IconDrawing.roundedRect(bridge),
                                      in: bridge, top: IconDrawing.deepBlue, bottom: IconDrawing.cyan, lineWidth: 3)
             IconDrawing.drawLine(in: &context, through: [CGPoint(x: 48, y: 38), CGPoint(x: 80, y: 38)],
                                  color: .white, width: 3)
 
+            let pillarWidth: CGFloat = 16
             for x in [31, 81] {
-                let glass = CGRect(x: x, y: 40, width: 16, height: 25)
-                IconDrawing.fillOutlined(in: &context, Path(roundedRect: glass, cornerRadius: 3, style: .continuous),
+                let glass = CGRect(x: CGFloat(x), y: 40, width: pillarWidth, height: 25)
+                IconDrawing.fillOutlined(in: &context, IconDrawing.roundedRect(glass),
                                          in: glass, top: IconDrawing.cyan, bottom: IconDrawing.deepBlue, lineWidth: 3)
                 IconDrawing.drawLine(in: &context, through: [CGPoint(x: x + 5, y: 50), CGPoint(x: x + 5, y: 58)],
                                      color: .white, width: 2.5)
@@ -25,7 +26,7 @@ struct LoginVenueIllustration: View {
             let peak = IconDrawing.polyline([CGPoint(x: 54, y: 10), CGPoint(x: 64, y: 4), CGPoint(x: 74, y: 10)])
             IconDrawing.fillOutlined(in: &context, peak, in: peak.boundingRect,
                                      top: IconDrawing.gray, bottom: IconDrawing.deepGray, lineWidth: 3)
-            let roof = roofPath()
+            let roof = roofPath(radius: IconDrawing.cornerRadius(for: pillarWidth))
             context.fill(roof, with: .linearGradient(
                 Gradient(colors: [Color(white: 0.9), IconDrawing.gray]),
                 startPoint: CGPoint(x: 64, y: 10), endPoint: CGPoint(x: 64, y: 44)
@@ -48,21 +49,20 @@ struct LoginVenueIllustration: View {
         .accessibilityHidden(true)
     }
 
-    private func roofPath() -> Path {
-        let corners: [(point: CGPoint, radius: CGFloat)] = [
-            (CGPoint(x: 3, y: 10), 3.5),
-            (CGPoint(x: 31, y: 44), 3),
-            (CGPoint(x: 47, y: 44), 3),
-            (CGPoint(x: 64, y: 16), 2),
-            (CGPoint(x: 81, y: 44), 3),
-            (CGPoint(x: 97, y: 44), 3),
-            (CGPoint(x: 125, y: 10), 3.5)
+    private func roofPath(radius: CGFloat) -> Path {
+        let corners = [
+            CGPoint(x: 3, y: 10),
+            CGPoint(x: 31, y: 44),
+            CGPoint(x: 47, y: 44),
+            CGPoint(x: 64, y: 16),
+            CGPoint(x: 81, y: 44),
+            CGPoint(x: 97, y: 44),
+            CGPoint(x: 125, y: 10)
         ]
         var path = Path()
         path.move(to: CGPoint(x: 64, y: 10))
         for (index, corner) in corners.enumerated() {
-            path.addArc(tangent1End: corner.point, tangent2End: corners[(index + 1) % corners.count].point,
-                        radius: corner.radius)
+            path.addArc(tangent1End: corner, tangent2End: corners[(index + 1) % corners.count], radius: radius)
         }
         path.closeSubpath()
         return path

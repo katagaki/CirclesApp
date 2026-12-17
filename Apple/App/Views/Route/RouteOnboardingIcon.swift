@@ -79,7 +79,7 @@ struct RouteOnboardingIcon: View {
                             side: side)
         IconDrawing.drawRoute(in: &context, through: around, color: IconDrawing.blue, width: side * 0.11)
         let barrier = CGRect(x: side * 0.44, y: side * 0.56, width: side * 0.12, height: side * 0.4)
-        let bar = Path(roundedRect: barrier, cornerRadius: side * 0.06, style: .continuous)
+        let bar = Capsule(style: .continuous).path(in: barrier)
         context.fill(bar, with: .color(IconDrawing.red))
         context.stroke(bar, with: .color(IconDrawing.outline), lineWidth: side * 0.04)
         IconDrawing.drawDot(in: &context, at: around[0], radius: 0.09 * side, color: IconDrawing.green)

@@ -4,6 +4,14 @@ import UIKit
 /// Colours and pieces shared by the hand-drawn icons.
 enum IconDrawing {
 
+    static func cornerRadius(for shortEdge: CGFloat) -> CGFloat {
+        shortEdge * 0.2
+    }
+
+    static func roundedRect(_ rect: CGRect) -> Path {
+        Path(roundedRect: rect, cornerRadius: cornerRadius(for: min(rect.width, rect.height)), style: .continuous)
+    }
+
     static func polyline(_ points: [CGPoint]) -> Path {
         var path = Path()
         path.addLines(points)
@@ -37,11 +45,11 @@ enum IconDrawing {
         let band = rect.width * 0.11
         let handleRect = CGRect(x: rect.minX + rect.width * 0.2, y: rect.minY + band / 2.0,
                                 width: rect.width * 0.6, height: rect.height * 0.5)
-        let handlePath = Path(roundedRect: handleRect, cornerRadius: rect.width * 0.2, style: .continuous)
+        let handlePath = roundedRect(handleRect)
         context.stroke(handlePath, with: .color(outline), lineWidth: band)
         let bodyRect = CGRect(x: rect.minX + lineWidth / 2.0, y: rect.minY + rect.height * 0.22,
                               width: rect.width - lineWidth, height: rect.height * 0.78 - lineWidth / 2.0)
-        let bag = Path(roundedRect: bodyRect, cornerRadius: bodyRect.width * 0.19, style: .continuous)
+        let bag = roundedRect(bodyRect)
         fillOutlined(in: &context, bag, in: bodyRect, top: top, bottom: bottom, lineWidth: lineWidth)
     }
 

@@ -41,7 +41,7 @@ struct LoginHeroIcon: View {
             let rect = CGRect(x: (start + CGFloat(index % 3) * (cell + gap)) * side,
                               y: (start + CGFloat(index / 3) * (cell + gap)) * side,
                               width: cell * side, height: cell * side)
-            let path = Path(roundedRect: rect, cornerRadius: 0.07 * side, style: .continuous)
+            let path = IconDrawing.roundedRect(rect)
             IconDrawing.fillOutlined(in: &context, path, in: rect, top: color.0, bottom: color.1,
                                      lineWidth: side * 0.035)
         }
@@ -53,13 +53,13 @@ struct LoginHeroIcon: View {
         back.translateBy(x: side * 0.38, y: side * 0.36)
         back.rotate(by: .degrees(-10.0))
         let backRect = CGRect(x: -0.3 * side, y: -0.28 * side, width: 0.6 * side, height: 0.56 * side)
-        let backPath = Path(roundedRect: backRect, cornerRadius: 0.1 * side, style: .continuous)
+        let backPath = IconDrawing.roundedRect(backRect)
         IconDrawing.fillOutlined(in: &back, backPath, in: backRect,
                                  top: IconDrawing.green, bottom: IconDrawing.deepGreen,
                                  lineWidth: side * 0.04)
         let frontRect = CGRect(x: 0.3 * side, y: 0.3 * side, width: 0.64 * side, height: 0.64 * side)
         IconDrawing.fillOutlined(in: &context,
-                                 Path(roundedRect: frontRect, cornerRadius: 0.12 * side, style: .continuous),
+                                 IconDrawing.roundedRect(frontRect),
                                  in: frontRect, top: IconDrawing.red, bottom: IconDrawing.deepRed,
                                  lineWidth: side * 0.04)
         let star = starPath(center: CGPoint(x: frontRect.midX, y: frontRect.midY + 0.01 * side), radius: 0.22 * side)

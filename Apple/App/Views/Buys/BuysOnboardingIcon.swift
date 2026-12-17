@@ -65,20 +65,20 @@ struct BuysOnboardingIcon: View {
     /// A QR code for friends to join with.
     func drawShare(in context: inout GraphicsContext, side: CGFloat) {
         let tileRect = CGRect(x: 0.08 * side, y: 0.08 * side, width: 0.84 * side, height: 0.84 * side)
-        let tile = Path(roundedRect: tileRect, cornerRadius: 0.16 * side, style: .continuous)
+        let tile = IconDrawing.roundedRect(tileRect)
         context.fill(tile, with: .color(.white))
         context.stroke(tile, with: .color(IconDrawing.outline), lineWidth: side * 0.045)
         let ink = Color.black
         for origin in [(0.2, 0.2), (0.56, 0.2), (0.2, 0.56)] {
             let outer = CGRect(x: origin.0 * side, y: origin.1 * side, width: 0.24 * side, height: 0.24 * side)
-            context.stroke(Path(roundedRect: outer.insetBy(dx: 0.03 * side, dy: 0.03 * side),
-                                cornerRadius: 0.04 * side), with: .color(ink), lineWidth: 0.06 * side)
-            context.fill(Path(roundedRect: outer.insetBy(dx: 0.08 * side, dy: 0.08 * side),
-                              cornerRadius: 0.02 * side), with: .color(IconDrawing.blue))
+            context.stroke(IconDrawing.roundedRect(outer.insetBy(dx: 0.03 * side, dy: 0.03 * side)),
+                           with: .color(ink), lineWidth: 0.06 * side)
+            context.fill(IconDrawing.roundedRect(outer.insetBy(dx: 0.08 * side, dy: 0.08 * side)),
+                         with: .color(IconDrawing.blue))
         }
         for module in [(0.56, 0.56), (0.7, 0.56), (0.63, 0.66), (0.56, 0.72), (0.72, 0.72)] {
             let rect = CGRect(x: module.0 * side, y: module.1 * side, width: 0.1 * side, height: 0.1 * side)
-            context.fill(Path(roundedRect: rect, cornerRadius: 0.02 * side), with: .color(ink))
+            context.fill(IconDrawing.roundedRect(rect), with: .color(ink))
         }
     }
 
@@ -94,7 +94,7 @@ struct BuysOnboardingIcon: View {
         let lineWidth = rect.width * 0.08
         let bodyRect = CGRect(x: rect.minX, y: rect.minY + rect.height * 0.5,
                               width: rect.width, height: rect.height * 0.5)
-        let body = Path(roundedRect: bodyRect, cornerRadius: rect.width * 0.4, style: .continuous)
+        let body = Capsule(style: .continuous).path(in: bodyRect)
         IconDrawing.fillOutlined(in: &context, body, in: bodyRect, top: top, bottom: bottom, lineWidth: lineWidth)
         let (head, headRect) = circle(CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.27), rect.width * 0.27)
         IconDrawing.fillOutlined(in: &context, head, in: headRect, top: top, bottom: bottom, lineWidth: lineWidth)
