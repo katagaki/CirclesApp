@@ -74,13 +74,13 @@ struct LoginHeroIcon: View {
         back.rotate(by: .degrees(12.0))
         let backRect = CGRect(x: -0.25 * side, y: -0.38 * side, width: 0.5 * side, height: 0.76 * side)
         IconDrawing.drawBag(in: &back, rect: backRect,
-                            body: IconDrawing.green, handle: IconDrawing.deepGreen)
+                            top: IconDrawing.green, bottom: IconDrawing.deepGreen)
         var front = context
         front.translateBy(x: side * 0.38, y: side * 0.54)
         front.rotate(by: .degrees(-8.0))
         let frontRect = CGRect(x: -0.27 * side, y: -0.42 * side, width: 0.54 * side, height: 0.82 * side)
         IconDrawing.drawBag(in: &front, rect: frontRect,
-                            body: IconDrawing.orange, handle: IconDrawing.deepOrange)
+                            top: IconDrawing.orange, bottom: IconDrawing.deepOrange)
     }
 
     func starPath(center: CGPoint, radius: CGFloat) -> Path {

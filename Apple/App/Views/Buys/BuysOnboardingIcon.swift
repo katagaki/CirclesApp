@@ -41,7 +41,7 @@ struct BuysOnboardingIcon: View {
     func drawAdd(in context: inout GraphicsContext, side: CGFloat) {
         let bagRect = CGRect(x: 0.08 * side, y: 0.04 * side, width: 0.6 * side, height: 0.86 * side)
         IconDrawing.drawBag(in: &context, rect: bagRect,
-                            body: IconDrawing.pink, handle: IconDrawing.deepPink)
+                            top: IconDrawing.pink, bottom: IconDrawing.deepPink)
         let (badge, rect) = circle(CGPoint(x: 0.73 * side, y: 0.73 * side), 0.23 * side)
         IconDrawing.fillOutlined(in: &context, badge, in: rect, top: IconDrawing.green, bottom: IconDrawing.deepGreen,
                                  lineWidth: side * 0.045)
