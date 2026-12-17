@@ -41,7 +41,7 @@ enum IconDrawing {
         context.stroke(handlePath, with: .color(outline), lineWidth: band)
         let bodyRect = CGRect(x: rect.minX + lineWidth / 2.0, y: rect.minY + rect.height * 0.22,
                               width: rect.width - lineWidth, height: rect.height * 0.78 - lineWidth / 2.0)
-        let bag = Path(roundedRect: bodyRect, cornerRadius: rect.width * 0.13, style: .continuous)
+        let bag = Path(roundedRect: bodyRect, cornerRadius: bodyRect.width * 0.19, style: .continuous)
         fillOutlined(in: &context, bag, in: bodyRect, top: top, bottom: bottom, lineWidth: lineWidth)
     }
 
