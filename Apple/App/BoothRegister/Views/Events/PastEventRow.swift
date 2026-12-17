@@ -10,11 +10,15 @@ struct PastEventRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.name)
-                Text(dateText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                BoothEventIcon(color: event.color)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(event.name)
+                    Text(dateText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }

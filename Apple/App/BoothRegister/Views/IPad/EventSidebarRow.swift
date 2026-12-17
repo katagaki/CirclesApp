@@ -5,10 +5,11 @@ struct EventSidebarRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(event.color).frame(width: 8, height: 8)
-            Text(event.name).lineLimit(1)
+            BoothEventIcon(color: event.color, size: 30)
+            Text(event.name).lineLimit(2)
             Spacer(minLength: 0)
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
