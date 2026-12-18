@@ -34,8 +34,6 @@ struct MyCircleToolsSection: View {
                     .padding(.vertical, 1.5)
                     .background(Color(.secondarySystemFill), in: .rect(cornerRadius: 4.5, style: .continuous))
             }
-        } footer: {
-            Text("CircleTools.Footer")
         }
     }
 }
