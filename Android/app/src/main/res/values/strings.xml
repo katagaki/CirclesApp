@@ -3,14 +3,15 @@
     <string name="app_name">CiRCLES</string>
 
     <!-- Login -->
-    <string name="login_title">Sign in to use CiRCLES</string>
-    <string name="login_hero_map_title">Navigate Halls</string>
-    <string name="login_hero_map_description">Plan and execute your visit to the Comic Market</string>
-    <string name="login_hero_catalog_title">Browse Circles</string>
-    <string name="login_hero_catalog_description">Browse participating circles without an Internet connection</string>
-    <string name="login_hero_favorites_title">Manage Favorites</string>
-    <string name="login_hero_favorites_description">Assign colors to your favorite circles and easily find them on the day of the Comic Market</string>
-    <string name="login_sign_in_prompt">To use CiRCLES, you will need a Comiket Web Catalog Gold Member subscription.</string>
+    <string name="login_title">Welcome to CiRCLES</string>
+    <string name="login_hero_catalog_title">Explore Comiket</string>
+    <string name="login_hero_catalog_description">Browse circles and corporate booths offline with the downloaded catalog.</string>
+    <string name="login_hero_favorites_title">Find Your Favorites</string>
+    <string name="login_hero_favorites_description">Color-code circles on the map and filter your favorites by hall.</string>
+    <string name="login_hero_guide_description">Follow a route through your favorites and take detours around closed aisles.</string>
+    <string name="login_hero_buys_title">Buys &amp; Shared Buys</string>
+    <string name="login_hero_buys_description">Track your budget and share a shopping list so friends can split up the stops.</string>
+    <string name="login_sign_in_prompt">Circle.ms sign-in requires Comiket Web Catalog Gold.</string>
     <string name="login_sign_in">Sign In With Circle.ms</string>
     <string name="login_demo_mode">Try Demo Mode</string>
 

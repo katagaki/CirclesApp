@@ -9,50 +9,42 @@ struct LoginView: View {
 
     @State var isOfflineModeConfirmationShowing: Bool = false
 
-    let fadeHeight: CGFloat = 44.0
+    let fadeHeight: CGFloat = 20.0
 
     var body: some View {
         @Bindable var authenticator = authenticator
         ScrollView {
-            VStack(alignment: .leading, spacing: 16.0) {
-                Text("Login.Title")
-                    .fontWeight(.black)
-                    .font(.largeTitle)
-                    .foregroundStyle(.accent)
-                    .padding(.top, 24.0)
-                Spacer()
-                VStack(alignment: .leading, spacing: 32.0) {
-                    LoginFeatureHero(icon: .map,
-                                     title: "Hero.Map.Title",
-                                     description: "Hero.Map.Description")
-                    LoginFeatureHero(icon: .circles,
-                                     title: "Hero.Circles.Title",
-                                     description: "Hero.Circles.Description")
-                    LoginFeatureHero(icon: .favorites,
-                                     title: "Hero.Favorites.Title",
-                                     description: "Hero.Favorites.Description")
-                    LoginFeatureHero(icon: .buys,
-                                     title: "Hero.Buys.Title",
-                                     description: "Hero.Buys.Description")
+            VStack(spacing: 16) {
+                LoginHero()
+                VStack(alignment: .leading, spacing: 14) {
+                    OnboardingRow(title: "Hero.Map.Title", message: "Hero.Map.Description") {
+                        LoginHeroIcon(kind: .circles, size: 36)
+                    }
+                    OnboardingRow(title: "Hero.Favorites.Title", message: "Hero.Favorites.Description") {
+                        LoginHeroIcon(kind: .favorites, size: 36)
+                    }
+                    OnboardingRow(title: "Route.Title", message: "Hero.Guide.Description") {
+                        RouteOnboardingIcon(kind: .modes)
+                    }
+                    OnboardingRow(title: "Hero.Buys.Title", message: "Hero.Buys.Description") {
+                        LoginHeroIcon(kind: .buys, size: 36)
+                    }
+                    OnboardingRow(title: "CircleTools.Title", message: "Hero.Tools.Description") {
+                        BoothRegisterOnboardingIcon(kind: .calculation)
+                    }
                 }
-                Spacer()
-                Divider()
-                Text("Login.Subtitle")
-                    .font(.subheadline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
             }
-            .padding(18.0)
-        }
-        .background {
-            LinearGradient(
-                colors: [.accent.opacity(0.12), .clear],
-                startPoint: .top,
-                endPoint: .center
-            )
-            .ignoresSafeArea()
         }
         .safeAreaInset(edge: .bottom, spacing: 0.0) {
             VStack(spacing: 12.0) {
+                Text("Login.Subtitle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let message = authenticator.authBroadcastMessage, !message.isEmpty {
                     Text(message)
                         .font(.caption)
@@ -122,37 +114,25 @@ struct LoginView: View {
                 .buttonStyle(.glass)
             }
             .padding()
-            .padding(.top, 8.0)
-            // The scroll area deliberately bleeds under this stack, so scrim it with
-            // the page's own ground. The fade is held in the overhang above the stack
-            // so text dissolves before it reaches the buttons, and the hall is drawn
-            // over the scrim rather than under it, so it survives.
-            .background(alignment: .bottom) {
-                ZStack(alignment: .bottom) {
-                    Rectangle()
-                        .fill(.background)
-                        .mask {
-                            VStack(spacing: 0.0) {
-                                LinearGradient(
-                                    colors: [.clear, .black],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: fadeHeight)
-                                Rectangle()
-                            }
+            .padding(.top, 2.0)
+            // Fade scrolling content before it reaches the buttons.
+            .background {
+                Rectangle()
+                    .fill(.background)
+                    .mask {
+                        VStack(spacing: 0.0) {
+                            LinearGradient(
+                                colors: [.clear, .black],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: fadeHeight)
+                            Rectangle()
                         }
-                        .padding(.top, -fadeHeight)
-                        .ignoresSafeArea(edges: .bottom)
-                    Image("TokyoBigSight")
-                        .resizable()
-                        .scaledToFit()
-                        .tint(.accent)
-                        .opacity(0.07)
-                        .ignoresSafeArea(edges: .bottom)
-                        .offset(y: 50.0)
-                }
-                .allowsHitTesting(false)
+                    }
+                    .padding(.top, -fadeHeight)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
             }
         }
         .alert("Alerts.OfflineMode.Enter.Title", isPresented: $isOfflineModeConfirmationShowing) {

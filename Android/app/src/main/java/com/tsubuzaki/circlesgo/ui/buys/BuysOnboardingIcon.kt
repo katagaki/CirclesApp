@@ -7,9 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,9 +33,6 @@ fun BuysOnboardingIcon(kind: BuysOnboardingIconKind, size: Dp = 36.dp) {
         }
     }
 }
-
-private fun roundedRect(rect: Rect, radius: Float): Path =
-    Path().apply { addRoundRect(RoundRect(rect, CornerRadius(radius))) }
 
 private fun oval(rect: Rect): Path = Path().apply { addOval(rect) }
 
@@ -82,21 +77,21 @@ private fun DrawScope.drawTrack(drawing: IconDrawing, side: Float) {
 /** A QR code for friends to join with. */
 private fun DrawScope.drawShare(drawing: IconDrawing, side: Float) {
     with(drawing) {
-        val tile = roundedRect(unitRect(0.08f, 0.08f, 0.84f, 0.84f, side), 0.16f * side)
+        val tile = roundedRect(unitRect(0.08f, 0.08f, 0.84f, 0.84f, side))
         drawPath(tile, Color.White)
         drawPath(tile, outline, style = Stroke(width = side * 0.045f))
         val ink = Color.Black
         listOf(0.2f to 0.2f, 0.56f to 0.2f, 0.2f to 0.56f).forEach { (x, y) ->
             val outer = unitRect(x, y, 0.24f, 0.24f, side)
             drawPath(
-                roundedRect(outer.deflate(0.03f * side), 0.04f * side),
+                roundedRect(outer.deflate(0.03f * side)),
                 ink,
                 style = Stroke(width = 0.06f * side)
             )
-            drawPath(roundedRect(outer.deflate(0.08f * side), 0.02f * side), blue)
+            drawPath(roundedRect(outer.deflate(0.08f * side)), blue)
         }
         listOf(0.56f to 0.56f, 0.7f to 0.56f, 0.63f to 0.66f, 0.56f to 0.72f, 0.72f to 0.72f).forEach { (x, y) ->
-            drawPath(roundedRect(unitRect(x, y, 0.1f, 0.1f, side), 0.02f * side), ink)
+            drawPath(roundedRect(unitRect(x, y, 0.1f, 0.1f, side)), ink)
         }
     }
 }
@@ -113,7 +108,7 @@ private fun DrawScope.drawPerson(drawing: IconDrawing, rect: Rect, top: Color, b
     with(drawing) {
         val lineWidth = rect.width * 0.08f
         val bodyRect = Rect(rect.left, rect.top + rect.height * 0.5f, rect.right, rect.bottom)
-        fillOutlined(roundedRect(bodyRect, rect.width * 0.4f), bodyRect, top, bottom, lineWidth)
+        fillOutlined(capsule(bodyRect), bodyRect, top, bottom, lineWidth)
         val headRect = Rect(Offset(rect.center.x, rect.top + rect.height * 0.27f), rect.width * 0.27f)
         fillOutlined(oval(headRect), headRect, top, bottom, lineWidth)
     }

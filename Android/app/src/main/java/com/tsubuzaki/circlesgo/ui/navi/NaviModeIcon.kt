@@ -49,7 +49,7 @@ private fun DrawScope.drawRoute(drawing: IconDrawing, side: Float) = with(drawin
     val points = units(
         listOf(0.14f to 0.86f, 0.14f to 0.54f, 0.44f to 0.54f, 0.44f to 0.2f, 0.8f to 0.2f, 0.8f to 0.58f), side
     )
-    drawLine(points, blue, side * 0.11f)
+    drawRouteLine(points, blue, side * 0.11f)
     drawDot(points.first(), 0.09f * side, green)
     drawDot(points.last(), 0.1f * side, red)
 }
@@ -61,7 +61,7 @@ private fun DrawScope.drawColors(drawing: IconDrawing, side: Float) = with(drawi
         listOf(0.44f to 0.18f, 0.44f to 0.82f, 0.76f to 0.82f) to pink,
         listOf(0.76f to 0.82f, 0.76f to 0.18f) to cyan
     )
-    for ((leg, color) in legs) drawLine(units(leg, side), color, side * 0.11f)
+    for ((leg, color) in legs) drawRouteLine(units(leg, side), color, side * 0.11f)
     drawDot(Offset(0.14f * side, 0.86f * side), 0.08f * side, green)
     for ((leg, color) in legs) {
         val end = leg.last()

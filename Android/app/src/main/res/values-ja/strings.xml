@@ -4,13 +4,14 @@
 
     <!-- Login -->
     <string name="login_title">「サークルズ」へようこそ</string>
-    <string name="login_hero_map_title">会場マップ</string>
-    <string name="login_hero_map_description">コミケの前でも、当日でも簡単にマップを見て計画する</string>
-    <string name="login_hero_catalog_title">サークルデータ</string>
-    <string name="login_hero_catalog_description">インターネットに接続できなくても、サークルの情報にアクセスできる</string>
-    <string name="login_hero_favorites_title">お気に入りを管理</string>
-    <string name="login_hero_favorites_description">好きなサークルに色付けて、コミケ当日に簡単に見分ける</string>
-    <string name="login_sign_in_prompt">Circle.msでログインするには、コミケWebカタログ・有料プラン（Gold会員）を契約する必要があります。</string>
+    <string name="login_hero_catalog_title">コミケをチェック</string>
+    <string name="login_hero_catalog_description">カタログをダウンロードして、サークルや企業ブースをオフラインで確認できます。</string>
+    <string name="login_hero_favorites_title">お気に入りを色分け</string>
+    <string name="login_hero_favorites_description">マップで色分けしたサークルを見つけたり、ホール別に絞り込んだりできます。</string>
+    <string name="login_hero_guide_description">お気に入りを回るルートを案内。通れない通路は迂回できます。</string>
+    <string name="login_hero_buys_title">宝物リストと共同購入</string>
+    <string name="login_hero_buys_description">予算を確認しながら、リストを友達と共有して買い物を分担できます。</string>
+    <string name="login_sign_in_prompt">Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。</string>
     <string name="login_sign_in">Circle.msでログイン</string>
     <string name="login_demo_mode">デモモードを試す</string>
 

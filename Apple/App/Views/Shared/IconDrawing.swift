@@ -4,6 +4,14 @@ import UIKit
 /// Colours and pieces shared by the hand-drawn icons.
 enum IconDrawing {
 
+    static func cornerRadius(for shortEdge: CGFloat) -> CGFloat {
+        shortEdge * 0.2
+    }
+
+    static func roundedRect(_ rect: CGRect) -> Path {
+        Path(roundedRect: rect, cornerRadius: cornerRadius(for: min(rect.width, rect.height)), style: .continuous)
+    }
+
     static func polyline(_ points: [CGPoint]) -> Path {
         var path = Path()
         path.addLines(points)
@@ -17,6 +25,13 @@ enum IconDrawing {
                        style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 
+    static func drawRoute(
+        in context: inout GraphicsContext, through points: [CGPoint], color: Color, width: CGFloat
+    ) {
+        drawLine(in: &context, through: points, color: outline, width: width * 1.5)
+        drawLine(in: &context, through: points, color: color, width: width * 0.85)
+    }
+
     static func drawDot(in context: inout GraphicsContext, at center: CGPoint, radius: CGFloat, color: Color) {
         let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2.0, height: radius * 2.0)
         let dot = Path(ellipseIn: rect)
@@ -25,17 +40,17 @@ enum IconDrawing {
     }
 
     /// A shopping bag filling `rect`: a tall body, with a handle rising out from behind it.
-    static func drawBag(in context: inout GraphicsContext, rect: CGRect, body: Color, handle: Color) {
-        let outline = rect.width * 0.045
+    static func drawBag(in context: inout GraphicsContext, rect: CGRect, top: Color, bottom: Color) {
+        let lineWidth = rect.height * 0.05
         let band = rect.width * 0.11
         let handleRect = CGRect(x: rect.minX + rect.width * 0.2, y: rect.minY + band / 2.0,
                                 width: rect.width * 0.6, height: rect.height * 0.5)
-        let handlePath = Path(roundedRect: handleRect, cornerRadius: rect.width * 0.2, style: .continuous)
-        context.stroke(handlePath, with: .color(handle), lineWidth: band)
-        let bodyRect = CGRect(x: rect.minX + outline / 2.0, y: rect.minY + rect.height * 0.22,
-                              width: rect.width - outline, height: rect.height * 0.78 - outline / 2.0)
-        let bag = Path(roundedRect: bodyRect, cornerRadius: rect.width * 0.13, style: .continuous)
-        fillOutlined(in: &context, bag, in: bodyRect, top: body, bottom: handle, lineWidth: outline)
+        let handlePath = roundedRect(handleRect)
+        context.stroke(handlePath, with: .color(outline), lineWidth: band)
+        let bodyRect = CGRect(x: rect.minX + lineWidth / 2.0, y: rect.minY + rect.height * 0.22,
+                              width: rect.width - lineWidth, height: rect.height * 0.78 - lineWidth / 2.0)
+        let bag = roundedRect(bodyRect)
+        fillOutlined(in: &context, bag, in: bodyRect, top: top, bottom: bottom, lineWidth: lineWidth)
     }
 
     /// Fills `path` with a top-to-bottom gradient across `rect`, then outlines it.

@@ -27,7 +27,7 @@ struct BoothRegisterOnboardingIcon: View {
     private func drawInventory(in context: inout GraphicsContext, side: CGFloat) {
         let lw = side * 0.045
         let boxRect = CGRect(x: 0.08 * side, y: 0.16 * side, width: 0.66 * side, height: 0.68 * side)
-        let box = Path(roundedRect: boxRect, cornerRadius: 0.14 * side, style: .continuous)
+        let box = IconDrawing.roundedRect(boxRect)
         IconDrawing.fillOutlined(
             in: &context, box, in: boxRect,
             top: IconDrawing.orange, bottom: IconDrawing.deepOrange, lineWidth: lw
@@ -74,7 +74,7 @@ struct BoothRegisterOnboardingIcon: View {
                 width: tile,
                 height: tile
             )
-            let path = Path(roundedRect: rect, cornerRadius: 0.1 * side, style: .continuous)
+            let path = IconDrawing.roundedRect(rect)
             IconDrawing.fillOutlined(
                 in: &context, path, in: rect,
                 top: colors[idx].0, bottom: colors[idx].1, lineWidth: lw
@@ -85,13 +85,13 @@ struct BoothRegisterOnboardingIcon: View {
     private func drawCalculation(in context: inout GraphicsContext, side: CGFloat) {
         let lw = side * 0.045
         let bodyRect = CGRect(x: 0.14 * side, y: 0.06 * side, width: 0.72 * side, height: 0.88 * side)
-        let body = Path(roundedRect: bodyRect, cornerRadius: 0.16 * side, style: .continuous)
+        let body = IconDrawing.roundedRect(bodyRect)
         IconDrawing.fillOutlined(
             in: &context, body, in: bodyRect,
             top: IconDrawing.cyan, bottom: IconDrawing.deepCyan, lineWidth: lw
         )
         let screenRect = CGRect(x: 0.24 * side, y: 0.16 * side, width: 0.52 * side, height: 0.22 * side)
-        let screen = Path(roundedRect: screenRect, cornerRadius: 0.06 * side, style: .continuous)
+        let screen = IconDrawing.roundedRect(screenRect)
         context.fill(screen, with: .color(.white.opacity(0.92)))
 
         for row in 0..<2 {
