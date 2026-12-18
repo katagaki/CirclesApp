@@ -2,17 +2,13 @@ package com.tsubuzaki.circlesgo.ui.login
 
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +28,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
-import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingHero
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIcon
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIconKind
 import com.tsubuzaki.circlesgo.ui.shared.OnboardingRow
@@ -54,22 +49,11 @@ fun LoginView(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
-                    .statusBarsPadding().padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                RouteOnboardingHero(Modifier.widthIn(max = 220.dp))
-            }
+            LoginHero()
             Column(
                 modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.login_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold
-                )
                 OnboardingRow(
                     stringResource(R.string.login_hero_catalog_title),
                     stringResource(R.string.login_hero_catalog_description)
