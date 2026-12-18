@@ -7,7 +7,12 @@ struct MyAboutSection: View {
     var body: some View {
         Section {
             Link(destination: FeedbackLink.url) {
-                Text("More.SendFeedback")
+                HStack {
+                    Text("More.SendFeedback")
+                    Spacer()
+                    Image(systemName: "safari")
+                        .foregroundStyle(.foreground.opacity(0.5))
+                }
             }
             .tint(.primary)
             Link(destination: URL(string: sourceCodeURL)!) {
