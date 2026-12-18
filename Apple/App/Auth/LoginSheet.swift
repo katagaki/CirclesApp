@@ -3,11 +3,31 @@ import SwiftUI
 struct LoginSheetModifier: ViewModifier {
 
     @Environment(Authenticator.self) var authenticator
+    @Environment(Unifier.self) var unifier
+
+    @State var isPresentingLogin: Bool = false
 
     func body(content: Content) -> some View {
-        @Bindable var authenticator = authenticator
         content
-            .sheet(isPresented: $authenticator.isAuthenticating) {
+            .onChange(of: authenticator.isAuthenticating, initial: true) { _, isAuthenticating in
+                if isAuthenticating {
+                    if unifier.isPresenting {
+                        unifier.isMyComiketPresenting = false
+                        unifier.close()
+                        Task {
+                            try? await Task.sleep(for: .seconds(0.4))
+                            if authenticator.isAuthenticating {
+                                isPresentingLogin = true
+                            }
+                        }
+                    } else {
+                        isPresentingLogin = true
+                    }
+                } else {
+                    isPresentingLogin = false
+                }
+            }
+            .sheet(isPresented: $isPresentingLogin) {
                 authenticator.didFinishAuthenticating = true
             } content: {
                 LoginView()
