@@ -51,6 +51,9 @@ struct MyAccountSection: View {
                 }
                 .padding(.vertical, 2.0)
             }
+            .alignmentGuide(.listRowSeparatorLeading) { dimensions in
+                dimensions[.leading]
+            }
             MyAccountSwitchButton()
         }
     }

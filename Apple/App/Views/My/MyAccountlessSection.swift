@@ -13,6 +13,9 @@ struct MyAccountlessSection: View {
                     .lineLimit(1)
             }
             .padding(.vertical, 2.0)
+            .alignmentGuide(.listRowSeparatorLeading) { dimensions in
+                dimensions[.leading]
+            }
             MyAccountSwitchButton()
         }
     }
