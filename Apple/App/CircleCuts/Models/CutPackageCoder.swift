@@ -253,6 +253,7 @@ enum CutPackageCoder {
         let renderer = CircleCutRenderer()
         let rendered = renderer.renderCanvas(document: document)
         let maxDimension: CGFloat = 512
+        guard rendered.size.height > 0, rendered.size.width > 0 else { return nil }
         let aspect = rendered.size.width / rendered.size.height
         let thumbSize: CGSize
         if aspect > 1 {

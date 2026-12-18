@@ -30,9 +30,9 @@ struct PaymentSheet: View {
 
                 Section("Register.Payment.Received") {
                     HStack {
-                        Text("¥").foregroundStyle(.secondary)
-                        TextField("0", value: $paid, format: .number)
-                            .keyboardType(.numberPad)
+                        Text(currency.symbol).foregroundStyle(.secondary)
+                        TextField("0", value: currency.input($paid), format: .number.precision(.fractionLength(currency == .yen ? 0 : 2)))
+                            .keyboardType(currency == .yen ? .numberPad : .decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.title.weight(.semibold))
                             .monospacedDigit()
@@ -90,14 +90,14 @@ struct PaymentSheet: View {
                     .disabled(paid < cart.subtotal)
                 }
             }
-            .sheet(isPresented: $showConfirmed) {
+            .sheet(isPresented: $showConfirmed, onDismiss: {
+                confirmedTx = nil
+                paid = 0
+                onConfirmed()
+            }) {
                 if let transaction = confirmedTx {
                     ConfirmedSheet(transaction: transaction, paid: paid) {
                         showConfirmed = false
-                        confirmedTx = nil
-                        cart.clear()
-                        paid = 0
-                        onConfirmed()
                     }
                 }
             }
@@ -105,9 +105,9 @@ struct PaymentSheet: View {
     }
 
     private func confirm() {
-        guard paid >= cart.subtotal else { return }
+        guard !cart.isEmpty, paid >= cart.subtotal else { return }
         let transaction = SaleTransaction(
-            number: cart.transactionNumber,
+            number: (day.transactions.map(\.number).max() ?? 0) + 1,
             timestamp: Date(),
             total: cart.subtotal
         )
@@ -126,12 +126,11 @@ struct PaymentSheet: View {
             }
         }
         try? context.save()
-        cart.transactionNumber += 1
+        cart.clear()
         if showReceiptScreen {
             confirmedTx = transaction
             showConfirmed = true
         } else {
-            cart.clear()
             paid = 0
             onConfirmed()
         }

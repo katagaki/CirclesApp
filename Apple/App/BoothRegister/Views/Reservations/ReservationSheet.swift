@@ -81,9 +81,9 @@ struct ReservationSheet: View {
                     HStack {
                         Text("Register.Reservation.Discount")
                         Spacer()
-                        Text(verbatim: "−").foregroundStyle(.secondary)
-                        TextField("0", value: $discount, format: .number)
-                            .keyboardType(.numberPad)
+                        Text(verbatim: "−" + currency.symbol).foregroundStyle(.secondary)
+                        TextField("0", value: currency.input($discount), format: .number.precision(.fractionLength(currency == .yen ? 0 : 2)))
+                            .keyboardType(currency == .yen ? .numberPad : .decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
                             .frame(maxWidth: 120)

@@ -10,7 +10,7 @@ struct AddEventSheet: View {
     @State private var booth: String = ""
     @State private var selectedColor: String = Brand.paletteSwatches[0]
     @State private var draftDays: [DraftDay] = [
-        DraftDay(date: Date(), label: "初日")
+        DraftDay(date: Date(), label: String(localized: "Register.Event.FirstDay"))
     ]
 
     var body: some View {
@@ -34,12 +34,13 @@ struct AddEventSheet: View {
                                     .foregroundStyle(.red)
                             }
                             .buttonStyle(.borderless)
+                            .disabled(draftDays.count <= 1)
                         }
                     }
                     Button {
                         let last = draftDays.last?.date ?? Date()
-                        let next = last.addingTimeInterval(86400)
-                        draftDays.append(DraftDay(date: next, label: "\(draftDays.count + 1)日目"))
+                        guard let next = Calendar.current.date(byAdding: .day, value: 1, to: last) else { return }
+                        draftDays.append(DraftDay(date: next, label: String(localized: "Register.Event.Day \(draftDays.count + 1)")))
                     } label: {
                         Label("Register.Event.Add.Day.Add", systemImage: "plus")
                     }

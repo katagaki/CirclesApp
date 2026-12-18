@@ -47,8 +47,6 @@ final class BoothEvent {
         if today > last { return .past }
         return .today
     }
-
-    var isLive: Bool { timing == .today }
 }
 
 enum BoothEventTiming {

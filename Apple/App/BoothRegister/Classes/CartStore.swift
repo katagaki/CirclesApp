@@ -6,7 +6,6 @@ import SwiftUI
 @Observable
 final class CartStore {
     var lines: [CartItem] = []
-    var transactionNumber: Int = 24
 
     var subtotal: Int { lines.reduce(0) { $0 + $1.subtotal } }
     var count: Int { lines.reduce(0) { $0 + $1.qty } }

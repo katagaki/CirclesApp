@@ -9,14 +9,67 @@ final class EditorState {
         didSet { documentRevision += 1 }
     }
 
-    var selectedImageID: UUID?
-    var selectedTextID: UUID?
-    var selectedShapeID: UUID?
+    enum Panel {
+        case template, settings, export, layers, selection
+    }
 
-    var showTemplatePicker: Bool = false
-    var showProjectSettings: Bool = false
-    var showExportSheet: Bool = false
-    var showLayerManager: Bool = false
+    var panel: Panel? {
+        didSet {
+            if panel != .selection { selection = nil }
+        }
+    }
+
+    private enum Selection {
+        case image(UUID), text(UUID), shape(UUID)
+    }
+
+    private var selection: Selection? {
+        didSet {
+            if selection != nil {
+                panel = .selection
+            } else if panel == .selection {
+                panel = nil
+            }
+        }
+    }
+
+    var selectedImageID: UUID? {
+        get {
+            if case .image(let id) = selection { return id }
+            return nil
+        }
+        set {
+            if let newValue { selection = .image(newValue) }
+            else if selectedImageID != nil { selection = nil }
+        }
+    }
+
+    var selectedTextID: UUID? {
+        get {
+            if case .text(let id) = selection { return id }
+            return nil
+        }
+        set {
+            if let newValue { selection = .text(newValue) }
+            else if selectedTextID != nil { selection = nil }
+        }
+    }
+
+    var selectedShapeID: UUID? {
+        get {
+            if case .shape(let id) = selection { return id }
+            return nil
+        }
+        set {
+            if let newValue { selection = .shape(newValue) }
+            else if selectedShapeID != nil { selection = nil }
+        }
+    }
+
+    func toggle(_ target: Panel) {
+        panel = panel == target ? nil : target
+    }
+
     var showSquiggleEditor: Bool = false
 
     var documentRevision: Int = 0
@@ -39,8 +92,9 @@ final class EditorState {
         document.backgroundColor = nil
     }
 
-    func setBackgroundImage(_ image: UIImage) {
-        guard let data = image.pngData() else { return }
+    func setBackgroundImage(_ image: UIImage) async {
+        let encoded = await Task.detached(priority: .userInitiated) { image.pngData() }.value
+        guard let data = encoded, !Task.isCancelled else { return }
         document.backgroundImage = ImageElement(imageData: data, isBackground: true)
     }
 
@@ -48,8 +102,9 @@ final class EditorState {
         document.backgroundImage = nil
     }
 
-    func addOverlayImage(_ image: UIImage) {
-        guard let data = image.pngData() else { return }
+    func addOverlayImage(_ image: UIImage) async {
+        let encoded = await Task.detached(priority: .userInitiated) { image.pngData() }.value
+        guard let data = encoded, !Task.isCancelled else { return }
         let element = ImageElement(imageData: data, isBackground: false)
         document.layers.append(.image(element))
         selectedImageID = element.id

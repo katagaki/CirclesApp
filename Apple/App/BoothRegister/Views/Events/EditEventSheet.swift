@@ -44,13 +44,14 @@ struct EditEventSheet: View {
                                     .foregroundStyle(.red)
                             }
                             .buttonStyle(.borderless)
+                            .disabled(draftDays.count <= 1)
                             .disabled(hasRecords(draft))
                         }
                     }
                     Button {
                         let last = draftDays.last?.date ?? Date()
-                        let next = last.addingTimeInterval(86400)
-                        draftDays.append(DraftDay(date: next, label: "\(draftDays.count + 1)日目"))
+                        guard let next = Calendar.current.date(byAdding: .day, value: 1, to: last) else { return }
+                        draftDays.append(DraftDay(date: next, label: String(localized: "Register.Event.Day \(draftDays.count + 1)")))
                     } label: {
                         Label("Register.Event.Add.Day.Add", systemImage: "plus")
                     }

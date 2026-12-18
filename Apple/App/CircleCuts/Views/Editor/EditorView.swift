@@ -10,10 +10,11 @@ struct EditorView: View {
 
     private var useInspector: Bool { horizontalSizeClass == .regular }
 
-    private var isAnySheetActive: Bool {
-        editor.showTemplatePicker || editor.showProjectSettings || editor.showExportSheet ||
-        editor.showLayerManager ||
-        editor.selectedTextID != nil || editor.selectedShapeID != nil || editor.selectedImageID != nil
+    private var panelPresented: Binding<Bool> {
+        Binding(
+            get: { editor.panel != nil && !(useInspector && editor.panel == .layers) },
+            set: { if !$0 { editor.panel = nil } }
+        )
     }
 
     var body: some View {
@@ -37,72 +38,44 @@ struct EditorView: View {
             .safeAreaInset(edge: .bottom) {
                 ToolbarPanelView(editor: editor, transitionNamespace: transitionNamespace)
             }
-            .onChange(of: isAnySheetActive) { _, isActive in
-                if isActive {
-                    sheetDetent = .height(300)
-                }
-            }
-            .onChange(of: editor.selectedTextID) { _, _ in
-                if editor.selectedTextID != nil { sheetDetent = .height(300) }
-            }
-            .onChange(of: editor.selectedShapeID) { _, _ in
-                if editor.selectedShapeID != nil { sheetDetent = .height(300) }
-            }
-            .onChange(of: editor.selectedImageID) { _, _ in
-                if editor.selectedImageID != nil { sheetDetent = .height(300) }
+            .onChange(of: editor.panel) {
+                sheetDetent = .height(300)
             }
             .onChange(of: editor.document.template.canvasSize) {
                 zoomResetToken += 1
             }
-            // Sheets (inspector on iPad, sheet on iPhone)
-            .adaptiveSheet(isPresented: $editor.showTemplatePicker, useInspector: useInspector) {
-                TemplatePickerView(editor: editor)
-                    .presentationDetents([.large])
-                    .presentationContentInteraction(.scrolls)
-            }
-            .adaptiveSheet(isPresented: $editor.showProjectSettings, useInspector: useInspector) {
-                ProjectSettingsView(editor: editor)
-                    .presentationDetents([.height(300), .large], selection: $sheetDetent)
-                    .presentationBackgroundInteraction(.enabled)
-                    .presentationContentInteraction(.scrolls)
-                    .interactiveDismissDisabled()
-            }
-            .adaptiveSheet(isPresented: $editor.showExportSheet, useInspector: useInspector) {
-                ExportSheetView(editor: editor)
-                    .presentationDetents([.medium, .large], selection: $exportSheetDetent)
-                    .presentationContentInteraction(.scrolls)
-            }
-            // Layer manager: left sidebar on iPad (handled above), sheet on iPhone
-            .sheet(isPresented: Binding(
-                get: { !useInspector && editor.showLayerManager },
-                set: { if !$0 { editor.showLayerManager = false } }
-            )) {
-                LayerManagerView(editor: editor)
-                    .presentationDetents([.height(300), .large], selection: $sheetDetent)
-                    .presentationBackgroundInteraction(.enabled)
-                    .presentationContentInteraction(.scrolls)
-                    .interactiveDismissDisabled()
-                    .navigationTransition(.zoom(sourceID: "layerManager", in: transitionNamespace))
-            }
-            .adaptiveSheet(isPresented: Binding(
-                get: {
-                    editor.selectedTextID != nil
-                    || editor.selectedShapeID != nil
-                    || editor.selectedImageID != nil
-                },
-                set: {
-                    if !$0 {
-                        editor.selectedTextID = nil
-                        editor.selectedShapeID = nil
-                        editor.selectedImageID = nil
-                    }
+            .adaptiveSheet(isPresented: panelPresented, useInspector: useInspector) {
+                switch editor.panel {
+                case .template:
+                    TemplatePickerView(editor: editor)
+                        .presentationDetents([.large])
+                        .presentationContentInteraction(.scrolls)
+                case .settings:
+                    ProjectSettingsView(editor: editor)
+                        .presentationDetents([.height(300), .large], selection: $sheetDetent)
+                        .presentationBackgroundInteraction(.enabled)
+                        .presentationContentInteraction(.scrolls)
+                        .interactiveDismissDisabled()
+                case .export:
+                    ExportSheetView(editor: editor)
+                        .presentationDetents([.medium, .large], selection: $exportSheetDetent)
+                        .presentationContentInteraction(.scrolls)
+                case .layers:
+                    LayerManagerView(editor: editor)
+                        .presentationDetents([.height(300), .large], selection: $sheetDetent)
+                        .presentationBackgroundInteraction(.enabled)
+                        .presentationContentInteraction(.scrolls)
+                        .interactiveDismissDisabled()
+                        .navigationTransition(.zoom(sourceID: "layerManager", in: transitionNamespace))
+                case .selection:
+                    SelectedElementInspectorView(editor: editor)
+                        .presentationDetents([.height(100), .height(300), .large], selection: $sheetDetent)
+                        .presentationBackgroundInteraction(.enabled)
+                        .presentationContentInteraction(.scrolls)
+                        .interactiveDismissDisabled()
+                case nil:
+                    EmptyView()
                 }
-            ), useInspector: useInspector) {
-                SelectedElementInspectorView(editor: editor)
-                    .presentationDetents([.height(100), .height(300), .large], selection: $sheetDetent)
-                    .presentationBackgroundInteraction(.enabled)
-                    .presentationContentInteraction(.scrolls)
-                    .interactiveDismissDisabled()
             }
             .fullScreenCover(isPresented: $editor.showSquiggleEditor) {
                 SquiggleEditorView(editor: editor)
@@ -110,7 +83,7 @@ struct EditorView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        editor.showExportSheet = true
+                        editor.panel = .export
                     } label: {
                         Label(String(localized: "Cuts.Toolbar.Export"), systemImage: "square.and.arrow.up")
                     }
@@ -118,31 +91,31 @@ struct EditorView: View {
                 if useInspector {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            editor.showTemplatePicker.toggle()
+                            editor.toggle(.template)
                         } label: {
                             Label(String(localized: "Cuts.Toolbar.Template"), systemImage: "rectangle.on.rectangle")
                         }
-                        .tint(editor.showTemplatePicker ? .accentColor : nil)
+                        .tint(editor.panel == .template ? .accentColor : nil)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            editor.showProjectSettings.toggle()
+                            editor.toggle(.settings)
                         } label: {
                             Label(String(localized: "Cuts.Toolbar.Document"), systemImage: "doc.badge.gearshape")
                         }
-                        .tint(editor.showProjectSettings ? .accentColor : nil)
+                        .tint(editor.panel == .settings ? .accentColor : nil)
                     }
                 }
                 if !useInspector {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button {
-                                editor.showTemplatePicker.toggle()
+                                editor.toggle(.template)
                             } label: {
                                 Label(String(localized: "Cuts.More.Template"), systemImage: "rectangle.on.rectangle")
                             }
                             Button {
-                                editor.showProjectSettings.toggle()
+                                editor.toggle(.settings)
                             } label: {
                                 Label(String(localized: "Cuts.More.DocumentSettings"), systemImage: "doc.badge.gearshape")
                             }

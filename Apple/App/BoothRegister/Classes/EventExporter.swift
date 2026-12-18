@@ -43,6 +43,7 @@ enum EventExporter {
 
     private static func csv(for day: BoothEventDay) -> String {
         let fmt = ISO8601DateFormatter()
+        fmt.timeZone = .current
         fmt.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime]
         var lines = [columnHeaders.map(csvField).joined(separator: ",")]
         for transaction in sortedTransactions(day) {
@@ -57,7 +58,7 @@ enum EventExporter {
     }
 
     private static func csvField(_ value: String) -> String {
-        guard value.contains(where: { ",\"\n".contains($0) }) else { return value }
+        guard value.rangeOfCharacter(from: CharacterSet(charactersIn: ",\"\r\n")) != nil else { return value }
         return "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
     }
 
@@ -70,18 +71,23 @@ enum EventExporter {
     private static func xlsxData(for event: BoothEvent) -> Data {
         let days = event.sortedDays
         var usedNames = Set<String>()
-        let names = days.enumerated().map { sheetName($0.element.label, index: $0.offset, used: &usedNames) }
+        let names = days.isEmpty ? ["Sheet1"] : days.enumerated().map { sheetName($0.element.label, index: $0.offset, used: &usedNames) }
 
         var zip = ZipWriter()
-        zip.add("[Content_Types].xml", xml(contentTypes(sheetCount: days.count)))
+        zip.add("[Content_Types].xml", xml(contentTypes(sheetCount: names.count)))
         zip.add("_rels/.rels", xml("""
             <Relationships xmlns="\(relsNS)">\
             <Relationship Id="rId1" Type="\(officeRelNS)/officeDocument" Target="xl/workbook.xml"/>\
             </Relationships>
             """))
         zip.add("xl/workbook.xml", xml(workbook(names: names)))
-        zip.add("xl/_rels/workbook.xml.rels", xml(workbookRels(sheetCount: days.count)))
+        zip.add("xl/_rels/workbook.xml.rels", xml(workbookRels(sheetCount: names.count)))
         zip.add("xl/styles.xml", xml(styles))
+        if days.isEmpty {
+            zip.add("xl/worksheets/sheet1.xml", xml("""
+                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>
+                """))
+        }
         for (index, day) in days.enumerated() {
             zip.add("xl/worksheets/sheet\(index + 1).xml", xml(worksheet(for: day)))
         }

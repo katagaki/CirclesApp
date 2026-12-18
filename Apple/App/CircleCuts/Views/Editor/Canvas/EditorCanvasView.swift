@@ -20,7 +20,7 @@ struct EditorCanvasView: View {
             }
 
             // Layers (images and text in unified z-order)
-            ForEach(Array(editor.document.layers.enumerated()), id: \.element.id) { index, layer in
+            ForEach(editor.document.layers, id: \.id) { layer in
                 let isSelected = isLayerSelected(layer)
                 Group {
                     switch layer {
@@ -28,10 +28,13 @@ struct EditorCanvasView: View {
                         OverlayImageView(
                             element: Binding(
                                 get: {
-                                    if case .image(let img) = editor.document.layers[safe: index] { return img }
+                                    if case .image(let img) = editor.document.layers.first(where: { $0.id == layer.id }) { return img }
                                     return imageEl
                                 },
-                                set: { editor.document.layers[index] = .image($0) }
+                                set: { value in
+                                    guard let index = editor.document.layers.firstIndex(where: { $0.id == layer.id }) else { return }
+                                    editor.document.layers[index] = .image(value)
+                                }
                             ),
                             canvasSize: canvasSize,
                             isSelected: isSelected,
@@ -41,10 +44,13 @@ struct EditorCanvasView: View {
                         TextElementView(
                             element: Binding(
                                 get: {
-                                    if case .text(let txt) = editor.document.layers[safe: index] { return txt }
+                                    if case .text(let txt) = editor.document.layers.first(where: { $0.id == layer.id }) { return txt }
                                     return textEl
                                 },
-                                set: { editor.document.layers[index] = .text($0) }
+                                set: { value in
+                                    guard let index = editor.document.layers.firstIndex(where: { $0.id == layer.id }) else { return }
+                                    editor.document.layers[index] = .text(value)
+                                }
                             ),
                             canvasSize: canvasSize,
                             isSelected: isSelected,
@@ -54,10 +60,13 @@ struct EditorCanvasView: View {
                         ShapeElementView(
                             element: Binding(
                                 get: {
-                                    if case .shape(let shp) = editor.document.layers[safe: index] { return shp }
+                                    if case .shape(let shp) = editor.document.layers.first(where: { $0.id == layer.id }) { return shp }
                                     return shapeEl
                                 },
-                                set: { editor.document.layers[index] = .shape($0) }
+                                set: { value in
+                                    guard let index = editor.document.layers.firstIndex(where: { $0.id == layer.id }) else { return }
+                                    editor.document.layers[index] = .shape(value)
+                                }
                             ),
                             canvasSize: canvasSize,
                             isSelected: isSelected,

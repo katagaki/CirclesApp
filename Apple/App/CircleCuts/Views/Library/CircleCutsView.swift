@@ -7,6 +7,7 @@ struct CircleCutsView: View {
 
     @State private var library = CutLibrary()
     @State private var path: [UUID] = []
+    @State private var importFailed = false
     @State private var isImporting: Bool = false
     @State private var pendingDelete: CutLibraryItem?
 
@@ -46,10 +47,17 @@ struct CircleCutsView: View {
             library.reload()
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.circleCut]) { result in
-            guard case .success(let url) = result else { return }
             Task {
-                try? await library.importPackage(at: url)
+                do {
+                    try await library.importPackage(at: result.get())
+                } catch let error as CocoaError where error.code == .userCancelled {
+                } catch {
+                    importFailed = true
+                }
             }
+        }
+        .alert("Cuts.Projects.ImportFailed", isPresented: $importFailed) {
+            Button(role: .cancel) {}
         }
         .confirmationDialog(
             "Cuts.Projects.DeleteConfirmation",

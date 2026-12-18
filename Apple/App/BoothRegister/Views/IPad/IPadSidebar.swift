@@ -43,7 +43,7 @@ struct IPadSidebar: View {
                             .buttonStyle(.plain)
                         }
                     } label: {
-                        EventSidebarRow(event: event, isLive: event.isLive)
+                        EventSidebarRow(event: event)
                             .contextMenu {
                                 ExportMenu(event: event, currentDay: exportDay(for: event))
                                 Section {
@@ -169,27 +169,5 @@ struct IPadSidebar: View {
             SubNavRow(id: .transactions, labelKey: "Register.Event.Detail.Transactions.List", icon: "doc.text", badge: txCount),
             SubNavRow(id: .reservations, labelKey: "Register.Event.Detail.Reservations", icon: "person.2", badge: resCount)
         ]
-    }
-}
-
-private struct EventSidebarRow: View {
-    var event: BoothEvent
-    var isLive: Bool
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Circle().fill(event.color).frame(width: 8, height: 8)
-            Text(event.name).lineLimit(1)
-            Spacer(minLength: 0)
-            if isLive {
-                Text("Register.Events.Live")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.green)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.green.opacity(0.18), in: Capsule())
-            }
-        }
-        .contentShape(Rectangle())
     }
 }

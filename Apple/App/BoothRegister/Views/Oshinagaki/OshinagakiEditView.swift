@@ -11,11 +11,24 @@ struct OshinagakiEditView: View {
     @State private var photosPick: PhotosPickerItem?
     @State private var selectedItemID: PersistentIdentifier?
 
+    @State private var imageData: Data?
+    @State private var regions: [PersistentIdentifier: CGRect]
+
+    init(event: BoothEvent, day: BoothEventDay) {
+        self.event = event
+        self.day = day
+        _imageData = State(initialValue: event.oshinagakiImage)
+        _regions = State(initialValue: Dictionary(uniqueKeysWithValues: event.items.filter { $0.hasRegion }.map {
+            ($0.persistentModelID, $0.regionRect)
+        }))
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 OshinagakiEditCanvas(
-                    imageData: event.oshinagakiImage,
+                    imageData: imageData,
+                    regions: $regions,
                     items: event.items,
                     selectedItemID: $selectedItemID
                 )
@@ -50,6 +63,10 @@ struct OshinagakiEditView: View {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .confirm) {
+                        event.oshinagakiImage = imageData
+                        for item in event.items {
+                            item.regionRect = regions[item.persistentModelID] ?? .zero
+                        }
                         try? context.save()
                         dismiss()
                     }
@@ -72,7 +89,7 @@ struct OshinagakiEditView: View {
                         VStack(spacing: 4) {
                             ZStack(alignment: .bottomTrailing) {
                                 ItemThumbnail(name: item.name, photoData: item.photoData, size: 56, cornerRadius: 12)
-                                if item.hasRegion {
+                                if regions[item.persistentModelID] != nil {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(.white, .green)
                                         .background(Color(.systemBackground), in: Circle())
@@ -101,30 +118,26 @@ struct OshinagakiEditView: View {
 
     private func loadPhoto(_ item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { photosPick = nil }
         if let data = try? await item.loadTransferable(type: Data.self) {
-            await MainActor.run {
-                event.oshinagakiImage = data
-                try? context.save()
-            }
+            imageData = data
         }
     }
 
     private func selectItem(_ item: InventoryItem) {
-        if !item.hasRegion {
-            item.regionRect = CGRect(x: 0.35, y: 0.4, width: 0.30, height: 0.20)
+        if regions[item.persistentModelID] == nil {
+            regions[item.persistentModelID] = CGRect(x: 0.35, y: 0.4, width: 0.30, height: 0.20)
         }
         selectedItemID = item.persistentModelID
     }
 
     private func deleteSelectedRegion() {
-        guard let id = selectedItemID,
-              let item = event.items.first(where: { $0.persistentModelID == id }) else { return }
-        item.regionRect = .zero
+        if let id = selectedItemID { regions[id] = nil }
         selectedItemID = nil
     }
 
     private func clearAllRegions() {
-        for item in event.items { item.regionRect = .zero }
+        regions.removeAll()
         selectedItemID = nil
     }
 }

@@ -110,16 +110,7 @@ struct RegisterView: View {
     @ViewBuilder
     private var oshinagakiContent: some View {
         if event.oshinagakiImage == nil && event.items.allSatisfy({ !$0.hasRegion }) {
-            ContentUnavailableView {
-                Label("Register.Oshinagaki.Empty.Title", systemImage: "photo.on.rectangle.angled")
-            } description: {
-                Text("Register.Oshinagaki.Empty.Description")
-            } actions: {
-                Button { showEdit = true } label: {
-                    Label("Register.Oshinagaki.Empty.Action", systemImage: "pencil")
-                }
-                .buttonStyle(.borderedProminent)
-            }
+            OshinagakiEmptyView(showEdit: $showEdit)
         } else {
             ZoomableOshinagakiCanvas(
                 imageData: event.oshinagakiImage,

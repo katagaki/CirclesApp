@@ -29,6 +29,11 @@ struct IPadRegisterView: View {
                         .reportGlobalFrame { flight.sidebarListAnchor = $0 }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if compact && cart.count > 0 {
+                    Color.clear.frame(height: POSCartBar.collapsedHeight + 32)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if compact && cart.count > 0 {
                     POSCartBar(cart: cart, flight: flight) { showPayment = true }
@@ -150,13 +155,17 @@ struct IPadRegisterView: View {
                     .listStyle(.plain)
                 }
             case .oshinagaki:
-                ZoomableOshinagakiCanvas(
-                    imageData: event.oshinagakiImage,
-                    items: event.items,
-                    day: day,
-                    cart: cart,
-                    onTap: { item, rect in tapOshinagaki(item, rect) }
-                )
+                if event.oshinagakiImage == nil && event.items.allSatisfy({ !$0.hasRegion }) {
+                    OshinagakiEmptyView(showEdit: $showEdit)
+                } else {
+                    ZoomableOshinagakiCanvas(
+                        imageData: event.oshinagakiImage,
+                        items: event.items,
+                        day: day,
+                        cart: cart,
+                        onTap: { item, rect in tapOshinagaki(item, rect) }
+                    )
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -180,7 +189,7 @@ struct IPadRegisterView: View {
                 ContentUnavailableView(
                     "Register.POS.Cart.Title",
                     systemImage: "cart",
-                    description: Text("Register.POS.Cart.Subtotal")
+                    description: Text("Register.POS.Cart.Empty.Description")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -221,6 +230,7 @@ struct IPadRegisterView: View {
 
     private func loadPhoto(_ item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { photosPick = nil }
         if let data = try? await item.loadTransferable(type: Data.self) {
             await MainActor.run {
                 event.oshinagakiImage = data

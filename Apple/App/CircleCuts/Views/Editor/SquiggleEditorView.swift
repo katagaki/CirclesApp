@@ -5,6 +5,9 @@ struct SquiggleEditorView: View {
     var editor: EditorState
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.displayScale) private var displayScale
+    @State private var canUndo = false
+    @State private var canRedo = false
     @State private var canvasView = PKCanvasView()
     @State private var activeTool: SquiggleTool = .pencil
     @State private var strokeColor: Color = .black
@@ -34,14 +37,16 @@ struct SquiggleEditorView: View {
                     activeTool: $activeTool,
                     strokeColor: $strokeColor,
                     strokeWidth: $strokeWidth,
-                    hasStrokes: $hasStrokes,
+                    onDrawingChanged: updateDrawingState,
                     canvasSize: editor.document.template.canvasSize
                 )
             }
             .ignoresSafeArea(.container, edges: .bottom)
-            .onAppear {
-                let renderer = CircleCutRenderer()
-                backgroundSnapshot = renderer.renderCanvas(document: editor.document)
+            .task {
+                let document = editor.document
+                backgroundSnapshot = await Task.detached(priority: .userInitiated) {
+                    CircleCutRenderer().renderCanvas(document: document)
+                }.value
             }
             .navigationTitle(String(localized: "Cuts.Squiggle.Title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -52,17 +57,19 @@ struct SquiggleEditorView: View {
 
                     Button {
                         canvasView.undoManager?.undo()
+                        updateDrawingState()
                     } label: {
                         Image(systemName: "arrow.uturn.backward")
                     }
-                    .disabled(!(canvasView.undoManager?.canUndo ?? false))
+                    .disabled(!canUndo)
 
                     Button {
                         canvasView.undoManager?.redo()
+                        updateDrawingState()
                     } label: {
                         Image(systemName: "arrow.uturn.forward")
                     }
-                    .disabled(!(canvasView.undoManager?.canRedo ?? false))
+                    .disabled(!canRedo)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) {
@@ -118,6 +125,12 @@ struct SquiggleEditorView: View {
         }
     }
 
+    private func updateDrawingState() {
+        hasStrokes = !canvasView.drawing.strokes.isEmpty
+        canUndo = canvasView.undoManager?.canUndo ?? false
+        canRedo = canvasView.undoManager?.canRedo ?? false
+    }
+
     private func confirmDrawing() {
         let drawing = canvasView.drawing
         guard !drawing.strokes.isEmpty else { return }
@@ -126,11 +139,13 @@ struct SquiggleEditorView: View {
         let lightTraits = UITraitCollection(userInterfaceStyle: .light)
         var image: UIImage!
         lightTraits.performAsCurrent {
-            let drawingScale = UITraitCollection.current.displayScale
-            image = drawing.image(from: bounds, scale: drawingScale)
+            image = drawing.image(from: bounds, scale: displayScale)
         }
-        editor.addOverlayImage(image)
-        dismiss()
+        guard let image else { return }
+        Task {
+            await editor.addOverlayImage(image)
+            dismiss()
+        }
     }
 }
 
@@ -139,11 +154,11 @@ struct SquiggleCanvasRepresentable: UIViewRepresentable {
     @Binding var activeTool: SquiggleEditorView.SquiggleTool
     @Binding var strokeColor: Color
     @Binding var strokeWidth: CGFloat
-    @Binding var hasStrokes: Bool
+    let onDrawingChanged: () -> Void
     let canvasSize: CGSize
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(hasStrokes: $hasStrokes)
+        Coordinator(onDrawingChanged: onDrawingChanged)
     }
 
     func makeUIView(context: Context) -> PKCanvasView {
@@ -175,14 +190,14 @@ struct SquiggleCanvasRepresentable: UIViewRepresentable {
     }
 
     class Coordinator: NSObject, PKCanvasViewDelegate {
-        var hasStrokes: Binding<Bool>
+        let onDrawingChanged: () -> Void
 
-        init(hasStrokes: Binding<Bool>) {
-            self.hasStrokes = hasStrokes
+        init(onDrawingChanged: @escaping () -> Void) {
+            self.onDrawingChanged = onDrawingChanged
         }
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-            hasStrokes.wrappedValue = !canvasView.drawing.strokes.isEmpty
+            DispatchQueue.main.async { self.onDrawingChanged() }
         }
     }
 }

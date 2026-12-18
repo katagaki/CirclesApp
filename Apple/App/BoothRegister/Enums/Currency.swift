@@ -13,8 +13,6 @@ enum Currency: String, CaseIterable, Identifiable {
         }
     }
 
-    // Fixed display-only conversion. Underlying amounts remain integer yen;
-    // this just controls how they're rendered when the user picks USD.
     private static let usdPerJpy: Double = 1.0 / 150.0
 
     // Quick "received amount" denominations, expressed in the underlying yen.
@@ -29,20 +27,39 @@ enum Currency: String, CaseIterable, Identifiable {
         }
     }
 
+    var symbol: String { self == .yen ? "¥" : "$" }
+
+    private static let yenFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.numberStyle = .decimal
+        formatter.positivePrefix = "¥"
+        formatter.negativePrefix = "-¥"
+        return formatter
+    }()
+
+    private static let dollarFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "USD"
+        return formatter
+    }()
+
     func format(_ amount: Int) -> String {
-        switch self {
-        case .yen:
-            let formatter = NumberFormatter()
-            formatter.numberStyle = .decimal
-            formatter.groupingSeparator = ","
-            return "¥" + (formatter.string(from: NSNumber(value: amount)) ?? String(amount))
-        case .dollar:
-            let usd = Double(amount) * Self.usdPerJpy
-            let formatter = NumberFormatter()
-            formatter.numberStyle = .currency
-            formatter.currencyCode = "USD"
-            formatter.locale = Locale(identifier: "en_US")
-            return formatter.string(from: NSNumber(value: usd)) ?? "$\(usd)"
-        }
+        let formatter = self == .yen ? Self.yenFormatter : Self.dollarFormatter
+        let value = self == .yen ? NSNumber(value: amount) : NSNumber(value: Double(amount) * Self.usdPerJpy)
+        return formatter.string(from: value) ?? value.stringValue
+    }
+
+    func input(_ yen: Binding<Int>) -> Binding<Double> {
+        let rate = self == .yen ? 1.0 : Self.usdPerJpy
+        return Binding(
+            get: { Double(yen.wrappedValue) * rate },
+            set: { value in
+                guard let amount = Int(exactly: (value / rate).rounded()) else { return }
+                yen.wrappedValue = max(0, amount)
+            }
+        )
     }
 }

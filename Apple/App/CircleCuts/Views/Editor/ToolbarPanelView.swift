@@ -17,7 +17,7 @@ struct ToolbarPanelView: View {
         HStack(spacing: 16) {
             if !useInspector {
                 Button {
-                    editor.showLayerManager.toggle()
+                    editor.toggle(.layers)
                 } label: {
                     Image(systemName: "square.3.layers.3d")
 
@@ -79,8 +79,9 @@ struct ToolbarPanelView: View {
 
     private func loadOverlayImage(item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { overlayPickerItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else { return }
-        editor.addOverlayImage(image)
+        await editor.addOverlayImage(image)
     }
 }

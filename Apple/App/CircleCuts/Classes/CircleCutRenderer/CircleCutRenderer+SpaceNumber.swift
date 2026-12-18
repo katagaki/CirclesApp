@@ -21,7 +21,12 @@ nonisolated extension CircleCutRenderer {
         default:
             xPos = rect.minX + (rect.width - size.width) / 2
         }
-        let yPos = rect.minY + (rect.height - size.height) / 2
+        let yPos: CGFloat
+        switch info.position {
+        case .imageTopLeft, .imageTopRight: yPos = rect.minY
+        case .imageBottomLeft, .imageBottomRight: yPos = rect.maxY - size.height
+        default: yPos = rect.midY - size.height / 2
+        }
         str.draw(at: CGPoint(x: xPos, y: yPos), withAttributes: attrs)
     }
 }
