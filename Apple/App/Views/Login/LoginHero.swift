@@ -6,11 +6,11 @@ struct LoginHero: View {
             HStack(spacing: 16) {
                 title.fixedSize()
                 Spacer(minLength: 0)
-                LoginFeatureRoute()
+                LoginShowcase()
                     .frame(width: 136, height: 62)
             }
             VStack(spacing: 8) {
-                LoginFeatureRoute()
+                LoginShowcase()
                     .frame(width: 256, height: 82)
                 title.multilineTextAlignment(.center)
             }
