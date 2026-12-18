@@ -2,7 +2,14 @@ import SwiftUI
 
 struct LoginMapBackground: View {
     private static let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-    private static let colors = [IconDrawing.pink, IconDrawing.orange, IconDrawing.green, IconDrawing.blue, IconDrawing.purple]
+    // Each pair of booth numbers shares a row in a two-column island.
+    private static let highlights: [(color: Color, booths: [Int])] = [
+        (IconDrawing.pink, [4, 13]), (IconDrawing.orange, [5, 7, 8, 9]),
+        (IconDrawing.orange, [6, 10]), (IconDrawing.purple, [11]),
+        (IconDrawing.green, [3, 12]), (IconDrawing.blue, []),
+        (IconDrawing.blue, [9, 10, 11]), (IconDrawing.cyan, [13]),
+        (IconDrawing.pink, [14, 15]), (IconDrawing.green, [7])
+    ]
 
     var body: some View {
         Canvas { context, size in
@@ -36,9 +43,13 @@ struct LoginMapBackground: View {
         let island = CGRect(x: -10, y: 11, width: 20, height: 80)
         let outline = Path(roundedRect: island, cornerRadius: 2)
         context.fill(outline, with: .color(.primary.opacity(0.035)))
-        let index = abs(column * 7 + row * 3 + 5)
-        let booth = CGRect(x: index.isMultiple(of: 2) ? -10 : 0, y: 11 + index % 8 * 10, width: 10, height: 10)
-        context.fill(Path(booth), with: .color(Self.colors[index % Self.colors.count].opacity(0.55)))
+        let islandCount = Self.highlights.count
+        let index = (column + row * 3 + 7) % islandCount
+        let highlight = Self.highlights[(index + islandCount) % islandCount]
+        for booth in highlight.booths {
+            let rect = CGRect(x: booth.isMultiple(of: 2) ? -10 : 0, y: 11 + booth / 2 * 10, width: 10, height: 10)
+            context.fill(Path(rect), with: .color(highlight.color.opacity(0.55)))
+        }
 
         var grid = outline
         grid.move(to: CGPoint(x: 0, y: island.minY))
