@@ -83,6 +83,7 @@ class Unifier {
     var isSharedBuysDebugPresenting: Bool = false
 
     // Custom event sheets (accountless mode)
+    var pendingMapImportPicker: MapImportPickerType?
     var isMapFileImporterPresenting: Bool = false
     var isMapPhotoPickerPresenting: Bool = false
     var pendingMapImportSource: MapImportSource?

@@ -12,7 +12,7 @@ struct CustomMapImportActions: View {
                 close()
                 Task {
                     try? await Task.sleep(for: .milliseconds(250))
-                    unifier.isMapFileImporterPresenting = true
+                    unifier.pendingMapImportPicker = .file
                 }
             } label: {
                 Label("CustomEvents.Import.File", systemImage: "doc")
@@ -28,7 +28,7 @@ struct CustomMapImportActions: View {
                 close()
                 Task {
                     try? await Task.sleep(for: .milliseconds(250))
-                    unifier.isMapPhotoPickerPresenting = true
+                    unifier.pendingMapImportPicker = .photos
                 }
             } label: {
                 Label("CustomEvents.Import.Photos", systemImage: "photo.on.rectangle")
