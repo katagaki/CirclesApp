@@ -58,7 +58,7 @@ struct DataLifecycleModifier: ViewModifier {
                     if isAccountless && (unifier.current == .circles || unifier.current == nil) {
                         unifier.current = .favorites
                     }
-                    reloadData(shouldResetSelections: true, animated: false)
+                    reloadData(shouldResetSelections: true, animated: false, keepSheetPresented: true)
                 }
             }
             .onChange(of: customEvents.revision) { _, _ in
@@ -221,8 +221,14 @@ extension DataLifecycleModifier {
         isDownloadConfirmationShowing = true
     }
 
-    func reloadData(forceDownload: Bool = false, shouldResetSelections: Bool = false, animated: Bool = true) {
+    func reloadData(
+        forceDownload: Bool = false,
+        shouldResetSelections: Bool = false,
+        animated: Bool = true,
+        keepSheetPresented: Bool = false
+    ) {
         if authenticator.isUsingWithoutAccount {
+            unifier.isDataReady = false
             Task {
                 await reloadCustomEventData(preserveSelections: !shouldResetSelections, animated: animated)
             }
@@ -240,7 +246,9 @@ extension DataLifecycleModifier {
             if forceDownload {
                 isDatabaseInitialized = false
             }
-            unifier.hide()
+            if !keepSheetPresented {
+                unifier.hide()
+            }
 
             Task {
                 if planner.activeEventNumber >= 100_000 {
@@ -254,6 +262,10 @@ extension DataLifecycleModifier {
 
                 if let activeEvent {
                     if !database.isDownloaded(for: activeEvent) {
+                        if unifier.isPresenting {
+                            unifier.hide()
+                            try? await Task.sleep(for: .seconds(0.5))
+                        }
                         if authenticator.isOfflineModeActive {
                             isOfflineModeDownloadAlertShowing = true
                         } else {

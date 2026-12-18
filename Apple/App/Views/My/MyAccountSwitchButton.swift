@@ -9,7 +9,11 @@ struct MyAccountSwitchButton: View {
         Button {
             let wasAccountless = authenticator.isUsingWithoutAccount
             unifier.isMyComiketPresenting = false
-            unifier.close()
+            if wasAccountless && authenticator.resumableSession == nil {
+                unifier.close()
+            } else {
+                unifier.sheetPath = []
+            }
             Task {
                 try? await Task.sleep(for: .seconds(0.4))
                 if wasAccountless {

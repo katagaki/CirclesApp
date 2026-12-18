@@ -8,7 +8,11 @@ struct UnifiedPanel: View {
         @Bindable var unifier = unifier
         NavigationStack(path: $unifier.sheetPath) {
             ZStack {
-                self.unifier.view()
+                if unifier.displayMode == .sheet && !unifier.isDataReady {
+                    ProgressView()
+                } else {
+                    unifier.view()
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
