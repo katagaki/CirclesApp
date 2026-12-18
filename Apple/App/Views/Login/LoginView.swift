@@ -115,36 +115,24 @@ struct LoginView: View {
             }
             .padding()
             .padding(.top, 2.0)
-            // The scroll area deliberately bleeds under this stack, so scrim it with
-            // the page's own ground. The fade is held in the overhang above the stack
-            // so text dissolves before it reaches the buttons, and the hall is drawn
-            // over the scrim rather than under it, so it survives.
-            .background(alignment: .bottom) {
-                ZStack(alignment: .bottom) {
-                    Rectangle()
-                        .fill(.background)
-                        .mask {
-                            VStack(spacing: 0.0) {
-                                LinearGradient(
-                                    colors: [.clear, .black],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: fadeHeight)
-                                Rectangle()
-                            }
+            // Fade scrolling content before it reaches the buttons.
+            .background {
+                Rectangle()
+                    .fill(.background)
+                    .mask {
+                        VStack(spacing: 0.0) {
+                            LinearGradient(
+                                colors: [.clear, .black],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: fadeHeight)
+                            Rectangle()
                         }
-                        .padding(.top, -fadeHeight)
-                        .ignoresSafeArea(edges: .bottom)
-                    Image("TokyoBigSight")
-                        .resizable()
-                        .scaledToFit()
-                        .tint(.accent)
-                        .opacity(0.07)
-                        .ignoresSafeArea(edges: .bottom)
-                        .offset(y: 50.0)
-                }
-                .allowsHitTesting(false)
+                    }
+                    .padding(.top, -fadeHeight)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
             }
         }
         .alert("Alerts.OfflineMode.Enter.Title", isPresented: $isOfflineModeConfirmationShowing) {
