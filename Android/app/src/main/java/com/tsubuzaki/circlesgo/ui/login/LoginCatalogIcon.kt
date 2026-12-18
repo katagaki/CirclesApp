@@ -15,12 +15,16 @@ fun LoginCatalogIcon() {
     Canvas(Modifier.size(36.dp)) {
         with(drawing) {
             val side = size.width
-            val tiles = listOf(red to deepRed, green to deepGreen, purple to deepPurple, teal to deepTeal)
+            val tiles = listOf(
+                red to deepRed, orange to deepOrange, yellow to deepYellow,
+                green to deepGreen, cyan to deepCyan, blue to deepBlue,
+                purple to deepPurple, pink to deepPink, gray to deepGray
+            )
             tiles.forEachIndexed { index, (top, bottom) ->
-                val x = (0.04f + index % 2 * 0.5f) * side
-                val y = (0.04f + index / 2 * 0.5f) * side
-                val rect = Rect(x, y, x + side * 0.42f, y + side * 0.42f)
-                fillOutlined(roundedRect(rect), rect, top, bottom, side * 0.045f)
+                val x = (0.04f + index % 3 * 0.33f) * side
+                val y = (0.04f + index / 3 * 0.33f) * side
+                val rect = Rect(x, y, x + side * 0.26f, y + side * 0.26f)
+                fillOutlined(roundedRect(rect), rect, top, bottom, side * 0.035f)
             }
         }
     }

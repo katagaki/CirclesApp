@@ -35,6 +35,19 @@ class IconDrawing(isDark: Boolean) {
     val teal = adaptive(Triple(0f, 0.62f, 0.58f), Triple(0.1f, 0.74f, 0.7f), isDark)
     val deepTeal = adaptive(Triple(0f, 0.44f, 0.42f), Triple(0.04f, 0.52f, 0.5f), isDark)
 
+    val deepBlue = adaptive(Triple(0f, 0.3f, 0.72f), Triple(0.12f, 0.36f, 0.82f), isDark)
+    val deepOrange = adaptive(Triple(0.78f, 0.36f, 0.06f), Triple(0.86f, 0.42f, 0.12f), isDark)
+    val yellow = adaptive(Triple(0.96f, 0.8f, 0.16f), Triple(1f, 0.86f, 0.3f), isDark)
+    val deepYellow = adaptive(Triple(0.8f, 0.6f, 0.04f), Triple(0.86f, 0.66f, 0.1f), isDark)
+    val deepCyan = adaptive(Triple(0f, 0.42f, 0.68f), Triple(0f, 0.5f, 0.78f), isDark)
+    val gray = adaptive(Triple(0.62f, 0.62f, 0.64f), Triple(0.6f, 0.6f, 0.62f), isDark)
+    val deepGray = adaptive(Triple(0.42f, 0.42f, 0.44f), Triple(0.4f, 0.4f, 0.42f), isDark)
+
+    fun DrawScope.drawRouteLine(points: List<Offset>, color: Color, width: Float) {
+        drawLine(points, outline, width * 1.5f)
+        drawLine(points, color, width * 0.85f)
+    }
+
     fun roundedRect(rect: Rect): Path = Path().apply {
         addRoundRect(RoundRect(rect, CornerRadius(rect.size.minDimension * 0.2f)))
     }

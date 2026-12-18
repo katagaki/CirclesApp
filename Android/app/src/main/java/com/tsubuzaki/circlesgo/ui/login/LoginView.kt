@@ -32,8 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
-import com.tsubuzaki.circlesgo.ui.buys.BuysOnboardingIcon
-import com.tsubuzaki.circlesgo.ui.buys.BuysOnboardingIconKind
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingHero
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIcon
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIconKind
@@ -87,7 +85,7 @@ fun LoginView(
                 OnboardingRow(
                     stringResource(R.string.login_hero_buys_title),
                     stringResource(R.string.login_hero_buys_description)
-                ) { BuysOnboardingIcon(BuysOnboardingIconKind.SHARE) }
+                ) { LoginBuysIcon() }
             }
         }
         Column(

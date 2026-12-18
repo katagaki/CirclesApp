@@ -41,9 +41,9 @@ private fun DrawScope.drawModes(drawing: IconDrawing, side: Float) = with(drawin
     val blue = points(listOf(0.14f to 0.86f, 0.14f to 0.16f, 0.84f to 0.16f), side)
     val orange = points(listOf(0.14f to 0.86f, 0.5f to 0.86f, 0.5f to 0.5f), side)
     val pink = points(listOf(0.5f to 0.5f, 0.84f to 0.5f), side)
-    drawLine(blue, drawing.blue, width)
-    drawLine(orange, drawing.orange, width)
-    drawLine(pink, drawing.pink, width)
+    drawRouteLine(blue, drawing.blue, width)
+    drawRouteLine(orange, drawing.orange, width)
+    drawRouteLine(pink, drawing.pink, width)
     drawDot(blue[0], 0.09f * side, green)
     drawDot(blue[2], 0.09f * side, red)
     drawDot(orange[2], 0.09f * side, drawing.orange)
@@ -76,7 +76,7 @@ private fun DrawScope.drawDetour(drawing: IconDrawing, side: Float) = with(drawi
     val around = points(
         listOf(0.14f to 0.76f, 0.3f to 0.76f, 0.3f to 0.24f, 0.7f to 0.24f, 0.7f to 0.76f, 0.86f to 0.76f), side
     )
-    drawLine(around, blue, side * 0.11f)
+    drawRouteLine(around, blue, side * 0.11f)
     val topLeft = Offset(side * 0.44f, side * 0.56f)
     val barSize = Size(side * 0.12f, side * 0.4f)
     val bar = capsule(Rect(topLeft, barSize))
