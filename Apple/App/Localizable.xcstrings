@@ -14180,31 +14180,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.ms sign-in requires Comiket Web Catalog Gold. Use your own maps and Circle Tools without an account."
+            "value": "Circle.ms sign-in requires Comiket Web Catalog Gold."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。マップの取り込みとサークル向けツールはアカウントなしで使えます。"
+            "value": "Circle.msでのログインにはコミケWebカタログのGold会員登録が必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.ms 로그인에는 코미케 웹 카탈로그 Gold 회원 자격이 필요합니다. 지도 가져오기와 서클 도구는 계정 없이 사용할 수 있습니다."
+            "value": "Circle.ms 로그인에는 코미케 웹 카탈로그 Gold 회원 자격이 필요합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Circle.ms 登录需要 Comiket Web Catalog Gold 会员资格。无需账号即可导入地图和使用社团工具。"
+            "value": "使用 Circle.ms 登录需要 Comiket Web Catalog Gold 会员资格。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Circle.ms 登入需要 Comiket Web Catalog Gold 會員資格。無需帳號即可匯入地圖和使用社團工具。"
+            "value": "使用 Circle.ms 登入需要 Comiket Web Catalog Gold 會員資格。"
           }
         }
       }
