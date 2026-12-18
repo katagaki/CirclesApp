@@ -8,8 +8,9 @@ struct UnifiedPanel: View {
         @Bindable var unifier = unifier
         NavigationStack(path: $unifier.sheetPath) {
             ZStack {
-                if unifier.displayMode == .sheet && !unifier.isDataReady {
+                if !unifier.isDataReady {
                     ProgressView()
+                        .opacity(unifier.isMinimized ? 0.0 : 1.0)
                 } else {
                     unifier.view()
                 }

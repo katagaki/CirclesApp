@@ -78,7 +78,7 @@ struct DataLifecycleModifier: ViewModifier {
                     isRevertingEvent = false
                     return
                 }
-                if oldValue != -1 {
+                if oldValue != -1 && oldValue < 100_000 {
                     previousEventNumber = oldValue
                     database.disconnect()
                     planner.activeEventNumberUserDefault = planner.activeEventNumber
