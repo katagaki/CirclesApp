@@ -51,6 +51,7 @@ struct MyAccountSection: View {
                 }
                 .padding(.vertical, 2.0)
             }
+            MyAccountSwitchButton()
         }
     }
 

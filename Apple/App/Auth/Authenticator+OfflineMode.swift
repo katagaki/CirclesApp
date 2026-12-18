@@ -31,21 +31,28 @@ extension Authenticator {
         isAuthenticating = false
     }
 
+    var resumableSession: (token: OpenIDToken, expiry: Date)? {
+        if let token, !token.refreshToken.isEmpty || (!token.accessToken.isEmpty && tokenExpiryDate > .now) {
+            return (token, tokenExpiryDate)
+        }
+        let expiry = UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date ?? .distantPast
+        guard let stored = loadStoredToken(),
+              !stored.refreshToken.isEmpty || (!stored.accessToken.isEmpty && expiry > .now) else { return nil }
+        return (stored, expiry)
+    }
+
     func exitWithoutAccount() {
         UserDefaults.standard.removeObject(forKey: useWithoutAccountKey)
         isUsingWithoutAccount = false
-        if let token, !token.accessToken.isEmpty {
-            if onlineState == .online && shouldProactivelyRefresh {
-                Task { await refreshAuthenticationToken() }
-            }
-            isAuthenticating = false
-        } else if restoreAuthenticationFromKeychainAndDefaults() {
-            if onlineState == .online && shouldProactivelyRefresh {
-                Task { await refreshAuthenticationToken() }
-            }
-            isAuthenticating = false
-        } else {
+        guard let session = resumableSession else {
             isAuthenticating = true
+            return
+        }
+        token = session.token
+        tokenExpiryDate = session.expiry
+        isAuthenticating = false
+        if onlineState == .online && !session.token.refreshToken.isEmpty && shouldProactivelyRefresh {
+            Task { await refreshAuthenticationToken() }
         }
     }
 
