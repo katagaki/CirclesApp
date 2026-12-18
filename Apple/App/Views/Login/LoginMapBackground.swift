@@ -19,7 +19,7 @@ struct LoginMapBackground: View {
             }
         }
         .mask {
-            LinearGradient(colors: [.black, .black.opacity(0.22), .black.opacity(0.22), .black],
+            LinearGradient(colors: [.black, .black, .black.opacity(0.2), .black.opacity(0.08)],
                            startPoint: .top, endPoint: .bottom)
         }
         .accessibilityHidden(true)

@@ -7,8 +7,8 @@ struct LoginHero: View {
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, 24)
-            .padding(.vertical, 32)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 156, alignment: .bottom)
             .background {
                 LoginMapBackground()
             }
