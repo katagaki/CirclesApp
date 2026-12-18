@@ -17382,6 +17382,40 @@
         }
       }
     },
+    "My.Accountless.Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In With Circle.ms"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle.msアカウントを使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle.ms로 로그인"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用Circle.ms登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用Circle.ms登入"
+          }
+        }
+      }
+    },
     "My.Accountless.Subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -17429,7 +17463,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle.msに戻る"
+            "value": "Circle.msアカウントを使用"
           }
         },
         "ko": {

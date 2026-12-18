@@ -24,7 +24,7 @@ struct MyAccountSwitchButton: View {
             } else if authenticator.resumableSession != nil {
                 Text("My.Accountless.SwitchBack")
             } else {
-                Text("Shared.Login")
+                Text("My.Accountless.Login")
             }
         }
     }
