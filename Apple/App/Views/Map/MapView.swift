@@ -44,7 +44,9 @@ struct MapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if selections.isCorporate {
+            if !unifier.isDataReady {
+                ProgressView()
+            } else if selections.isCorporate {
                 CorporateMapView()
             } else if let mapImage {
                 MapScrollView(zoomScale: Binding(
@@ -86,7 +88,7 @@ struct MapView: View {
                 } actions: {
                     MapImportButtons()
                 }
-            } else if !unifier.isDataReady || database.maps().isEmpty {
+            } else if database.maps().isEmpty {
                 ProgressView()
             } else {
                 ContentUnavailableView(
@@ -115,7 +117,7 @@ struct MapView: View {
                 navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
                                        day: selections.date?.id, database: database)
             }
-            reloadAll()
+            reloadAll(requestID: newID)
         }
         .onChange(of: popoverInvalidationID) {
             mapper.popoverData = nil
@@ -124,13 +126,15 @@ struct MapView: View {
             }
         }
         .onChange(of: customEvents.loadedRevision) { _, _ in
-            if authenticator.isUsingWithoutAccount, mapImage != nil, let map = selections.map {
+            if authenticator.isUsingWithoutAccount, mapImage != nil,
+               let requestID = mapInvalidationID, let map = selections.map {
                 let mapID = map.id
                 let selectedDate = selections.date?.id
                 let isCustom = true
                 let useHD = useHighResolutionMaps
                 Task.detached {
                     await reloadMapLayouts(
+                        requestID: requestID,
                         mapID: mapID,
                         selectedDate: selectedDate,
                         useHighResolutionMaps: useHD,

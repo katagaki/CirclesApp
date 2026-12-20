@@ -217,6 +217,7 @@ struct EventDataView: View {
     private func switchEvent(to downloaded: DownloadedEventInfo) {
         guard downloaded.number != events.activeEventNumber else { return }
         unifier.stackPath.removeAll()
+        unifier.isDataReady = false
         events.activeEventNumber = downloaded.number
     }
 
