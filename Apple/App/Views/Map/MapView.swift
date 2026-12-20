@@ -17,7 +17,7 @@ struct MapView: View {
     @State var mapImage: UIImage?
     @State var genreImage: UIImage?
 
-    @State var isInitialLoadCompleted: Bool = false
+    @State private var loadedMapID: String?
 
     @AppStorage(wrappedValue: 1.0, "Map.ZoomScale") var zoomScale: Double
     @AppStorage(wrappedValue: 3, "Map.ZoomDivisor") var zoomDivisor: Int
@@ -32,9 +32,10 @@ struct MapView: View {
         return useHighResolutionMaps ? 40 : 20
     }
 
-    var mapInvalidationID: String {
-        let customTag = authenticator.isUsingWithoutAccount ? "_E\(planner.activeEventNumber)" : ""
-        return "M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")\(customTag)"
+    var mapInvalidationID: String? {
+        guard unifier.isDataReady else { return nil }
+        let filename = selections.map?.filename ?? ""
+        return "E\(planner.activeEventNumber)_M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")_\(filename)"
     }
 
     var popoverInvalidationID: String {
@@ -43,7 +44,9 @@ struct MapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if selections.isCorporate {
+            if !unifier.isDataReady || loadedMapID != mapInvalidationID {
+                ProgressView()
+            } else if selections.isCorporate {
                 CorporateMapView()
             } else if let mapImage {
                 MapScrollView(zoomScale: Binding(
@@ -85,7 +88,7 @@ struct MapView: View {
                 } actions: {
                     MapImportButtons()
                 }
-            } else if !unifier.isDataReady || database.maps().isEmpty {
+            } else if database.maps().isEmpty {
                 ProgressView()
             } else {
                 ContentUnavailableView(
@@ -95,32 +98,32 @@ struct MapView: View {
                 )
             }
         }
-        .onAppear {
-            if !isInitialLoadCompleted {
-                isInitialLoadCompleted = true
-                if let map = selections.map {
-                    reloadAll()
-                    navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
-                                       day: selections.date?.id, database: database)
-                }
-            }
-        }
         .onChange(of: mapImage) { _, newImage in
             if let newImage, !selections.isCorporate {
                 updateCanvasSize(newImage)
             }
         }
-        .onChange(of: mapInvalidationID) {
-            mapper.popoverData = nil
-            if navigator.isActive {
-                navigator.end()
+        .onChange(of: mapInvalidationID, initial: true) { oldID, newID in
+            guard let newID else {
+                mapper.popoverData = nil
+                mapImage = nil
+                genreImage = nil
+                return
             }
-            navigator.clearClosures()
+            guard oldID != newID || loadedMapID != newID else { return }
+            mapper.popoverData = nil
+            if let loadedMapID, loadedMapID != newID {
+                if navigator.isActive {
+                    navigator.end()
+                }
+                navigator.clearClosures()
+            }
+            loadedMapID = newID
             if let map = selections.map {
                 navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
                                        day: selections.date?.id, database: database)
             }
-            reloadAll()
+            reloadAll(requestID: newID)
         }
         .onChange(of: popoverInvalidationID) {
             mapper.popoverData = nil
@@ -129,19 +132,8 @@ struct MapView: View {
             }
         }
         .onChange(of: customEvents.loadedRevision) { _, _ in
-            if authenticator.isUsingWithoutAccount, mapImage != nil, let map = selections.map {
-                let mapID = map.id
-                let selectedDate = selections.date?.id
-                let isCustom = true
-                let useHD = useHighResolutionMaps
-                Task.detached {
-                    await reloadMapLayouts(
-                        mapID: mapID,
-                        selectedDate: selectedDate,
-                        useHighResolutionMaps: useHD,
-                        includeEmptySpaces: isCustom
-                    )
-                }
+            if authenticator.isUsingWithoutAccount, let requestID = mapInvalidationID {
+                loadLayouts(requestID: requestID)
             }
         }
         .onChange(of: mapper.layouts) {

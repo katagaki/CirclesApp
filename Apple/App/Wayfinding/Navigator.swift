@@ -63,6 +63,7 @@ final class Navigator {
     private(set) var walkableMap: WalkableMap?
     @ObservationIgnored private var walkableMapKey: String?
     @ObservationIgnored var activity: AnyObject?
+    @ObservationIgnored private var hallLoadTask: Task<Void, Never>?
     @ObservationIgnored private var planningTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var savedSession: GuideSession?
@@ -284,9 +285,11 @@ final class Navigator {
     /// Loads the halls of the open map, so their boundaries can be closed off before a
     /// route has been planned on it.
     func loadHalls(inMap mapID: Int, hall: ComiketHall?, day: Int?, database: Database) {
-        Task {
+        hallLoadTask?.cancel()
+        hallLoadTask = Task {
             let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
             let halls = await fetcher.hallAreas(inMap: mapID)
+            guard !Task.isCancelled else { return }
             self.halls = halls
         }
     }
@@ -364,6 +367,7 @@ final class Navigator {
     }
 
     func clearClosures() {
+        hallLoadTask?.cancel()
         closures.removeAll()
         halls = []
         walkableMap = nil

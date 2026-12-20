@@ -9,7 +9,7 @@ extension MapView {
         )
     }
 
-    func reloadAll() {
+    func reloadAll(requestID: String) {
         if mapImage != nil || genreImage != nil || !mapper.layouts.isEmpty {
             withAnimation(.smooth.speed(2.0)) {
                 mapper.removeAllLayouts()
@@ -20,24 +20,30 @@ extension MapView {
         // Kick off the image and layout loads immediately rather than waiting for the
         // clear animation to finish, so the map and its overlays appear as soon as possible.
         Task { await reloadMapImage() }
+        loadLayouts(requestID: requestID)
+    }
+
+    func loadLayouts(requestID: String) {
         if let map = selections.map {
             let mapID = map.id
             let selectedDate = selections.date?.id
             let useHighResolutionMaps = useHighResolutionMaps
-            let isCustom = authenticator.isUsingWithoutAccount
+            let revision = authenticator.isUsingWithoutAccount ? customEvents.loadedRevision : nil
             Task.detached {
                 await reloadMapLayouts(
+                    requestID: requestID,
                     mapID: mapID,
                     selectedDate: selectedDate,
                     useHighResolutionMaps: useHighResolutionMaps,
-                    includeEmptySpaces: isCustom
+                    customRevision: revision
                 )
             }
         }
     }
 
     func reloadMapImage() async {
-        guard let date = selections.date,
+        guard let requestID = mapInvalidationID,
+              let date = selections.date,
               let map = selections.map else {
             mapImage = nil
             genreImage = nil
@@ -56,6 +62,7 @@ extension MapView {
         } else {
             newMapImage = nil
         }
+        guard requestID == mapInvalidationID else { return }
         if hadPreviousImage {
             withAnimation(.smooth.speed(2.0)) {
                 mapImage = newMapImage
@@ -69,7 +76,8 @@ extension MapView {
     }
 
     func reloadGenreImage() async {
-        guard showGenreOverlay,
+        guard let requestID = mapInvalidationID,
+              !authenticator.isUsingWithoutAccount, showGenreOverlay,
               let date = selections.date,
               let map = selections.map,
               let selectedHall = ComiketHall(rawValue: map.filename) else {
@@ -81,16 +89,18 @@ extension MapView {
             on: date.id,
             usingHighDefinition: useHighResolutionMaps
         )
+        guard requestID == mapInvalidationID, !authenticator.isUsingWithoutAccount, showGenreOverlay else { return }
         withAnimation(.smooth.speed(2.0)) {
             genreImage = newGenreImage
         }
     }
 
     func reloadMapLayouts(
+        requestID: String,
         mapID: Int,
         selectedDate: Int?,
         useHighResolutionMaps: Bool,
-        includeEmptySpaces: Bool = false
+        customRevision: Int?
     ) async {
         var layoutWebCatalogIDMappings: [LayoutCatalogMapping: [Int]] = [:]
         if let selectedDate {
@@ -99,7 +109,7 @@ extension MapView {
                 inMap: mapID,
                 useHighResolutionMaps: useHighResolutionMaps
             )
-            if includeEmptySpaces {
+            if customRevision != nil {
                 for mapping in layoutCatalogMappings {
                     layoutWebCatalogIDMappings[mapping] = []
                 }
@@ -115,6 +125,8 @@ extension MapView {
         }
 
         await MainActor.run {
+            guard requestID == mapInvalidationID else { return }
+            if let customRevision, customRevision != customEvents.loadedRevision { return }
             if authenticator.isUsingWithoutAccount,
                let customMap = customEvents.customMap(id: mapID) {
                 mapper.customSpaceSize = CGSize(
