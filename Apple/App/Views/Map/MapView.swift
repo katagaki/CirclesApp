@@ -44,7 +44,7 @@ struct MapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if !unifier.isDataReady {
+            if !unifier.isDataReady || loadedMapID != mapInvalidationID {
                 ProgressView()
             } else if selections.isCorporate {
                 CorporateMapView()
@@ -104,9 +104,15 @@ struct MapView: View {
             }
         }
         .onChange(of: mapInvalidationID, initial: true) { oldID, newID in
-            guard let newID, oldID != newID || loadedMapID != newID else { return }
-            if let loadedMapID, loadedMapID != newID {
+            guard let newID else {
                 mapper.popoverData = nil
+                mapImage = nil
+                genreImage = nil
+                return
+            }
+            guard oldID != newID || loadedMapID != newID else { return }
+            mapper.popoverData = nil
+            if let loadedMapID, loadedMapID != newID {
                 if navigator.isActive {
                     navigator.end()
                 }
@@ -126,21 +132,8 @@ struct MapView: View {
             }
         }
         .onChange(of: customEvents.loadedRevision) { _, _ in
-            if authenticator.isUsingWithoutAccount, mapImage != nil,
-               let requestID = mapInvalidationID, let map = selections.map {
-                let mapID = map.id
-                let selectedDate = selections.date?.id
-                let isCustom = true
-                let useHD = useHighResolutionMaps
-                Task.detached {
-                    await reloadMapLayouts(
-                        requestID: requestID,
-                        mapID: mapID,
-                        selectedDate: selectedDate,
-                        useHighResolutionMaps: useHD,
-                        includeEmptySpaces: isCustom
-                    )
-                }
+            if authenticator.isUsingWithoutAccount, let requestID = mapInvalidationID {
+                loadLayouts(requestID: requestID)
             }
         }
         .onChange(of: mapper.layouts) {
