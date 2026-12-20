@@ -32,9 +32,10 @@ struct MapView: View {
         return useHighResolutionMaps ? 40 : 20
     }
 
-    var mapInvalidationID: String {
-        let customTag = authenticator.isUsingWithoutAccount ? "_E\(planner.activeEventNumber)" : ""
-        return "M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")\(customTag)"
+    var mapInvalidationID: String? {
+        guard unifier.isDataReady else { return nil }
+        let filename = selections.map?.filename ?? ""
+        return "E\(planner.activeEventNumber)_M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")_\(filename)"
     }
 
     var popoverInvalidationID: String {
@@ -98,7 +99,7 @@ struct MapView: View {
         .onAppear {
             if !isInitialLoadCompleted {
                 isInitialLoadCompleted = true
-                if let map = selections.map {
+                if unifier.isDataReady, let map = selections.map {
                     reloadAll()
                     navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
                                        day: selections.date?.id, database: database)
@@ -111,6 +112,7 @@ struct MapView: View {
             }
         }
         .onChange(of: mapInvalidationID) {
+            guard unifier.isDataReady else { return }
             mapper.popoverData = nil
             if navigator.isActive {
                 navigator.end()

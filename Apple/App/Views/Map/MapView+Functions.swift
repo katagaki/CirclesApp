@@ -37,7 +37,8 @@ extension MapView {
     }
 
     func reloadMapImage() async {
-        guard let date = selections.date,
+        guard let requestID = mapInvalidationID,
+              let date = selections.date,
               let map = selections.map else {
             mapImage = nil
             genreImage = nil
@@ -56,6 +57,7 @@ extension MapView {
         } else {
             newMapImage = nil
         }
+        guard requestID == mapInvalidationID else { return }
         if hadPreviousImage {
             withAnimation(.smooth.speed(2.0)) {
                 mapImage = newMapImage
