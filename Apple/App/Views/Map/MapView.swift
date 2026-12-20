@@ -17,7 +17,7 @@ struct MapView: View {
     @State var mapImage: UIImage?
     @State var genreImage: UIImage?
 
-    @State var isInitialLoadCompleted: Bool = false
+    @State private var loadedMapID: String?
 
     @AppStorage(wrappedValue: 1.0, "Map.ZoomScale") var zoomScale: Double
     @AppStorage(wrappedValue: 3, "Map.ZoomDivisor") var zoomDivisor: Int
@@ -96,28 +96,21 @@ struct MapView: View {
                 )
             }
         }
-        .onAppear {
-            if !isInitialLoadCompleted {
-                isInitialLoadCompleted = true
-                if unifier.isDataReady, let map = selections.map {
-                    reloadAll()
-                    navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
-                                       day: selections.date?.id, database: database)
-                }
-            }
-        }
         .onChange(of: mapImage) { _, newImage in
             if let newImage, !selections.isCorporate {
                 updateCanvasSize(newImage)
             }
         }
-        .onChange(of: mapInvalidationID) {
-            guard unifier.isDataReady else { return }
-            mapper.popoverData = nil
-            if navigator.isActive {
-                navigator.end()
+        .onChange(of: mapInvalidationID, initial: true) { oldID, newID in
+            guard let newID, oldID != newID || loadedMapID != newID else { return }
+            if let loadedMapID, loadedMapID != newID {
+                mapper.popoverData = nil
+                if navigator.isActive {
+                    navigator.end()
+                }
+                navigator.clearClosures()
             }
-            navigator.clearClosures()
+            loadedMapID = newID
             if let map = selections.map {
                 navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
                                        day: selections.date?.id, database: database)
