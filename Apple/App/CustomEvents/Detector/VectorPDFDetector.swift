@@ -79,6 +79,7 @@ public enum VectorPDFDetector {
     private static func extractText(from page: PDFPage, mediaBox: CGRect, scale: CGFloat) -> [TextObservation] {
         let count = page.numberOfCharacters
         guard count > 0 else { return [] }
+        let pageText = (page.string ?? "") as NSString
 
         var results: [TextObservation] = []
         var tokenText = ""
@@ -100,6 +101,13 @@ public enum VectorPDFDetector {
         }
 
         for index in 0..<count {
+            // PDFKit returns the previous letter's selection for line breaks.
+            if index < pageText.length,
+               let scalar = Unicode.Scalar(pageText.character(at: index)),
+               CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                flushToken()
+                continue
+            }
             guard let sel = page.selection(for: NSRange(location: index, length: 1)),
                   let ch = sel.string,
                   !ch.isEmpty else {
