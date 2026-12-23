@@ -48,6 +48,7 @@ extension MapArea {
         let name = cell.name ?? ""
         self.init(rect: cell.rect, name: name, layoutTypeRaw: cell.layout.rawValue)
         isChecked = cell.isChecked
+        isUncertain = cell.isUncertain
         guard let number = cell.spaceNumber else { return }
         if let block = cell.blockName, block != "?" {
             code = number == 0 && block == name ? "" : Self.code(block: block, number: number)
@@ -81,6 +82,7 @@ extension MapArea {
         var cell = DetectedCell(id: id, rect: rect)
         cell.layout = SpaceLayoutType(rawValue: layoutTypeRaw) ?? .unknown
         cell.isChecked = isChecked
+        cell.isUncertain = isUncertain
         cell.blockName = identifier?.blockName
         cell.spaceNumber = identifier?.spaceNumber
         cell.name = name.isEmpty ? nil : name
