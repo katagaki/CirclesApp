@@ -1,10 +1,10 @@
-import DetectorCore
+import GlyphModels
 import Foundation
 
 @main
 struct TrainModels {
     static func main() throws {
-        let modelsDir = MLGlyphRecognizer.defaultModelsDirectory
+        let modelsDir = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "Output", isDirectory: true)
         try FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectories: true)
 
         print("=== 1. Generating synthetic space-number dataset ===")
