@@ -902,6 +902,17 @@ signature  f2d23784ace1922d4c1de1309b8c92dec096802082acc71a40b77c66281fbe63
 blob     = nonce(12) ‖ AES-256-GCM(imageKey, nonce, aad: roomID(16) ‖ imageID(16), webp) ‖ gcmTag(16)</pre>
   </section>
 
+  <section id="map-links">
+    <h2>Map links</h2>
+    <p>A <code>.circlesmap</code> file is shared as <code>https://&lt;host&gt;/m/&lt;32 hex id&gt;#&lt;key&gt;</code>, which the landing page turns into <code>circles-app://map?i=&lt;id&gt;&amp;k=&lt;key&gt;</code>. Both <code>id</code> and <code>key</code> are 16 random bytes made by the sharer; <code>key</code> is base64url and never reaches the relay.</p>
+    <p><code>PUT</code>, <code>GET</code> and <code>DELETE /m/&lt;id&gt;</code> carry <code>X-Circles-Drop</code>, a base64url JSON claim, and <code>X-Circles-Attest</code>, evidence over <code>SHA-256("attest" ‖ 0 ‖ "m/" ‖ id ‖ 0 ‖ claim)</code>. <code>o</code> is a 32-byte owner key set by the first <code>PUT</code>; later <code>PUT</code>s and the <code>DELETE</code> must repeat it. <code>e</code> is the expiry in epoch seconds, at most 91 days ahead. A <code>GET</code> without a claim returns the landing page.</p>
+<pre>claim   = { "t": "drop", "op": "put" | "get" | "del", "ts": seconds, "o": owner, "n": size, "e": expiry }
+          o on put and del; n and e on put
+mapKey  = HKDF-SHA256(key, info: "circles-map/v1/link", len 32)
+blob    = nonce(12) ‖ AES-256-GCM(mapKey, nonce, aad: ascii(id), circlesmap) ‖ gcmTag(16)</pre>
+    <p>Success is 200 or 204. Errors use the <code>err</code> body: 401 <code>auth</code> stale claim, 403 <code>attest</code>, 404 <code>unknown</code> expired or deleted, 409 <code>owner</code>, 413 <code>size</code> over 10 MiB, 429 <code>rate</code>.</p>
+  </section>
+
   <section id="rekey">
     <h2>Re-keying a room</h2>
     <p class="lede">

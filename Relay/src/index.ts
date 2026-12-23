@@ -1,20 +1,25 @@
-import { AUTHENTICATED_HEADER, readEvidence, readHello, rejection } from "./admission";
+import { AUTHENTICATED_HEADER, DROP_HEADER, readDrop, readEvidence, readHello, rejection } from "./admission";
 import { Room, HELLO_SKEW_SECONDS, MAX_IMAGE_BYTES } from "./room";
+import { Drop, checkDrop } from "./drop";
+import { landing } from "./landing";
 import { Identity } from "./identity";
 import type { PushEnv } from "./push";
 import { type AttestEnv, type Verified, attestMode, isLoopback, verifyAttestation } from "./attest";
 import { DEVICE_ID, attestInput, b64urlDecode, b64urlEncode, sha256 } from "./proto";
 
-export { Room, Identity };
+export { Room, Identity, Drop };
 
 const ROOM_PATH = /^\/r\/([0-9a-f]{32})$/;
 const IMAGE_PATH = /^\/r\/([0-9a-f]{32})\/i\/[0-9a-f]{32}$/;
+const DROP_PATH = /^\/m\/([0-9a-f]{32})$/;
 const HOMEPAGE = "https://github.com/katagaki/CirclesApp";
 
 export interface Env extends PushEnv, AttestEnv {
   ROOM: DurableObjectNamespace<Room>;
   IDENTITY: DurableObjectNamespace<Identity>;
+  DROP: DurableObjectNamespace<Drop>;
   ATTEST_LIMITER: RateLimit;
+  DROP_LIMITER: RateLimit;
 }
 
 export default {
@@ -24,6 +29,8 @@ export default {
     if (url.pathname === "/" && url.search === "") return Response.redirect(HOMEPAGE, 302);
     const image = IMAGE_PATH.exec(url.pathname);
     if (image) return routeImage(request, env, image[1]);
+    const drop = DROP_PATH.exec(url.pathname);
+    if (drop) return routeDrop(request, env, drop[1]);
     const match = ROOM_PATH.exec(url.pathname);
     if (!match) return new Response("bad request", { status: 400 });
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -35,21 +42,47 @@ export default {
     if (typeof frame.d !== "string" || !DEVICE_ID.test(frame.d)) return rejection(400, "proto", "bad device id");
     if (!Number.isSafeInteger(frame.ts) || (frame.ts as number) < 0) return rejection(400, "proto", "bad timestamp");
     if (Math.abs(Math.floor(Date.now() / 1000) - (frame.ts as number)) > HELLO_SKEW_SECONDS) return rejection(401, "auth", "stale hello");
-    const mode = attestMode(env, isLoopback(url.hostname));
-    const evidence = readEvidence(request);
-    if (mode !== "off" && (evidence !== undefined || mode === "required")) {
-      if (!evidence) return rejection(403, "attest", "attestation required");
-      const limit = await env.ATTEST_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
-      if (!limit.success) return rejection(429, "rate", "too many attestations");
-      const hash = await sha256(attestInput(match[1], hello.bytes));
-      const result = await attest(env, evidence, hash);
-      if (!result.ok) return rejection(403, "attest", result.reason);
-    }
+    const refusal = await admit(request, env, match[1], hello.bytes);
+    if (refusal) return refusal;
     const forwarded = new Request(request);
     forwarded.headers.set(AUTHENTICATED_HEADER, "1");
     return env.ROOM.get(env.ROOM.idFromName(match[1])).fetch(forwarded);
   },
 };
+
+async function admit(request: Request, env: Env, scope: string, claim: Uint8Array): Promise<Response | null> {
+  const mode = attestMode(env, isLoopback(new URL(request.url).hostname));
+  const evidence = readEvidence(request);
+  if (mode === "off" || (evidence === undefined && mode !== "required")) return null;
+  if (!evidence) return rejection(403, "attest", "attestation required");
+  const limit = await env.ATTEST_LIMITER.limit({ key: clientIP(request) });
+  if (!limit.success) return rejection(429, "rate", "too many attestations");
+  const result = await attest(env, evidence, await sha256(attestInput(scope, claim)));
+  return result.ok ? null : rejection(403, "attest", result.reason);
+}
+
+function clientIP(request: Request): string {
+  return request.headers.get("CF-Connecting-IP") ?? "unknown";
+}
+
+async function routeDrop(request: Request, env: Env, id: string): Promise<Response> {
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  if (isRead && !request.headers.has(DROP_HEADER)) return landing(request, id);
+  if (request.method !== "GET" && request.method !== "PUT" && request.method !== "DELETE") {
+    return new Response("method not allowed", { status: 405 });
+  }
+  const claim = readDrop(request);
+  if (!claim) return rejection(400, "proto", "claim required");
+  const invalid = checkDrop(request, claim.frame);
+  if (invalid) return invalid;
+  const refusal = await admit(request, env, `m/${id}`, claim.bytes);
+  if (refusal) return refusal;
+  if (request.method === "PUT") {
+    const limit = await env.DROP_LIMITER.limit({ key: clientIP(request) });
+    if (!limit.success) return rejection(429, "rate", "too many uploads");
+  }
+  return env.DROP.get(env.DROP.idFromName(id)).fetch(request);
+}
 
 function routeImage(request: Request, env: Env, room: string): Promise<Response> | Response {
   if (request.method === "PUT") {
