@@ -189,6 +189,7 @@ final class CustomEventStore {
         }
 
         guard let firstAddedMap else { return nil }
+        if !isNewEvent { targetEvent.revision = (targetEvent.revision ?? 1) + 1 }
 
         if isNewEvent {
             events.append(targetEvent)
@@ -317,6 +318,50 @@ final class CustomEventStore {
         revision += 1
     }
 
+    func mapImage(for map: CustomMap) -> UIImage? {
+        UIImage(contentsOfFile: mapImagesURL.appending(path: "\(map.filename).png").path(percentEncoded: false))
+    }
+
+    func updateSpaces(in eventID: UUID, mapID: Int, areas: [MapArea]) async {
+        guard let idx = events.firstIndex(where: { $0.id == eventID }),
+              let mapIdx = events[idx].maps.firstIndex(where: { $0.id == mapID }) else { return }
+        var event = events[idx]
+        var builder = CustomMapSpaceBuilder(nextBlockID: event.nextBlockID, existing: event.maps[mapIdx].spaces)
+        var movedSpaces: [String: CustomMapSpace] = [:]
+
+        for area in areas.filter(\.keepsOrigin) + areas.filter({ !$0.keepsOrigin }) {
+            let identifier = area.identifier ?? (blockName: "?", spaceNumber: 1)
+            let space = builder.add(
+                rect: area.rect,
+                blockID: area.keepsOrigin ? area.origin?.blockID : nil,
+                blockName: identifier.blockName,
+                spaceNumber: identifier.spaceNumber,
+                name: area.name,
+                layoutTypeRaw: area.layoutTypeRaw
+            )
+            if let origin = area.origin, let blockID = origin.blockID {
+                movedSpaces["\(blockID)-\(origin.spaceNumber)"] = space
+            }
+        }
+
+        event.maps[mapIdx].spaces = builder.spaces
+        event.nextBlockID = builder.nextBlockID
+        event.revision = (event.revision ?? 1) + 1
+        for circleIdx in event.circles.indices where event.circles[circleIdx].mapID == mapID {
+            let circle = event.circles[circleIdx]
+            guard let space = movedSpaces["\(circle.blockID)-\(circle.spaceNumber)"] else { continue }
+            event.circles[circleIdx].blockID = space.blockID
+            event.circles[circleIdx].blockName = space.blockName
+            event.circles[circleIdx].spaceNumber = space.spaceNumber
+            if space.spaceNumber == 0 { event.circles[circleIdx].spaceNumberSuffix = -1 }
+        }
+
+        events[idx] = event
+        saveManifest()
+        await rebuildDatabases(for: event, includeImages: false)
+        revision += 1
+    }
+
     func deleteMap(in eventID: UUID, mapID: Int) async {
         guard let idx = events.firstIndex(where: { $0.id == eventID }) else { return }
         var event = events[idx]
@@ -324,6 +369,7 @@ final class CustomEventStore {
             try? FileManager.default.removeItem(at: mapImagesURL.appending(path: "\(map.filename).png"))
         }
         event.maps.removeAll(where: { $0.id == mapID })
+        event.revision = (event.revision ?? 1) + 1
         let removedCircles = event.circles.filter { $0.mapID == mapID }
         for circle in removedCircles {
             if let cut = circle.cutImageFilename {
@@ -399,7 +445,12 @@ final class CustomEventStore {
               let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else {
             return
         }
-        events = manifest.events
+        events = manifest.events.map { event in
+            var event = event
+            event.shareID = event.shareID ?? event.id
+            event.revision = event.revision ?? 1
+            return event
+        }
         activeEventID = manifest.activeEventID ?? manifest.events.first?.id
         nextEventNumber = max(manifest.nextEventNumber, Self.baseEventNumber)
     }

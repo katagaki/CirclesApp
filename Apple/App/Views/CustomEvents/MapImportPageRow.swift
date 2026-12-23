@@ -7,7 +7,7 @@ struct MapImportDraftPage: Identifiable {
     let pageNumber: Int
     let cgImage: CGImage
     let thumbnail: UIImage
-    let detection: DetectionResult
+    var detection: DetectionResult
     var isIncluded: Bool
     var dayNumber: Int
     var hallName: String
@@ -54,6 +54,8 @@ struct MapImportPageRow: View {
             }
 
             if page.isIncluded {
+                MapImportEditButton(page: $page)
+
                 Stepper(value: $page.dayNumber, in: 1...14) {
                     HStack {
                         Text("CustomEvents.Import.Day")

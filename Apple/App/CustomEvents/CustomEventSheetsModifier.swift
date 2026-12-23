@@ -67,6 +67,12 @@ struct CustomEventSheetsModifier: ViewModifier {
             )) { request in
                 AddCircleSheet(request: request)
             }
+            .fullScreenCover(item: Binding(
+                get: { isOwner ? unifier.mapEditRequest : nil },
+                set: { if $0 == nil { unifier.mapEditRequest = nil } }
+            )) { request in
+                SavedMapEditorView(request: request)
+            }
             .alert(
                 "CustomEvents.Import.AccuracyAlert.Title",
                 isPresented: Binding(
