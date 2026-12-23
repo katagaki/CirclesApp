@@ -26,6 +26,13 @@ struct CustomEventPickerMenu: View {
         listContentHeight > maxListHeight + 1.0
     }
 
+    var selectedEventAnchor: UnitPoint {
+        guard customEvents.events.count > 1,
+              let index = customEvents.events.firstIndex(where: { $0.id == customEvents.activeEvent?.id })
+        else { return .top }
+        return UnitPoint(x: 0.5, y: Double(index) / Double(customEvents.events.count - 1))
+    }
+
     var body: some View {
         ControlMenu(
             contentWidth: menuWidth,
@@ -69,6 +76,7 @@ struct CustomEventPickerMenu: View {
                         }
                     }
                     .frame(height: min(max(listContentHeight, 60.0), maxListHeight))
+                    .defaultScrollAnchor(selectedEventAnchor)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .mask {

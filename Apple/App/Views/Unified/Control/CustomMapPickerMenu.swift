@@ -46,6 +46,13 @@ struct CustomMapPickerMenu: View {
         }
     }
 
+    var selectedMapAnchor: UnitPoint {
+        guard activeMaps.count > 1,
+              let index = activeMaps.firstIndex(where: { $0.id == selections.map?.id })
+        else { return .top }
+        return UnitPoint(x: 0.5, y: Double(index) / Double(activeMaps.count - 1))
+    }
+
     var body: some View {
         ControlMenu(
             contentWidth: menuWidth,
@@ -77,6 +84,7 @@ struct CustomMapPickerMenu: View {
                         }
                     }
                     .frame(height: min(max(listContentHeight, 60.0), maxListHeight - editRowHeight))
+                    .defaultScrollAnchor(selectedMapAnchor)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .mask {
