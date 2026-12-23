@@ -5,6 +5,7 @@
 - **Apple/** — iOS app (`Apple/CiRCLES.xcodeproj`)
 - **Android/** — Android app, CirclesGo (Gradle)
 - **Relay/** — relay server used by both apps (Cloudflare Worker)
+- **Festivities/** — tools that build and score the iOS app's map detection models (Swift, Python)
 
 ## Git workflow
 

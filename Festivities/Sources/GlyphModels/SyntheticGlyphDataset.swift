@@ -2,24 +2,6 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-public enum GlyphVocabulary {
-    // 0 = non-glyph / empty
-    // 1..26 = A..Z
-    // 27..72 = あ..ん (46 standard hiragana)
-    // 73..118 = ア..ン (46 standard katakana)
-    public static let blockClasses: [String] = {
-        var list = [""]
-        for scalar in UnicodeScalar("A").value...UnicodeScalar("Z").value {
-            list.append(String(UnicodeScalar(scalar)!))
-        }
-        let hiragana = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
-        let katakana = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"
-        for ch in hiragana { list.append(String(ch)) }
-        for ch in katakana { list.append(String(ch)) }
-        return list
-    }()
-}
-
 public struct NumberSample: Sendable {
     public let pixels: [Float] // 24x24 ink intensity [0, 1]
     public let lengthClass: Int // 0 = empty, 1 = 1-digit, 2 = 2-digit, 3 = 3-digit
