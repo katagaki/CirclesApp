@@ -14,7 +14,7 @@ struct MapImportEditButton: View {
                 title: page.hallName,
                 image: page.cgImage,
                 areas: page.detection.cells.map { MapArea(cell: $0) },
-                texts: page.detection.textObservations.filter { $0.source == .pdfText }
+                texts: page.detection.textObservations.filter { $0.source != .mlClassifier }
             ) { areas in
                 page.detection.cells = areas.enumerated().map { $0.element.cell(id: $0.offset) }
             }

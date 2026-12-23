@@ -44,11 +44,8 @@ final class MapEditorModel {
         let image = image
         let rects = areas.map(\.rect)
         textIndex = await Task.detached(priority: .userInitiated) {
-            let read = MapTextReader.read(image).filter { line in
-                let core = line.rect.insetBy(dx: line.rect.width * 0.1, dy: line.rect.height * 0.3)
-                return !known.contains { $0.rect.intersects(core) }
-            }
-            return MapTextIndex(texts: known + read, areas: rects)
+            let texts = known.contains { $0.source == .visionOCR } ? known : MapTextReader.read(image, adding: known)
+            return MapTextIndex(texts: texts, areas: rects)
         }.value
     }
 
