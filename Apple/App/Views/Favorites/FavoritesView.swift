@@ -129,7 +129,8 @@ struct FavoritesView: View {
                 Task { await prepareCircles(using: favoriteItems) }
             }
         }
-        .onChange(of: customEvents.revision) {
+        .onChange(of: customEvents.loadedRevision) {
+            filters.mapIDsByBlockID = [:]
             if authenticator.isUsingWithoutAccount, let favoriteItems = favorites.items {
                 Task { await prepareCircles(using: favoriteItems) }
             }

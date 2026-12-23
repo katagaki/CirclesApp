@@ -32,18 +32,23 @@ struct SpacePickerView: View {
                 return display.contains(normalizedQuery)
                     || plain.contains(normalizedQuery)
                     || block.contains(normalizedQuery)
+                    || Self.normalizeSearchText(space.name ?? "").contains(normalizedQuery)
                     || String(space.spaceNumber).contains(normalizedQuery)
             }
         }
 
-        let grouped = Dictionary(grouping: filtered, by: \.blockName)
-        return grouped
+        let named = filtered.filter { $0.spaceNumber == 0 }
+            .sorted { $0.blockName.localizedStandardCompare($1.blockName) == .orderedAscending }
+        let grouped = Dictionary(grouping: filtered.filter { $0.spaceNumber != 0 }, by: \.blockName)
+        let blocks = grouped
             .map { (blockName: $0.key, spaces: $0.value.sorted { $0.spaceNumber < $1.spaceNumber }) }
             .sorted { lhs, rhs in
                 if lhs.blockName == "?" { return false }
                 if rhs.blockName == "?" { return true }
                 return lhs.blockName.localizedStandardCompare(rhs.blockName) == .orderedAscending
             }
+        let namedTitle = String(localized: "CustomEvents.SpacePicker.Named")
+        return (named.isEmpty ? [] : [(blockName: namedTitle, spaces: named)]) + blocks
     }
 
     var body: some View {
@@ -85,8 +90,15 @@ struct SpacePickerView: View {
                                 dismiss()
                             } label: {
                                 HStack {
-                                    Text(space.displayName)
-                                        .foregroundStyle(.primary)
+                                    VStack(alignment: .leading, spacing: 2.0) {
+                                        Text(space.displayName)
+                                            .foregroundStyle(.primary)
+                                        if let subtitle = space.subtitle {
+                                            Text(subtitle)
+                                                .font(.subheadline)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
                                     Spacer()
                                     if selectedSpace?.id == space.id {
                                         Image(systemName: "checkmark")

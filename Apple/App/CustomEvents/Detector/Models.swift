@@ -83,6 +83,8 @@ public struct DetectedCell: Identifiable, Sendable {
     public var islandID: Int = -1
     public var blockName: String?
     public var spaceNumber: Int?
+    public var name: String?
+    public var isChecked: Bool = false
     public var layout: SpaceLayoutType = .unknown
     public var confidence: NumberingConfidence = .unnumbered
 

@@ -24,8 +24,14 @@ struct CustomMapPickerMenu: View {
         return min(360.0, max(80.0, available - 16.0))
     }
 
+    let editRowHeight: CGFloat = 52.0
+
     var isListScrollable: Bool {
-        listContentHeight > maxListHeight + 1.0
+        listContentHeight > maxListHeight - editRowHeight + 1.0
+    }
+
+    var selectedMap: CustomMap? {
+        activeMaps.first { $0.id == selections.map?.id }
     }
 
     var activeEvent: CustomEvent? {
@@ -70,7 +76,7 @@ struct CustomMapPickerMenu: View {
                             listContentHeight = height
                         }
                     }
-                    .frame(height: min(max(listContentHeight, 60.0), maxListHeight))
+                    .frame(height: min(max(listContentHeight, 60.0), maxListHeight - editRowHeight))
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .mask {
@@ -89,6 +95,12 @@ struct CustomMapPickerMenu: View {
                             )
                             .frame(height: 16.0)
                         }
+                    }
+
+                    if let selectedMap {
+                        Divider()
+                            .padding(.horizontal, ControlMenuMetrics.padding)
+                        CustomMapEditAction { edit(selectedMap, in: event, close: close) }
                     }
                 } else {
                     VStack(spacing: 6.0) {
@@ -159,9 +171,20 @@ struct CustomMapPickerMenu: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("CustomEvents.Editor.Title", systemImage: "square.and.pencil") {
+                edit(map, in: event, close: close)
+            }
             Button("Shared.Delete", systemImage: "trash", role: .destructive) {
                 mapPendingDeletion = (eventID: event.id, map: map)
             }
+        }
+    }
+
+    func edit(_ map: CustomMap, in event: CustomEvent, close: () -> Void) {
+        close()
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            unifier.mapEditRequest = MapEditRequest(eventID: event.id, mapID: map.id)
         }
     }
 

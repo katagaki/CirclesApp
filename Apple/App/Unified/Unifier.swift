@@ -88,6 +88,7 @@ class Unifier {
     var isMapPhotoPickerPresenting: Bool = false
     var pendingMapImportSource: MapImportSource?
     var addCircleRequest: AddCircleRequest?
+    var mapEditRequest: MapEditRequest?
     var isCustomMapRequiredAlertPresented: Bool = false
 
     // Date and hall menus, drawn as overlays so the panel stays open
