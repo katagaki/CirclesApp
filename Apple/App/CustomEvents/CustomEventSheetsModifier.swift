@@ -23,11 +23,11 @@ struct CustomEventSheetsModifier: ViewModifier {
                     get: { isOwner && unifier.isMapFileImporterPresenting },
                     set: { if !$0 { unifier.isMapFileImporterPresenting = false } }
                 ),
-                allowedContentTypes: [.pdf, .image],
+                allowedContentTypes: [.pdf, .image, .circlesMap],
                 allowsMultipleSelection: false
             ) { result in
                 if case .success(let urls) = result, let url = urls.first {
-                    unifier.pendingMapImportSource = .file(url)
+                    unifier.openMapFile(url)
                 }
             }
             .photosPicker(

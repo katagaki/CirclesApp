@@ -107,6 +107,7 @@ struct UnifiedView: View {
         }
         .loginSheet()
         .customEventSheets(isFromPanel: false)
+        .sharedMapSheets(host: .base)
         .dataLifecycle()
         .backupLifecycle()
         .urlSchemeHandler()

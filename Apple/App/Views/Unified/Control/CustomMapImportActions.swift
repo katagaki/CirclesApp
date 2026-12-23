@@ -2,12 +2,20 @@ import SwiftUI
 
 struct CustomMapImportActions: View {
 
+    @Environment(CustomEventStore.self) var customEvents
     @Environment(Unifier.self) var unifier
 
     let close: () -> Void
 
     var body: some View {
         VStack(spacing: 4.0) {
+            if let event = customEvents.activeEvent {
+                CustomEventShareAction(eventName: event.name) {
+                    close()
+                    unifier.share(event)
+                }
+            }
+
             Button {
                 close()
                 Task {

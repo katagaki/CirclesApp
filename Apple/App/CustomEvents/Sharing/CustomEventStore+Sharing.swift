@@ -1,0 +1,82 @@
+import Foundation
+import UIKit
+
+extension CustomEventStore {
+
+    func sharedMapWriter(for event: CustomEvent) -> SharedMapWriter {
+        SharedMapWriter(event: event, mapImagesDirectory: mapImagesURL, cutImagesDirectory: cutImagesURL)
+    }
+
+    func event(sharedAs shareID: UUID) -> CustomEvent? {
+        events.first { ($0.shareID ?? $0.id) == shareID }
+    }
+
+    func importSharedMap(_ package: SharedMapPackage, replacing eventID: UUID?) async throws {
+        do {
+            try await writeMapImages(of: package)
+        } catch {
+            removeMapImages(package.maps)
+            throw error
+        }
+
+        var event: CustomEvent
+        var circleIDs = Dictionary(uniqueKeysWithValues: package.circles.map { ($0.id, $0.id) })
+        let existingIndex = events.firstIndex { $0.id == eventID }
+        if let existingIndex {
+            let merger = SharedMapMerger(package: package, into: events[existingIndex])
+            event = merger.event
+            circleIDs = merger.incomingCircleIDs
+            removeMapImages(events[existingIndex].maps)
+        } else {
+            event = CustomEvent(package: package, eventNumber: takeEventNumber())
+            if self.event(sharedAs: package.shareID) == nil { event.shareID = package.shareID }
+        }
+
+        for (incomingID, circleID) in circleIDs {
+            guard let data = package.cutImages[incomingID],
+                  let index = event.circles.firstIndex(where: { $0.id == circleID }) else { continue }
+            let filename = "CUT_\(event.eventNumber)_\(circleID)_\(UUID().uuidString.prefix(8)).jpg"
+            let url = cutImagesURL.appending(path: filename)
+            guard (try? data.write(to: url, options: .atomic)) != nil else { continue }
+            if let previous = event.circles[index].cutImageFilename {
+                try? FileManager.default.removeItem(at: cutImagesURL.appending(path: previous))
+            }
+            event.circles[index].cutImageFilename = filename
+        }
+
+        await finishSharedImport(event, at: existingIndex)
+    }
+
+    private func writeMapImages(of package: SharedMapPackage) async throws {
+        let directory = mapImagesURL
+        try await Task.detached(priority: .userInitiated) {
+            for map in package.maps {
+                try autoreleasepool {
+                    guard let data = package.mapImages[map.id], let png = UIImage(data: data)?.pngData() else {
+                        throw SharedMapError.unreadable
+                    }
+                    try png.write(to: directory.appending(path: "\(map.filename).png"), options: .atomic)
+                }
+            }
+        }.value
+    }
+
+    private func removeMapImages(_ maps: [CustomMap]) {
+        for map in maps {
+            try? FileManager.default.removeItem(at: mapImagesURL.appending(path: "\(map.filename).png"))
+        }
+    }
+}
+
+private extension CustomEvent {
+
+    init(package: SharedMapPackage, eventNumber: Int) {
+        self.init(
+            eventNumber: eventNumber, name: package.name, days: package.days,
+            maps: package.maps, circles: package.circles
+        )
+        revision = package.revision
+        importedRevision = package.revision
+        advanceNextIDs()
+    }
+}

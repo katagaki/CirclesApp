@@ -64,10 +64,7 @@ extension MapArea {
         let isUnknown = space.blockName == "?" || (space.spaceNumber == 0 && space.blockName == name)
         let code = isUnknown ? "" : Self.code(block: space.blockName, number: space.spaceNumber)
         self.init(
-            rect: CGRect(
-                x: space.x, y: space.y,
-                width: space.width ?? defaultSize, height: space.height ?? defaultSize
-            ),
+            rect: space.rect(defaultSize: defaultSize),
             code: code,
             name: name,
             layoutTypeRaw: space.layoutTypeRaw,
