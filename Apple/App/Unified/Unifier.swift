@@ -1,4 +1,5 @@
 import Observation
+import ORBiT
 import SwiftUI
 import AXiS
 
@@ -114,11 +115,18 @@ class Unifier {
 
     @MainActor
     func openMapFile(_ url: URL) {
+        eventToShare = nil
         if url.isSharedMap {
-            sharedMapImportRequest = SharedMapImportRequest(url: url)
+            sharedMapImportRequest = SharedMapImportRequest(source: .file(url))
         } else {
             pendingMapImportSource = .file(url)
         }
+    }
+
+    @MainActor
+    func openMapLink(_ address: MapLinkAddress) {
+        eventToShare = nil
+        sharedMapImportRequest = SharedMapImportRequest(source: .link(address))
     }
 
     @MainActor

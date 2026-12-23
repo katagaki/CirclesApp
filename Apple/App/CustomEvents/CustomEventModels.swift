@@ -1,5 +1,6 @@
 import AXiS
 import Foundation
+import ORBiT
 import RADiUS
 
 struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
@@ -15,6 +16,7 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
     var shareID: UUID?
     var revision: Int?
     var importedRevision: Int?
+    var sharedLink: CustomEventLink?
 
     init(
         id: UUID = UUID(),
@@ -168,8 +170,13 @@ enum MapImportSource: Identifiable, Sendable {
 }
 
 struct SharedMapImportRequest: Identifiable, Sendable {
+    enum Source: Sendable {
+        case file(URL)
+        case link(MapLinkAddress)
+    }
+
     let id = UUID()
-    let url: URL
+    let source: Source
 }
 
 struct AddCircleRequest: Identifiable, Equatable, Sendable {
