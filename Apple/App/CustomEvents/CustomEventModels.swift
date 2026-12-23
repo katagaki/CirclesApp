@@ -14,6 +14,7 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
     var nextCircleID: Int
     var shareID: UUID?
     var revision: Int?
+    var importedRevision: Int?
 
     init(
         id: UUID = UUID(),
@@ -37,6 +38,13 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
         self.nextCircleID = nextCircleID
         self.shareID = id
         self.revision = 1
+    }
+
+    mutating func advanceNextIDs() {
+        nextMapID = max(nextMapID, (maps.map(\.id).max() ?? 0) + 1)
+        nextCircleID = max(nextCircleID, (circles.map(\.id).max() ?? 0) + 1)
+        let blockIDs = maps.flatMap { $0.spaces.map(\.blockID) } + circles.map(\.blockID)
+        nextBlockID = max(nextBlockID, (blockIDs.max() ?? 0) + 1)
     }
 }
 
@@ -75,6 +83,10 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
         ComiketLayout.LayoutType(rawValue: layoutTypeRaw) ?? .unknown
     }
 
+    func rect(defaultSize: Int) -> CGRect {
+        CGRect(x: x, y: y, width: width ?? defaultSize, height: height ?? defaultSize)
+    }
+
     var displayName: String {
         MapArea.code(block: blockName, number: spaceNumber)
     }
@@ -102,8 +114,10 @@ struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
     var twitterURLString: String
     var pixivURLString: String
 
+    static let defaultColor = WebCatalogColor.orange
+
     var color: WebCatalogColor {
-        WebCatalogColor(rawValue: colorRawValue) ?? .orange
+        WebCatalogColor(rawValue: colorRawValue) ?? Self.defaultColor
     }
 
     var formattedSpaceName: String {
@@ -151,6 +165,11 @@ enum MapImportSource: Identifiable, Sendable {
         case .images(let data): "images:\(data.count):\(data.first?.count ?? 0)"
         }
     }
+}
+
+struct SharedMapImportRequest: Identifiable, Sendable {
+    let id = UUID()
+    let url: URL
 }
 
 struct AddCircleRequest: Identifiable, Equatable, Sendable {

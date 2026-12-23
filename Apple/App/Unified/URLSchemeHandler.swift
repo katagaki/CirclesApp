@@ -12,6 +12,10 @@ struct URLSchemeHandlerModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onOpenURL { url in
+                if url.isFileURL {
+                    if url.isSharedMap { unifier.openMapFile(url) }
+                    return
+                }
                 // Every buys-* link, the join link included, belongs to a feature that may
                 // be switched off; the rest of the schemes are unaffected.
                 if url.scheme == "circles-app", let host = url.host(),
@@ -76,7 +80,7 @@ extension URLSchemeHandlerModifier {
         #if DEBUG
         case "import-map":
             guard let path = value("path"), !path.isEmpty else { return false }
-            unifier.pendingMapImportSource = .file(URL(fileURLWithPath: path))
+            unifier.openMapFile(URL(fileURLWithPath: path))
         #endif
         case "circle":
             guard let circleID = Int(value("id") ?? "") else { return false }

@@ -6,6 +6,21 @@
 	<array>
 		<string>RefreshAuthToken</string>
 	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>CiRCLES Map</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.tsubuzaki.circles.map</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -37,6 +52,8 @@
 		<string>maps</string>
 		<string>comgooglemaps</string>
 	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.com.tsubuzaki.KamiSeries</key>
@@ -53,6 +70,30 @@
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>書き出したサークルカットを写真ライブラリに保存します。</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.tsubuzaki.circles.map</string>
+			<key>UTTypeDescription</key>
+			<string>CiRCLES Map</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>circlesmap</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.tsubuzaki.circlesmap</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

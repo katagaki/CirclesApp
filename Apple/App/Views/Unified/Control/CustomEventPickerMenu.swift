@@ -18,7 +18,7 @@ struct CustomEventPickerMenu: View {
             bottomReserve = 48.0
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 128.0
+        let importFooterAndPadding: CGFloat = 170.0
         return min(320.0, max(120.0, available - importFooterAndPadding))
     }
 
@@ -146,6 +146,10 @@ struct CustomEventPickerMenu: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("CustomEvents.Share.Title", systemImage: "square.and.arrow.up") {
+                close()
+                unifier.share(event)
+            }
             Button("Shared.Delete", systemImage: "trash", role: .destructive) {
                 eventPendingDeletion = event
             }

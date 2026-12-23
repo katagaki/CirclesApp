@@ -35,8 +35,8 @@ final class CustomEventStore {
     private static let baseEventNumber = 100_001
 
     @ObservationIgnored private let rootURL: URL
-    @ObservationIgnored private let mapImagesURL: URL
-    @ObservationIgnored private let cutImagesURL: URL
+    @ObservationIgnored let mapImagesURL: URL
+    @ObservationIgnored let cutImagesURL: URL
     @ObservationIgnored private let databasesURL: URL
     @ObservationIgnored private let manifestURL: URL
 
@@ -132,8 +132,7 @@ final class CustomEventStore {
         } else {
             let trimmed = eventName.trimmingCharacters(in: .whitespacesAndNewlines)
             let finalName = trimmed.isEmpty ? String(localized: "CustomEvents.UntitledEvent") : trimmed
-            targetEvent = CustomEvent(eventNumber: nextEventNumber, name: finalName)
-            nextEventNumber += 1
+            targetEvent = CustomEvent(eventNumber: takeEventNumber(), name: finalName)
             isNewEvent = true
         }
 
@@ -408,6 +407,23 @@ final class CustomEventStore {
             activeEventID = events.first?.id
         }
         saveManifest()
+        revision += 1
+    }
+
+    func takeEventNumber() -> Int {
+        defer { nextEventNumber += 1 }
+        return nextEventNumber
+    }
+
+    func finishSharedImport(_ event: CustomEvent, at index: Int?) async {
+        if let index {
+            events[index] = event
+        } else {
+            events.append(event)
+        }
+        activeEventID = event.id
+        saveManifest()
+        await rebuildDatabases(for: event, includeImages: true)
         revision += 1
     }
 

@@ -89,6 +89,8 @@ class Unifier {
     var pendingMapImportSource: MapImportSource?
     var addCircleRequest: AddCircleRequest?
     var mapEditRequest: MapEditRequest?
+    var sharedMapImportRequest: SharedMapImportRequest?
+    var eventToShare: CustomEvent?
     var isCustomMapRequiredAlertPresented: Bool = false
 
     // Date and hall menus, drawn as overlays so the panel stays open
@@ -109,6 +111,23 @@ class Unifier {
     var isDataReady: Bool = false
 
     var animatesReload: Bool = true
+
+    @MainActor
+    func openMapFile(_ url: URL) {
+        if url.isSharedMap {
+            sharedMapImportRequest = SharedMapImportRequest(url: url)
+        } else {
+            pendingMapImportSource = .file(url)
+        }
+    }
+
+    @MainActor
+    func share(_ event: CustomEvent) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            eventToShare = event
+        }
+    }
 
     @MainActor
     func show(animated: Bool = true) {

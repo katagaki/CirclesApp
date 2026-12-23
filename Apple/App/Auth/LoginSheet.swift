@@ -33,6 +33,7 @@ struct LoginSheetModifier: ViewModifier {
                 LoginView()
                     .environment(authenticator)
                     .interactiveDismissDisabled()
+                    .sharedMapSheets(host: .login)
             }
     }
 }
