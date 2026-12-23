@@ -16,6 +16,10 @@ struct URLSchemeHandlerModifier: ViewModifier {
                     if url.isSharedMap { unifier.openMapFile(url) }
                     return
                 }
+                if let address = MapLinkAddress(url: url) {
+                    unifier.openMapLink(address)
+                    return
+                }
                 // Every buys-* link, the join link included, belongs to a feature that may
                 // be switched off; the rest of the schemes are unaffected.
                 if url.scheme == "circles-app", let host = url.host(),

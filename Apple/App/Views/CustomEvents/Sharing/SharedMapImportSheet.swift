@@ -76,14 +76,27 @@ struct SharedMapImportSheet: View {
     func load() async {
         guard package == nil, errorMessage == nil else { return }
         do {
-            let package = try await SharedMapPackage.read(from: request.url)
+            let package = try await readPackage()
             existingEvent = customEvents.event(sharedAs: package.shareID)
             replacedEventID = existingEvent?.id
             self.package = package
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = SharedMapError(error).localizedDescription
         }
-        request.discardInboxCopy()
+    }
+
+    func readPackage() async throws -> SharedMapPackage {
+        switch request.source {
+        case .file(let url):
+            defer { url.discardInboxCopy() }
+            return try await SharedMapPackage.read(from: url)
+        case .link(let address):
+            let file = try await sharedBuys.mapLinkRelay().download(address)
+            let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).circlesmap")
+            defer { try? FileManager.default.removeItem(at: url) }
+            try file.write(to: url)
+            return try await SharedMapPackage.read(from: url)
+        }
     }
 
     func performImport() async {
@@ -106,11 +119,11 @@ struct SharedMapImportSheet: View {
     }
 }
 
-private extension SharedMapImportRequest {
+private extension URL {
 
     func discardInboxCopy() {
         let inbox = URL.documentsDirectory.appending(path: "Inbox").resolvingSymlinksInPath()
-        guard url.deletingLastPathComponent().resolvingSymlinksInPath().path() == inbox.path() else { return }
-        try? FileManager.default.removeItem(at: url)
+        guard deletingLastPathComponent().resolvingSymlinksInPath().path() == inbox.path() else { return }
+        try? FileManager.default.removeItem(at: self)
     }
 }

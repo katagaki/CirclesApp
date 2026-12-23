@@ -7,11 +7,16 @@ struct ShareMapSheet: View {
 
     let event: CustomEvent
 
-    @State private var includesCircles: Bool = false
+    @State private var includesCircles: Bool
     @State private var file: URL?
     @State private var fileSize: Int64 = 0
     @State private var errorMessage: String?
     @State private var thumbnails: [Int: UIImage] = [:]
+
+    init(event: CustomEvent) {
+        self.event = event
+        _includesCircles = State(initialValue: event.sharedLink?.includesCircles ?? false)
+    }
 
     var body: some View {
         NavigationStack {
@@ -46,6 +51,7 @@ struct ShareMapSheet: View {
                             .foregroundStyle(.red)
                     }
                 }
+                ShareMapLinkSection(eventID: event.id, file: file, includesCircles: includesCircles)
             }
             .navigationTitle("CustomEvents.Share.Title")
             .navigationBarTitleDisplayMode(.inline)
