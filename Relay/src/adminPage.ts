@@ -1,7 +1,18 @@
 import { areaCount, type GalleryMap } from "./galleryMap";
-import { brandLink, respond, topBar } from "./galleryPages";
+import { respond } from "./galleryPages";
 import type { PendingMap, Report } from "./galleryStore";
 import { html } from "./html";
+
+const STYLE = `
+section { margin-top: 2.25rem; }
+article { padding-block: 1.25rem; border-top: 1px solid var(--separator); }
+article h3 { margin-bottom: .15rem; }
+article > p + p { margin-top: .5rem; }
+form { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; }
+figure { margin-bottom: 1.25rem; }
+.url { overflow-wrap: anywhere; }
+.names { max-height: 12rem; overflow: auto; overflow-wrap: anywhere; }
+`;
 
 function words(map: GalleryMap): string {
   const labels = map.maps.flatMap((page) => page.spaces.map((space) => space.name ?? space.block));
@@ -9,54 +20,35 @@ function words(map: GalleryMap): string {
 }
 
 function time(milliseconds: number): string {
-  return `${new Date(milliseconds).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tokyo" }).format(milliseconds);
 }
 
 export function adminPage(queue: { maps: PendingMap[]; total: number }, reports: Report[]): Response {
-  const reported = reports.map((report) => html`<article class="admin-card">
-<div class="admin-head">
-<span class="badge danger">Reported</span>
+  const reported = reports.map((report) => html`<article>
 <h3><a href="/gallery/${report.id}">${report.name}</a></h3>
-</div>
-<p class="dim num">${time(report.created)}</p>
-<p class="quote">${report.reason}</p>
+<p class="secondary">Reported ${time(report.created)}</p>
+<p>${report.reason}</p>
 <form method="post" action="/admin/${report.id}">
-<p class="row"><button class="quiet" name="action" value="dismiss">Dismiss Reports</button><button class="danger" name="action" value="remove">Remove from Gallery</button></p>
+<button class="plain" name="action" value="dismiss">Dismiss Reports</button><button class="destructive" name="action" value="remove">Remove from Gallery</button>
 </form>
 </article>`);
   const waiting = queue.maps.map((entry) => {
     const map = JSON.parse(entry.draft) as GalleryMap;
-    return html`<article class="admin-card">
-<div class="admin-head">
-<span class="badge ${entry.isUpdate ? "warn" : "accent"}">${entry.isUpdate ? "Update" : "New"}</span>
+    return html`<article>
 <h3>${map.name}</h3>
-</div>
-<div class="card-meta">
-<span class="badge">${map.eventDate}</span>
-<span class="badge">${areaCount(map.maps)} areas</span>
-<span class="badge">Sent ${time(entry.submitted)}</span>
-</div>
-<a class="admin-url" href="${map.source}" rel="noopener noreferrer">${map.source}</a>
+<p class="secondary">${entry.isUpdate ? "Update" : "New map"} sent ${time(entry.submitted)}</p>
+<p>Event date ${map.eventDate}, ${areaCount(map.maps)} areas</p>
+<p class="url"><a href="${map.source}" rel="noopener noreferrer">${map.source}</a></p>
 <form method="post" action="/admin/${entry.id}">
 <input type="hidden" name="submitted" value="${entry.submitted}">
-<p class="row"><button name="action" value="approve">Approve</button><button class="danger" name="action" value="reject">Reject</button></p>
+<button name="action" value="approve">Approve</button><button class="destructive" name="action" value="reject">Reject</button>
 </form>
-<div class="admin-maps">${map.maps.map((page) => html`<figure><figcaption>${page.name}</figcaption><img class="map" src="/admin/${entry.id}/${page.id}.svg?v=${entry.submitted}" alt=""></figure>`)}</div>
-<p class="words">${words(map)}</p>
+${map.maps.map((page) => html`<figure><figcaption>${page.name}</figcaption><img class="map" src="/admin/${entry.id}/${page.id}.svg?v=${entry.submitted}" alt=""></figure>`)}
+<h3>Names on the map</h3>
+<p class="names secondary">${words(map)}</p>
 </article>`;
   });
-  const header = topBar(
-    html`<div class="bar-group">${brandLink("/admin", "CiRCLES")}<span class="badge accent">Admin</span></div>`,
-    html`<a class="nav-pill" href="/gallery">Map Gallery</a>`,
-  );
-  return respond("en", "CiRCLES Admin", html`<div class="hero">
-<h1>Map Gallery</h1>
-<div class="meta-row">
-<span class="badge ${queue.total > 0 ? "accent" : ""}">${queue.total} waiting</span>
-<span class="badge ${reports.length > 0 ? "danger" : ""}">${reports.length} reported</span>
-</div>
-</div>
-${reported.length > 0 && html`<div class="section-head"><h2>Reports</h2><span class="badge danger">${reports.length}</span></div><div class="stack">${reported}</div>`}
-<div class="section-head"><h2>${waiting.length > 0 ? "Waiting for approval" : "Nothing is waiting"}</h2>${waiting.length > 0 && html`<span class="badge">${waiting.length}</span>`}</div>
-${waiting.length > 0 && html`<div class="stack">${waiting}</div>`}`, { isPrivate: true, header });
+  return respond("en", "CiRCLES Admin", html`<a href="/gallery">‹ Map Gallery</a>`, html`<h1>Approvals</h1>
+${reported.length > 0 && html`<section><h2>${reports.length} reported</h2>${reported}</section>`}
+<section><h2>${queue.total > 0 ? `${queue.total} waiting` : "Nothing is waiting"}</h2>${waiting}</section>`, { isPrivate: true, style: STYLE });
 }
