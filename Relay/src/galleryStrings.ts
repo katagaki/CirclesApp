@@ -36,7 +36,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     areas: (count) => `${count} ${count === 1 ? "area" : "areas"}`,
     useTitle: "Use this map",
     official: "Get the official map",
-    officialNote: "Save the map from the organiser's site. It isn't included here.",
+    officialNote: "Save the map from the organizer's site. It isn't included here.",
     open: "Open in CiRCLES",
     openNote: "Choose the file you saved. The areas are added for you.",
     get: "Get CiRCLES on the App Store",
