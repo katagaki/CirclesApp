@@ -43,7 +43,7 @@ const STRINGS: { [language in Language]: Strings } = {
   "zh-Hant": {
     title: "有人與你共享了地圖",
     body: "可在 iPhone 或 iPad 版 CiRCLES 中檢視。",
-    open: "在 CiRCLES 中打開",
+    open: "在 CiRCLES 中開啟",
     get: "在 App Store 取得 CiRCLES",
     broken: "此連結不完整，請對方重新傳送。",
   },

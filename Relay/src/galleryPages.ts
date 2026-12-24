@@ -194,5 +194,6 @@ ${isReported
 
 export function missingPage(lang: Language): Response {
   const text = GALLERY_STRINGS[lang];
-  return respond(lang, text.title, backLink(lang), html`<h1>${text.missing}</h1>`, { status: 404 });
+  return respond(lang, text.title, backLink(lang), html`<h1>${text.missing}</h1>
+<p class="secondary">${text.missingNote}</p>`, { status: 404 });
 }
