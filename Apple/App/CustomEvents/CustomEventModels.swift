@@ -17,6 +17,7 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
     var revision: Int?
     var importedRevision: Int?
     var sharedLink: CustomEventLink?
+    var galleryEntry: CustomEventGalleryEntry?
 
     init(
         id: UUID = UUID(),
@@ -173,6 +174,7 @@ struct SharedMapImportRequest: Identifiable, Sendable {
     enum Source: Sendable {
         case file(URL)
         case link(MapLinkAddress)
+        case gallery(id: String)
     }
 
     let id = UUID()

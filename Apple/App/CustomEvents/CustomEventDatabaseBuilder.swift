@@ -97,7 +97,7 @@ enum CustomEventDatabaseBuilder {
         return (asset, builder.nextBlockID)
     }
 
-    nonisolated private static func renderOpaquePNG(cgImage: CGImage, width: Int, height: Int) -> Data? {
+    nonisolated static func renderOpaquePNG(cgImage: CGImage, width: Int, height: Int) -> Data? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
             data: nil,

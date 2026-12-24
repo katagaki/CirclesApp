@@ -34,14 +34,14 @@ struct SharedMapPackage: Sendable {
         guard let manifest = try? JSONDecoder().decode(SharedMapManifest.self, from: json) else {
             throw SharedMapError.unreadable
         }
-        return try SharedMapPackage(manifest: manifest, archive: archive)
+        return try SharedMapPackage(manifest: manifest) { try archive.contents(of: $0, limit: $1) }
     }
 
     private struct Version: Decodable {
         var version: Int
     }
 
-    private init(manifest: SharedMapManifest, archive: Archive) throws {
+    init(manifest: SharedMapManifest, contents: (_ path: String, _ limit: Int) throws -> Data) throws {
         guard !manifest.maps.isEmpty, manifest.maps.count <= Self.maxMaps,
               manifest.maps.reduce(0, { $0 + $1.spaces.count }) <= Self.maxSpaces,
               manifest.circles.count <= Self.maxCircles,
@@ -51,7 +51,7 @@ struct SharedMapPackage: Sendable {
         var mapImages: [Int: Data] = [:]
         var thumbnails: [Int: UIImage] = [:]
         for map in manifest.maps {
-            let data = try archive.contents(of: map.image, limit: 40_000_000)
+            let data = try contents(map.image, 40_000_000)
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   Self.pixelSize(of: source) == CGSize(width: map.width, height: map.height),
                   let thumbnail = Self.thumbnail(of: source) else { throw SharedMapError.unreadable }
@@ -68,7 +68,7 @@ struct SharedMapPackage: Sendable {
         }
         var cutImages: [Int: Data] = [:]
         for circle in validCircles {
-            guard let path = circle.cut, let data = try? archive.contents(of: path, limit: 4_000_000),
+            guard let path = circle.cut, let data = try? contents(path, 4_000_000),
                   let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let size = Self.pixelSize(of: source), max(size.width, size.height) <= 2_048 else { continue }
             cutImages[circle.id] = data

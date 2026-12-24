@@ -96,6 +96,8 @@ struct SharedMapImportSheet: View {
             defer { try? FileManager.default.removeItem(at: url) }
             try file.write(to: url)
             return try await SharedMapPackage.read(from: url)
+        case .gallery:
+            throw SharedMapError.unreadable
         }
     }
 
@@ -111,11 +113,7 @@ struct SharedMapImportSheet: View {
             return
         }
         dismiss()
-        guard !authenticator.isUsingWithoutAccount else { return }
-        unifier.sheetPath = []
-        try? await Task.sleep(for: .seconds(0.4))
-        sharedBuys.isGuest = false
-        authenticator.enterWithoutAccount()
+        await unifier.showCustomEvents(authenticator: authenticator, sharedBuys: sharedBuys)
     }
 }
 

@@ -52,6 +52,17 @@ struct ShareMapSheet: View {
                     }
                 }
                 ShareMapLinkSection(eventID: event.id, file: file, includesCircles: includesCircles)
+                if event.maps.contains(where: { !$0.spaces.isEmpty }) {
+                    Section {
+                        NavigationLink {
+                            PublishMapView(eventID: event.id)
+                        } label: {
+                            Label("CustomEvents.Gallery.Publish", systemImage: "square.grid.2x2")
+                        }
+                    } footer: {
+                        Text("CustomEvents.Gallery.Publish.Footer")
+                    }
+                }
             }
             .navigationTitle("CustomEvents.Share.Title")
             .navigationBarTitleDisplayMode(.inline)

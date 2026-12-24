@@ -4,18 +4,14 @@ public struct MapLinkRelay: Sendable {
 
     public static let maxBytes = 10 * 1024 * 1024
 
-    private struct Refusal: Decodable {
-        var c: String
-    }
-
-    let baseURL: String
+    private let requester: RelayRequester
 
     public init(relayBaseURL: String) {
-        baseURL = relayBaseURL.hasPrefix("ws") ? "http" + relayBaseURL.dropFirst(2) : relayBaseURL
+        requester = RelayRequester(relayBaseURL: relayBaseURL)
     }
 
     public func url(for address: MapLinkAddress) -> URL? {
-        URL(string: "\(baseURL)/m/\(address.id)#\(address.key.base64URL)")
+        URL(string: "\(requester.baseURL)/m/\(address.id)#\(address.key.base64URL)")
     }
 
     public func upload(_ file: Data, to link: MapLink) async throws {
@@ -40,64 +36,31 @@ public struct MapLinkRelay: Sendable {
 
     private func send(
         _ method: String, operation: String, to address: MapLinkAddress,
-        claim fields: [String: any Sendable] = [:], body: Data? = nil, isRetry: Bool = false
+        claim: [String: any Sendable] = [:], body: Data? = nil
     ) async throws -> Data {
-        guard let url = URL(string: "\(baseURL)/m/\(address.id)") else { throw MapLinkError.unavailable }
-        var claim: [String: Any] = ["t": "drop", "op": operation, "ts": Int(Date.now.timeIntervalSince1970)]
-        claim.merge(fields) { $1 }
-        let claimData = try JSONSerialization.data(withJSONObject: claim)
-        let evidence = await SharedBuysAttestation.shared.evidence(roomID: "m/\(address.id)", hello: claimData)
-
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.httpMethod = method
-        request.setValue(claimData.base64URL, forHTTPHeaderField: "X-Circles-Drop")
-        if let evidence {
-            let data = try JSONSerialization.data(withJSONObject: evidence.frame)
-            request.setValue(data.base64URL, forHTTPHeaderField: "X-Circles-Attest")
-        }
-
-        let (data, response): (Data, URLResponse)
-        do {
-            if let body {
-                (data, response) = try await URLSession.shared.upload(for: request, from: body)
-            } else {
-                (data, response) = try await URLSession.shared.data(for: request)
-            }
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch {
-            throw MapLinkError.unavailable
-        }
-
-        switch (response as? HTTPURLResponse)?.statusCode {
-        case 200, 204:
-            return data
-        case 403:
-            guard evidence != nil else { throw MapLinkError.unsupportedDevice }
-            await SharedBuysAttestation.shared.invalidate()
-            guard !isRetry else { throw MapLinkError.unsupportedDevice }
-            return try await send(
-                method, operation: operation, to: address, claim: fields, body: body, isRetry: true
-            )
-        case 404 where (try? JSONDecoder().decode(Refusal.self, from: data))?.c == "unknown":
-            throw MapLinkError.notFound
-        case 413:
-            throw MapLinkError.tooLarge
-        default:
-            throw MapLinkError.unavailable
-        }
+        var fields = claim
+        fields["t"] = "drop"
+        fields["op"] = operation
+        return try await requester.send(
+            method, path: "/m/\(address.id)", scope: "m/\(address.id)",
+            header: "X-Circles-Drop", claim: fields, body: body
+        )
     }
 }
 
 @MainActor
-public extension SharedBuysSession {
+extension SharedBuysSession {
 
-    /// Waits for the relay address, which a link opened at launch can arrive before.
-    func mapLinkRelay() async -> MapLinkRelay {
+    public func mapLinkRelay() async -> MapLinkRelay {
+        await waitForRelayAddress()
+        return MapLinkRelay(relayBaseURL: relayBaseURL)
+    }
+
+    /// A link opened at launch can arrive before the relay address does.
+    func waitForRelayAddress() async {
         let deadline = ContinuousClock.now + .seconds(15)
         while !isRelayConfigured, ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(100))
         }
-        return MapLinkRelay(relayBaseURL: relayBaseURL)
     }
 }

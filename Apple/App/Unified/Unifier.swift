@@ -130,6 +130,21 @@ class Unifier {
     }
 
     @MainActor
+    func openGalleryMap(id: String) {
+        eventToShare = nil
+        sharedMapImportRequest = SharedMapImportRequest(source: .gallery(id: id))
+    }
+
+    @MainActor
+    func showCustomEvents(authenticator: Authenticator, sharedBuys: SharedBuysSession) async {
+        guard !authenticator.isUsingWithoutAccount else { return }
+        sheetPath = []
+        try? await Task.sleep(for: .seconds(0.4))
+        sharedBuys.isGuest = false
+        authenticator.enterWithoutAccount()
+    }
+
+    @MainActor
     func share(_ event: CustomEvent) {
         Task {
             try? await Task.sleep(for: .milliseconds(250))
