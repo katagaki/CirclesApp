@@ -15,17 +15,24 @@ interface DropRecord {
   stored: boolean;
 }
 
-function owner(claim: JsonObject): Uint8Array | null {
+export function ownerKey(claim: JsonObject): Uint8Array | null {
   const key = b64urlDecode(claim.o);
   return key?.length === 32 ? key : null;
 }
 
-export function checkDrop(request: Request, claim: JsonObject): Response | null {
+export function checkClaim(request: Request, claim: JsonObject): Response | null {
   const now = Math.floor(Date.now() / 1000);
   if (METHODS[request.method] !== claim.op) return rejection(400, "proto", "claim does not match the request");
   if (!Number.isSafeInteger(claim.ts)) return rejection(400, "proto", "bad timestamp");
   if (Math.abs(now - (claim.ts as number)) > DROP_SKEW_SECONDS) return rejection(401, "auth", "stale claim");
-  if (claim.op !== "get" && !owner(claim)) return rejection(400, "proto", "bad owner key");
+  return null;
+}
+
+export function checkDrop(request: Request, claim: JsonObject): Response | null {
+  const invalid = checkClaim(request, claim);
+  if (invalid) return invalid;
+  const now = Math.floor(Date.now() / 1000);
+  if (claim.op !== "get" && !ownerKey(claim)) return rejection(400, "proto", "bad owner key");
   if (claim.op !== "put") return null;
   const length = Number(request.headers.get("Content-Length") ?? NaN);
   if (!Number.isSafeInteger(length) || length <= 0) return rejection(411, "proto", "content length required");
@@ -48,7 +55,7 @@ export class Drop extends DurableObject<{ IMAGES: R2Bucket }> {
     if (!claim) return rejection(400, "proto", "claim required");
     const record = await this.ctx.storage.get<DropRecord>(RECORD_KEY);
     if (request.method === "GET") return this.serve(record);
-    const key = owner(claim);
+    const key = ownerKey(claim);
     if (!key) return rejection(400, "proto", "bad owner key");
     if (record && !timingSafeEqual(record.owner, key)) return rejection(409, "owner", "not the owner of this map");
     if (request.method === "PUT") return this.store(request, record, key, (claim.e as number) * 1000);

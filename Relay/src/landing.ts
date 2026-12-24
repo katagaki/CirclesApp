@@ -1,6 +1,7 @@
 import type { AttestEnv } from "./attest";
+import { type Language, language } from "./language";
 
-const APP_STORE = "https://apps.apple.com/app/id6504527248";
+export const APP_STORE = "https://apps.apple.com/app/id6504527248";
 
 interface Strings {
   title: string;
@@ -10,7 +11,7 @@ interface Strings {
   broken: string;
 }
 
-const STRINGS: { [language: string]: Strings } = {
+const STRINGS: { [language in Language]: Strings } = {
   en: {
     title: "Someone shared a map with you",
     body: "You can view it in CiRCLES for iPhone and iPad.",
@@ -47,16 +48,6 @@ const STRINGS: { [language: string]: Strings } = {
     broken: "此連結不完整，請對方重新傳送。",
   },
 };
-
-function language(header: string | null): string {
-  for (const part of (header ?? "").split(",")) {
-    const tag = part.split(";")[0].trim().toLowerCase();
-    if (tag.startsWith("zh")) return /hant|tw|hk|mo/.test(tag) ? "zh-Hant" : "zh-Hans";
-    const base = tag.split("-")[0];
-    if (base in STRINGS) return base;
-  }
-  return "en";
-}
 
 export function landing(request: Request, id: string): Response {
   const lang = language(request.headers.get("Accept-Language"));

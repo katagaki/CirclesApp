@@ -4,6 +4,7 @@ import { b64urlDecode } from "./proto";
 export const HELLO_HEADER = "X-Circles-Hello";
 export const ATTEST_HEADER = "X-Circles-Attest";
 export const DROP_HEADER = "X-Circles-Drop";
+export const GALLERY_HEADER = "X-Circles-Gallery";
 export const AUTHENTICATED_HEADER = "X-Circles-Authenticated";
 
 export type JsonObject = { [key: string]: unknown };
@@ -38,6 +39,11 @@ export function readHello(request: Request): Hello | null {
 export function readDrop(request: Request): Hello | null {
   const claim = readHeader(request, DROP_HEADER);
   return claim?.frame.t === "drop" ? claim : null;
+}
+
+export function readGalleryClaim(request: Request): Hello | null {
+  const claim = readHeader(request, GALLERY_HEADER);
+  return claim?.frame.t === "gallery" ? claim : null;
 }
 
 export function readEvidence(request: Request): JsonObject | null | undefined {
