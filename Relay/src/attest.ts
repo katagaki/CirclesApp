@@ -169,7 +169,7 @@ async function enroll(
   const point = new Uint8Array((await crypto.subtle.exportKey("raw", key)) as ArrayBuffer);
   if (!timingSafeEqual(await sha256(point), keyId)) return fail("key id mismatch");
 
-  const parsed = parseAuthData(authData);
+  const parsed = parseAuthData(authData, true);
   if (!parsed || !parsed.aaguid || !parsed.credentialId) return fail("bad authenticator data");
   if (!timingSafeEqual(parsed.rpIdHash, appId)) return fail("app id mismatch");
   if (parsed.counter !== 0) return fail("attested counter is not zero");
@@ -194,7 +194,7 @@ async function reassert(
   const signature = map.signature;
   if (!(authData instanceof Uint8Array) || !(signature instanceof Uint8Array)) return fail("bad assertion");
 
-  const parsed = parseAuthData(authData);
+  const parsed = parseAuthData(authData, false);
   if (!parsed) return fail("bad authenticator data");
   if (!timingSafeEqual(parsed.rpIdHash, appId)) return fail("app id mismatch");
   if (parsed.counter <= enrolled.counter) return fail("assertion counter did not advance");
@@ -276,12 +276,12 @@ interface AuthData {
   credentialId: Uint8Array | null;
 }
 
-function parseAuthData(data: Uint8Array): AuthData | null {
+function parseAuthData(data: Uint8Array, attested: boolean): AuthData | null {
   if (data.length < 37) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const rpIdHash = data.slice(0, 32);
   const counter = view.getUint32(33);
-  if (data.length === 37) return { rpIdHash, counter, aaguid: null, credentialId: null };
+  if (!attested) return { rpIdHash, counter, aaguid: null, credentialId: null };
   if (data.length < 55) return null;
   const length = view.getUint16(53);
   if (length !== 32 || data.length < 55 + length) return null;

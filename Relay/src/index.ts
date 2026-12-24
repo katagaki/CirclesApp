@@ -43,7 +43,10 @@ export default {
       if (!limit.success) return rejection(429, "rate", "too many attestations");
       const hash = await sha256(attestInput(match[1], hello.bytes));
       const result = await attest(env, evidence, hash);
-      if (!result.ok) return rejection(403, "attest", result.reason);
+      if (!result.ok) {
+        console.warn(`relay: attestation refused: ${result.reason}`);
+        return rejection(403, "attest", result.reason);
+      }
     }
     const forwarded = new Request(request);
     forwarded.headers.set(AUTHENTICATED_HEADER, "1");
