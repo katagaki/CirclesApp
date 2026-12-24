@@ -80,12 +80,15 @@ describe("fan-out", () => {
     const key = authKey();
     const a = await join(room, key, "aaaaaaaa", {}, true);
     await a.next();
+    const b = await join(room, key, "bbbbbbbb");
+    await b.next();
     const ops = [
       await record(key, "aaaaaaaa", 1, "one"),
       await record(key, "aaaaaaaa", 2, "two"),
       await record(key, "aaaaaaaa", 3, "three"),
     ];
     a.send({ t: "ops", o: ops });
+    await b.next();
 
     const late = await join(room, key, "cccccccc", { aaaaaaaa: 2 });
     expect(await late.next()).toEqual({ t: "ops", o: [ops[2]] });
