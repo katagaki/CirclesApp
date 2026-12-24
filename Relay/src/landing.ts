@@ -1,3 +1,5 @@
+import type { AttestEnv } from "./attest";
+
 const APP_STORE = "https://apps.apple.com/app/id6504527248";
 
 interface Strings {
@@ -106,6 +108,17 @@ if (/^[A-Za-z0-9_-]{22}$/.test(key)) {
       "Content-Security-Policy": `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`,
       "Referrer-Policy": "no-referrer",
       "Cache-Control": "no-store",
+    },
+  });
+}
+
+export function appSiteAssociation(env: AttestEnv): Response {
+  return Response.json({
+    applinks: {
+      details: [{
+        appIDs: [`${env.APP_ATTEST_TEAM_ID}.${env.APP_ATTEST_BUNDLE_ID}`],
+        components: [{ "/": "/m/*", "#": "?".repeat(22) }],
+      }],
     },
   });
 }

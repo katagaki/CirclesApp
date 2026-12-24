@@ -42,6 +42,8 @@ A shared custom map is a `.circlesmap` file sealed by the app and stored under `
 
 `PUT`, `GET` and `DELETE /m/<id>` need an `X-Circles-Drop` claim and attestation bound to it. A `GET` without a claim is a browser, and gets a page that opens the app instead of the file, so the relay cannot be used as a file host. The sharer picks the expiry, up to 90 days; the object's alarm deletes the file then. The owner key lets the sharer replace the map behind an existing link, or delete it early. Files over 10 MiB are refused from `Content-Length`, and one IP may upload 10 a minute (`DROP_LIMITER`).
 
+`/.well-known/apple-app-site-association` lets iOS open links with a complete key straight in the app, using the `APP_ATTEST_TEAM_ID` and `APP_ATTEST_BUNDLE_ID` vars. The page is for everyone else.
+
 The `v3` migration adds the `DROP` binding and `Drop` class. No new bucket or secret is needed.
 
 ## Device attestation

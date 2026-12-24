@@ -158,4 +158,17 @@ describe("map drops", () => {
     expect((await page({}, "HEAD")).status).toBe(200);
     expect((await page({}, "POST")).status).toBe(405);
   });
+
+  it("lets iOS open complete map links in the app", async () => {
+    const response = await worker.fetch(new Request("https://relay.test/.well-known/apple-app-site-association"), local);
+    expect(response.headers.get("Content-Type")).toContain("application/json");
+    expect(await response.json()).toEqual({
+      applinks: {
+        details: [{
+          appIDs: ["YYM4Z6MU8F.com.tsubuzaki.CiRCLES"],
+          components: [{ "/": "/m/*", "#": "??????????????????????" }],
+        }],
+      },
+    });
+  });
 });

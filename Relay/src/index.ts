@@ -1,7 +1,7 @@
 import { AUTHENTICATED_HEADER, DROP_HEADER, readDrop, readEvidence, readHello, rejection } from "./admission";
 import { Room, HELLO_SKEW_SECONDS, MAX_IMAGE_BYTES } from "./room";
 import { Drop, checkDrop } from "./drop";
-import { landing } from "./landing";
+import { appSiteAssociation, landing } from "./landing";
 import { Identity } from "./identity";
 import type { PushEnv } from "./push";
 import { type AttestEnv, type Verified, attestMode, isLoopback, verifyAttestation } from "./attest";
@@ -27,6 +27,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health") return new Response("ok");
     if (url.pathname === "/" && url.search === "") return Response.redirect(HOMEPAGE, 302);
+    if (url.pathname === "/.well-known/apple-app-site-association") return appSiteAssociation(env);
     const image = IMAGE_PATH.exec(url.pathname);
     if (image) return routeImage(request, env, image[1]);
     const drop = DROP_PATH.exec(url.pathname);
