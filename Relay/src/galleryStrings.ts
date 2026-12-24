@@ -4,6 +4,7 @@ export interface GalleryStrings {
   title: string;
   intro: string;
   search: string;
+  clear: string;
   upcoming: string;
   past: string;
   empty: string;
@@ -28,6 +29,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     title: "Map Gallery",
     intro: "Booths and areas marked by other people, ready to use on the official map.",
     search: "Search events",
+    clear: "Clear search",
     upcoming: "Upcoming",
     past: "Past events",
     empty: "No maps yet. Share one from CiRCLES on your iPhone or iPad.",
@@ -50,6 +52,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     title: "マップギャラリー",
     intro: "ほかの人が登録したブースやエリアを、公式マップに重ねて使えます。",
     search: "イベントを検索",
+    clear: "検索をクリア",
     upcoming: "これから開催",
     past: "過去のイベント",
     empty: "まだマップがありません。iPhoneまたはiPadのCiRCLESから公開できます。",
@@ -72,6 +75,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     title: "지도 갤러리",
     intro: "다른 사람이 표시한 부스와 구역을 공식 지도에 겹쳐 사용할 수 있습니다.",
     search: "이벤트 검색",
+    clear: "검색 지우기",
     upcoming: "예정된 이벤트",
     past: "지난 이벤트",
     empty: "아직 지도가 없습니다. iPhone 또는 iPad용 CiRCLES에서 공개할 수 있습니다.",
@@ -94,6 +98,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     title: "地图库",
     intro: "将其他人标注的展位和区域叠加到官方地图上使用。",
     search: "搜索活动",
+    clear: "清除搜索",
     upcoming: "即将举办",
     past: "往期活动",
     empty: "还没有地图。可在 iPhone 或 iPad 版 CiRCLES 中发布。",
@@ -116,6 +121,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     title: "地圖庫",
     intro: "將其他人標註的攤位和區域疊加到官方地圖上使用。",
     search: "搜尋活動",
+    clear: "清除搜尋",
     upcoming: "即將舉辦",
     past: "過往活動",
     empty: "還沒有地圖。可在 iPhone 或 iPad 版 CiRCLES 中發佈。",
