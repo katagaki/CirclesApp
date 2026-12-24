@@ -14,14 +14,22 @@ public struct MapLinkAddress: Codable, Hashable, Sendable {
         key = SharedBuysCrypto.randomNonce(count: Self.keyLength)
     }
 
-    /// Reads `circles-app://map?i=<id>&k=<key>`.
+    /// Reads `https://<relay>/m/<id>#<key>` and `circles-app://map?i=<id>&k=<key>`.
     public init?(url: URL) {
-        guard url.scheme == "circles-app", url.host() == "map",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let id = items.first(where: { $0.name == "i" })?.value,
-              id.wholeMatch(of: /[0-9a-f]{32}/) != nil,
-              let key = items.first(where: { $0.name == "k" })?.value.flatMap(Data.init(base64URL:)),
-              key.count == Self.keyLength else { return nil }
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let id: String?, key: String?
+        switch url.scheme {
+        case "https" where url.path().hasPrefix("/m/"):
+            id = url.lastPathComponent
+            key = components?.fragment
+        case "circles-app" where url.host() == "map":
+            id = components?.queryItems?.first { $0.name == "i" }?.value
+            key = components?.queryItems?.first { $0.name == "k" }?.value
+        default:
+            return nil
+        }
+        guard let id, id.wholeMatch(of: /[0-9a-f]{32}/) != nil,
+              let key = key.flatMap(Data.init(base64URL:)), key.count == Self.keyLength else { return nil }
         self.id = id
         self.key = key
     }
