@@ -35,6 +35,7 @@ import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.state.VisitsState
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.LocalNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,27 +69,29 @@ fun MapView(
 
     val persistedZoom by selections.mapZoomLevel.collectAsState()
     val navigator = LocalNavigator.current
+    val customEvents = LocalCustomEventStore.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
     var genreImage by remember { mutableStateOf<Bitmap?>(null) }
     var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
 
-    val spaceSize = if (useHighResolutionMaps) 40 else 20
+    val customSpaceSize = selectedMap?.id?.let { customEvents?.customMap(it)?.spaceSize }
+    val spaceSize = customSpaceSize ?: if (useHighResolutionMaps) 40 else 20
 
     LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps) {
         val date = selectedDate
         val map = selectedMap
         if (date != null && map != null) {
             val hall = ComiketHall.fromValue(map.filename)
-            if (hall != null) {
-                val image = withContext(Dispatchers.Default) {
+            val image = withContext(Dispatchers.Default) {
+                if (hall != null) {
                     database.mapImage(hall.value, date.id, useHighResolutionMaps)
+                } else {
+                    database.commonImage(map.filename)
                 }
-                image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
-                mapImage = image
-            } else {
-                mapImage = null
             }
+            image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
+            mapImage = image
         } else {
             mapImage = null
         }

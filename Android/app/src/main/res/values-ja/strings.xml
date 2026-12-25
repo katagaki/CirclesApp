@@ -402,4 +402,22 @@
     <string name="custom_events_delete_event_message">「%1$s」とすべてのマップ・サークルを削除しますか？</string>
     <string name="custom_events_delete_map_title">マップを削除</string>
     <string name="custom_events_delete_map_message">「%1$s」とそのサークルを削除しますか？</string>
+    <string name="custom_events_add_circle_title">サークルを追加</string>
+    <string name="custom_events_edit_circle_title">サークルを編集</string>
+    <string name="custom_events_circle_name">サークル名</string>
+    <string name="custom_events_choose_cut">サークルカットを選択</string>
+    <string name="custom_events_space_label">スペース</string>
+    <string name="custom_events_select_space">スペースを選択</string>
+    <string name="custom_events_space_picker_title">スペースを選択</string>
+    <string name="custom_events_space_picker_search">ブロック・番号・名前で検索</string>
+    <string name="custom_events_space_picker_named">エリア</string>
+    <string name="custom_events_space_picker_manual_hint">このマップのブロックとスペース番号を入力してください。</string>
+    <string name="custom_events_block_label">ブロック</string>
+    <string name="custom_events_space_number_label">番号</string>
+    <string name="custom_events_space_picker_use_space">このスペースを使う</string>
+    <string name="memo">メモ</string>
+    <string name="custom_events_description_label">説明</string>
+    <string name="custom_events_website_label">Webサイト</string>
+    <string name="custom_events_delete_circle">サークルを削除</string>
+    <string name="custom_events_delete_circle_message">「%1$s」をこのイベントから削除しますか？</string>
 </resources>

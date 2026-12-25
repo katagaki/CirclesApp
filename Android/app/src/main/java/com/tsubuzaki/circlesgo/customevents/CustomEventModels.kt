@@ -148,6 +148,12 @@ data class ImportedMapPage(
     val spaces: List<CustomMapSpace> = emptyList()
 )
 
+data class AddCircleRequest(
+    val id: String = UUID.randomUUID().toString(),
+    val preselectedSpace: CustomSpaceSelection? = null,
+    val editingCircle: CustomCircle? = null
+)
+
 fun formatSpaceCode(block: String, number: Int): String {
     val trimmed = block.trim()
     if (number <= 0) return trimmed.ifEmpty { "?" }

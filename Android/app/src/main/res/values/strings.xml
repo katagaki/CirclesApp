@@ -409,4 +409,22 @@
     <string name="custom_events_delete_event_message">Delete “%1$s” and all its maps and circles?</string>
     <string name="custom_events_delete_map_title">Delete Map</string>
     <string name="custom_events_delete_map_message">Delete “%1$s” and its circles?</string>
+    <string name="custom_events_add_circle_title">Add Circle</string>
+    <string name="custom_events_edit_circle_title">Edit Circle</string>
+    <string name="custom_events_circle_name">Circle Name</string>
+    <string name="custom_events_choose_cut">Choose Circle Cut</string>
+    <string name="custom_events_space_label">Space</string>
+    <string name="custom_events_select_space">Select Space</string>
+    <string name="custom_events_space_picker_title">Select Space</string>
+    <string name="custom_events_space_picker_search">Search block, number, or name</string>
+    <string name="custom_events_space_picker_named">Named Areas</string>
+    <string name="custom_events_space_picker_manual_hint">Enter the block and space number for this map.</string>
+    <string name="custom_events_block_label">Block</string>
+    <string name="custom_events_space_number_label">Number</string>
+    <string name="custom_events_space_picker_use_space">Use Space</string>
+    <string name="memo">Memo</string>
+    <string name="custom_events_description_label">Description</string>
+    <string name="custom_events_website_label">Website</string>
+    <string name="custom_events_delete_circle">Delete Circle</string>
+    <string name="custom_events_delete_circle_message">Delete “%1$s” from this event?</string>
 </resources>

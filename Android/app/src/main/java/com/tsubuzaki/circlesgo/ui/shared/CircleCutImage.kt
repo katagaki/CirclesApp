@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,7 +31,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.catalog.UserFavorites
@@ -69,11 +74,15 @@ fun CircleCutImage(
     var catalogImageBitmap by remember(circle.id) {
         mutableStateOf(database.cachedCircleImage(circle.id)?.asImageBitmap())
     }
+    var hasLoadedCatalogImage by remember(circle.id) {
+        mutableStateOf(catalogImageBitmap != null)
+    }
     LaunchedEffect(circle.id) {
         if (catalogImageBitmap == null) {
             catalogImageBitmap = withContext(Dispatchers.IO) {
                 database.circleImage(circle.id)?.asImageBitmap()
             }
+            hasLoadedCatalogImage = true
         }
     }
 
@@ -128,6 +137,26 @@ fun CircleCutImage(
                         if (isPrivacyMode) Modifier.blur(16.dp) else Modifier
                     )
             )
+        } else if (hasLoadedCatalogImage) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = circle.circleName,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         } else {
             Box(
                 modifier = Modifier
@@ -139,7 +168,7 @@ fun CircleCutImage(
             }
         }
 
-        if (currentBitmap != null) {
+        if (currentBitmap != null || hasLoadedCatalogImage) {
             val favoriteItem: UserFavorites.Response.FavoriteItem? = remember(
                 circle.extendedInformation?.webCatalogID, wcIDMappedItems
             ) {

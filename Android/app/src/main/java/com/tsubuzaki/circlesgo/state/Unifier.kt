@@ -1,5 +1,6 @@
 package com.tsubuzaki.circlesgo.state
 
+import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,17 @@ class Unifier {
 
     fun setIsEventDataPresenting(value: Boolean) {
         _isEventDataPresenting.value = value
+    }
+
+    private val _addCircleRequest = MutableStateFlow<AddCircleRequest?>(null)
+    val addCircleRequest: StateFlow<AddCircleRequest?> = _addCircleRequest
+
+    fun requestAddCircle(request: AddCircleRequest = AddCircleRequest()) {
+        _addCircleRequest.value = request
+    }
+
+    fun clearAddCircleRequest() {
+        _addCircleRequest.value = null
     }
 
     private val _dataUpdateRequest = MutableStateFlow(0)

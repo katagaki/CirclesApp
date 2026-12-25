@@ -178,11 +178,11 @@ class CustomEventStore(context: Context) {
             currentList[existingIdx] = target
         }
 
+        rebuildDatabases(target, includeImages = true)
         _events.value = currentList
         _activeEventId.value = target.id
         pendingMapId = added.id
         saveManifest()
-        rebuildDatabases(target, includeImages = true)
         _revision.value += 1
         return target to added
     }
@@ -257,10 +257,10 @@ class CustomEventStore(context: Context) {
         if (circleIdx >= 0) circles[circleIdx] = circle else circles.add(circle)
 
         val updated = event.copy(circles = circles, nextCircleID = nextCircleId).advancingNextIDs()
+        rebuildDatabases(updated, includeImages = imagesChanged)
         list[idx] = updated
         _events.value = list
         saveManifest()
-        rebuildDatabases(updated, includeImages = imagesChanged)
         _revision.value += 1
         return circle
     }
@@ -291,10 +291,10 @@ class CustomEventStore(context: Context) {
             withContext(Dispatchers.IO) { File(cutImagesDir, removed.cutImageFilename).delete() }
         }
         val updated = event.copy(circles = event.circles.filterNot { it.id == circleId })
+        rebuildDatabases(updated, includeImages = removedCut)
         list[idx] = updated
         _events.value = list
         saveManifest()
-        rebuildDatabases(updated, includeImages = removedCut)
         _revision.value += 1
     }
 
@@ -323,10 +323,10 @@ class CustomEventStore(context: Context) {
             days = event.days.filter { it.id in usedDays },
             revision = (event.revision ?: 1) + 1
         )
+        rebuildDatabases(updated, includeImages = true)
         list[idx] = updated
         _events.value = list
         saveManifest()
-        rebuildDatabases(updated, includeImages = true)
         _revision.value += 1
     }
 

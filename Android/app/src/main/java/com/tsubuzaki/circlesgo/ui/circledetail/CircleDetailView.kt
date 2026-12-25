@@ -93,7 +93,9 @@ import com.tsubuzaki.circlesgo.state.VisitsState
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPillSize
 import com.tsubuzaki.circlesgo.ui.shared.CircleCutImage
+import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +134,8 @@ fun CircleDetailView(
 
     val wcIDMappedItems by favorites.wcIDMappedItems.collectAsState()
     val authToken by authenticator.token.collectAsState()
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+    val customEvents = LocalCustomEventStore.current
     val webCatalogID = circle.extendedInformation?.webCatalogID
 
     val existingFavorite = webCatalogID?.let { wcIDMappedItems?.get(it) }
@@ -636,7 +640,15 @@ fun CircleDetailView(
     }
 
     // Favorite editor, shown as a popover dialog like the iOS favorite popover
-    if (isEditing && webCatalogID != null) {
+    if (isEditing && isUsingWithoutAccount && customEvents != null) {
+        val customCircle = customEvents.customCircle(circle.id)
+        LaunchedEffect(isEditing, customCircle) {
+            if (customCircle != null) {
+                unifier.requestAddCircle(AddCircleRequest(editingCircle = customCircle))
+            }
+            isEditing = false
+        }
+    } else if (isEditing && webCatalogID != null) {
         FavoriteEditorDialog(
             isFavorited = isFavorited,
             selectedColor = selectedColor,

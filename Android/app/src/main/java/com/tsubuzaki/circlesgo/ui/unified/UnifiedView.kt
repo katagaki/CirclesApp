@@ -67,6 +67,7 @@ import com.tsubuzaki.circlesgo.state.Oasis
 import com.tsubuzaki.circlesgo.state.UnifiedPath
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.customevents.AddCircleSheet
 import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
 import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
@@ -448,6 +449,17 @@ fun UnifiedView(
                 pages = importPages,
                 customEvents = customEvents,
                 onDismiss = { pendingImportPages = null }
+            )
+        }
+
+        val addCircleRequest by unifier.addCircleRequest.collectAsState()
+        val pendingAddCircle = addCircleRequest
+        if (pendingAddCircle != null && customEvents != null) {
+            AddCircleSheet(
+                request = pendingAddCircle,
+                customEvents = customEvents,
+                selections = selections,
+                onDismiss = { unifier.clearAddCircleRequest() }
             )
         }
 
