@@ -11,15 +11,15 @@ public struct MapGalleryRelay: Sendable {
     }
 
     public var galleryURL: URL? {
-        URL(string: "\(requester.baseURL)/gallery")
+        URL(string: "\(requester.baseURL)/g")
     }
 
     public func url(for listing: GalleryListing) -> URL? {
-        URL(string: "\(requester.baseURL)/gallery/\(listing.id)")
+        URL(string: "\(requester.baseURL)/g/\(listing.id)")
     }
 
     public func map(id: String) async throws -> Data {
-        try await requester.get("/gallery/\(id).json")
+        try await requester.get("/g/\(id).json")
     }
 
     public func publish(_ map: Data, as listing: GalleryListing) async throws {
@@ -52,7 +52,7 @@ public struct MapGalleryRelay: Sendable {
         fields["op"] = operation
         fields["o"] = listing.ownerKey.base64URL
         return try await requester.send(
-            method, path: "/gallery/\(listing.id)", scope: "g/\(listing.id)",
+            method, path: "/g/\(listing.id)", scope: "g/\(listing.id)",
             header: "X-Circles-Gallery", claim: fields, body: body
         )
     }

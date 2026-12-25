@@ -42,7 +42,7 @@ function owner(method: string, id: string, key: Uint8Array, map?: object, on: En
     t: "gallery", op: { PUT: "put", GET: "get", DELETE: "del" }[method], ts: now(), o: b64urlEncode(key),
     ...(body ? { n: new TextEncoder().encode(body).length } : {}),
   };
-  return call(`/gallery/${id}`, { method, body, headers: { [GALLERY_HEADER]: encodeJson(claim) } }, on);
+  return call(`/g/${id}`, { method, body, headers: { [GALLERY_HEADER]: encodeJson(claim) } }, on);
 }
 
 const admin = { Host: "localhost", Cookie: `circles_dev=${DEV_TOKEN}`, Origin: HOST };
@@ -66,20 +66,20 @@ describe("map gallery", () => {
     const [id, key] = [roomId(), authKey()];
     expect((await owner("PUT", id, key, sample("Approval Fes"))).status).toBe(204);
     expect(await (await owner("GET", id, key)).json()).toEqual({ status: "pending", isListed: false });
-    expect((await call(`/gallery/${id}`)).status).toBe(404);
-    expect((await call(`/gallery/${id}.json`)).status).toBe(404);
-    expect((await call(`/gallery/${id}/1.svg`)).status).toBe(404);
-    expect(await (await call("/gallery")).text()).not.toContain("Approval Fes");
+    expect((await call(`/g/${id}`)).status).toBe(404);
+    expect((await call(`/g/${id}.json`)).status).toBe(404);
+    expect((await call(`/g/${id}/1.svg`)).status).toBe(404);
+    expect(await (await call("/g")).text()).not.toContain("Approval Fes");
 
     await act(id, { action: "approve", submitted: await submitted(id) });
     expect(await (await owner("GET", id, key)).json()).toEqual({ status: "approved", isListed: true });
-    const json = await (await call(`/gallery/${id}.json`)).text();
+    const json = await (await call(`/g/${id}.json`)).text();
     expect(json).toContain("Main <Stage>");
     expect(json).not.toMatch(/secret|webp/);
-    const page = await (await call(`/gallery/${id}`)).text();
+    const page = await (await call(`/g/${id}`)).text();
     expect(page).toContain(`circles-app://gallery?i=${id}`);
     expect(page).toContain("https://example.com/map");
-    const listed = await (await call("/gallery.json?q=approval")).json<{ maps: object[] }>();
+    const listed = await (await call("/g.json?q=approval")).json<{ maps: object[] }>();
     expect(listed.maps).toMatchObject([{ id, name: "Approval Fes", eventDate: "2099-04-27", maps: 1, areas: 2 }]);
   });
 
@@ -87,12 +87,12 @@ describe("map gallery", () => {
     const { id, key } = await publish("Old Name");
     await owner("PUT", id, key, sample("New Name"));
     const stale = await submitted(id);
-    expect(await (await call(`/gallery/${id}`)).text()).toContain("Old Name");
+    expect(await (await call(`/g/${id}`)).text()).toContain("Old Name");
     await owner("PUT", id, key, sample("Newer Name"));
     expect((await act(id, { action: "approve", submitted: stale })).status).toBe(409);
     await act(id, { action: "reject", submitted: await submitted(id) });
     expect(await (await owner("GET", id, key)).json()).toEqual({ status: "rejected", isListed: true });
-    expect(await (await call(`/gallery/${id}`)).text()).toContain("Old Name");
+    expect(await (await call(`/g/${id}`)).text()).toContain("Old Name");
   });
 
   it("lets only the publisher update, check or withdraw a map", async () => {
@@ -101,21 +101,21 @@ describe("map gallery", () => {
     expect((await owner("GET", id, authKey())).status).toBe(404);
     expect((await owner("DELETE", id, authKey())).status).toBe(404);
     expect((await owner("DELETE", id, key)).status).toBe(204);
-    expect((await call(`/gallery/${id}`)).status).toBe(404);
+    expect((await call(`/g/${id}`)).status).toBe(404);
   });
 
   it("escapes published text", async () => {
     const { id } = await publish(`<script>"x"</script>`);
-    for (const path of ["/gallery", `/gallery/${id}`]) {
+    for (const path of ["/g", `/g/${id}`]) {
       const page = await (await call(path)).text();
       expect(page).not.toContain("<script>");
       expect(page).toContain("&lt;script&gt;");
     }
-    const svg = await call(`/gallery/${id}/1.svg`);
+    const svg = await call(`/g/${id}/1.svg`);
     expect(svg.headers.get("Content-Type")).toContain("image/svg+xml");
     expect(await svg.text()).toContain("Main &lt;Stage&gt;");
-    expect((await call(`/gallery/${id}/preview.svg`)).status).toBe(200);
-    expect((await call(`/gallery/${id}/9.svg`)).status).toBe(404);
+    expect((await call(`/g/${id}/preview.svg`)).status).toBe(200);
+    expect((await call(`/g/${id}/9.svg`)).status).toBe(404);
   });
 
   it("refuses maps it cannot trust", async () => {
@@ -127,24 +127,24 @@ describe("map gallery", () => {
     ];
     for (const changes of cases) expect((await owner("PUT", roomId(), authKey(), sample("Bad", changes))).status).toBe(400);
     expect((await owner("PUT", roomId(), authKey(), sample("Big", { notes: "x".repeat(MAX_GALLERY_BYTES) }))).status).toBe(413);
-    expect((await call(`/gallery/${roomId()}`, { method: "PUT", body: "{}" })).status).toBe(400);
+    expect((await call(`/g/${roomId()}`, { method: "PUT", body: "{}" })).status).toBe(400);
     const required = { ...local, ATTEST_MODE: "required", ATTEST_DEV_OVERRIDE: undefined } as unknown as Env;
     expect((await owner("PUT", roomId(), authKey(), map, required)).status).toBe(403);
   });
 
   it("collects reports for the admin and lets them remove the map", async () => {
     const { id } = await publish("Reported");
-    const report = await call(`/gallery/${id}/report`, { method: "POST", body: new URLSearchParams({ reason: "Wrong <b>event</b>" }).toString() });
+    const report = await call(`/g/${id}/report`, { method: "POST", body: new URLSearchParams({ reason: "Wrong <b>event</b>" }).toString() });
     expect(report.status).toBe(303);
     expect(await (await call("/admin", { headers: admin })).text()).toContain("Wrong &lt;b&gt;event&lt;/b&gt;");
     await act(id, { action: "dismiss" });
     expect(await (await call("/admin", { headers: admin })).text()).not.toContain("Wrong");
     await act(id, { action: "remove" });
-    expect((await call(`/gallery/${id}`)).status).toBe(404);
+    expect((await call(`/g/${id}`)).status).toBe(404);
   });
 
   it("speaks the reader's language", async () => {
-    const page = (language: string) => call("/gallery", { headers: { "Accept-Language": language } }).then((response) => response.text());
+    const page = (language: string) => call("/g", { headers: { "Accept-Language": language } }).then((response) => response.text());
     expect(await page("ja-JP")).toContain("マップギャラリー");
     expect(await page("fr")).toContain("Map Gallery");
   });

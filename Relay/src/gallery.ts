@@ -7,7 +7,7 @@ import type { Gallery } from "./galleryStore";
 import { admit, clientIP, type Env } from "./index";
 import { language } from "./language";
 
-const ENTRY = /^\/gallery\/([0-9a-f]{32})(\.json|\/report|\/preview\.svg|\/\d{1,8}\.svg)?$/;
+const ENTRY = /^\/g\/([0-9a-f]{32})(\.json|\/report|\/preview\.svg|\/\d{1,8}\.svg)?$/;
 const MAX_FORM_BYTES = 8 * 1024;
 
 export function galleryStore(env: Env): DurableObjectStub<Gallery> {
@@ -24,10 +24,10 @@ export async function routeGallery(request: Request, env: Env, url: URL): Promis
   if (id && part === "/report" && request.method === "POST") return report(request, env, id);
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
 
-  if (url.pathname === "/gallery" || url.pathname === "/gallery.json") {
+  if (url.pathname === "/g" || url.pathname === "/g.json") {
     const query = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
     const entries = await galleryStore(env).list(query);
-    return url.pathname === "/gallery" ? listPage(lang, entries, query) : json({ maps: entries });
+    return url.pathname === "/g" ? listPage(lang, entries, query) : json({ maps: entries });
   }
   const live = id ? await galleryStore(env).map(id) : null;
   if (!id || !live) return part === ".json" ? rejection(404, "unknown", "no such map") : missingPage(lang);
@@ -73,7 +73,7 @@ async function report(request: Request, env: Env, id: string): Promise<Response>
   if (!reason) return new Response("bad request", { status: 400 });
   if (await isLimited(request, env, "report")) return new Response("too many reports", { status: 429 });
   await galleryStore(env).report(id, reason);
-  return redirect(`/gallery/${id}?reported`);
+  return redirect(`/g/${id}?reported`);
 }
 
 export async function readForm(request: Request): Promise<URLSearchParams | null> {

@@ -122,7 +122,7 @@ function date(day: string, lang: Language): string {
 }
 
 function backLink(lang: Language): Markup {
-  return html`<a href="/gallery">‹ ${GALLERY_STRINGS[lang].title}</a>`;
+  return html`<a href="/g">‹ ${GALLERY_STRINGS[lang].title}</a>`;
 }
 
 export function listPage(lang: Language, entries: GallerySummary[], query: string): Response {
@@ -133,8 +133,8 @@ export function listPage(lang: Language, entries: GallerySummary[], query: strin
   const section = (title: string, items: GallerySummary[]) =>
     items.length > 0 && html`<section class="events">
 <h2>${title}</h2>
-<div class="grid">${items.map((entry) => html`<a href="/gallery/${entry.id}">
-<img class="map" src="/gallery/${entry.id}/preview.svg?v=${entry.updated}" alt="" loading="lazy">
+<div class="grid">${items.map((entry) => html`<a href="/g/${entry.id}">
+<img class="map" src="/g/${entry.id}/preview.svg?v=${entry.updated}" alt="" loading="lazy">
 <h3>${entry.name}</h3>
 <p class="secondary">${date(entry.eventDate, lang)}</p>
 <p class="secondary">${text.maps(entry.maps)} · ${text.areas(entry.areas)}</p>
@@ -142,10 +142,10 @@ export function listPage(lang: Language, entries: GallerySummary[], query: strin
 </section>`;
   return respond(lang, text.title, html`<span>CiRCLES</span><a href="${APP_STORE}">${text.get}</a>`, html`<h1>${text.title}</h1>
 <p class="secondary">${text.intro}</p>
-<form class="search" action="/gallery" role="search">
+<form class="search" action="/g" role="search">
 ${SEARCH_ICON}
 <input type="search" name="q" value="${query}" placeholder="${text.search}" aria-label="${text.search}" maxlength="100">
-${query !== "" && html`<a href="/gallery" aria-label="${text.clear}">${CLEAR_ICON}</a>`}
+${query !== "" && html`<a href="/g" aria-label="${text.clear}">${CLEAR_ICON}</a>`}
 </form>
 ${section(text.upcoming, upcoming)}
 ${section(text.past, past)}
@@ -175,7 +175,7 @@ export function detailPage(lang: Language, id: string, map: GalleryMap, isReport
 ${isReported
     ? html`<p class="report secondary" role="status">${text.reported}</p>`
     : html`<details class="report"><summary class="secondary">${text.report}</summary>
-<form method="post" action="/gallery/${id}/report">
+<form method="post" action="/g/${id}/report">
 <textarea name="reason" rows="3" maxlength="500" required aria-label="${text.reportNote}" placeholder="${text.reportNote}"></textarea>
 <button class="plain">${text.send}</button>
 </form></details>`}
@@ -183,7 +183,7 @@ ${isReported
 <div>${map.maps.map((page) => {
     const day = map.days.length > 1 && days.get(page.dayID);
     const about = [day, map.maps.length > 1 && text.areas(page.spaces.length)].filter(Boolean).join(" · ");
-    const image = `/gallery/${id}/${page.id}.svg?v=${map.revision}`;
+    const image = `/g/${id}/${page.id}.svg?v=${map.revision}`;
     return html`<figure>
 <figcaption><h2>${page.name}</h2>${about !== "" && html`<p class="secondary">${about}</p>`}</figcaption>
 <a href="${image}"><img class="map" src="${image}" alt="${page.name}"></a>

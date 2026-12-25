@@ -39,7 +39,7 @@ export default {
     const drop = DROP_PATH.exec(url.pathname);
     if (drop) return routeDrop(request, env, drop[1]);
     if (/^\/admin(\/|$)/.test(url.pathname)) return routeAdmin(request, env, url);
-    if (url.pathname === "/gallery" || /^\/gallery[./]/.test(url.pathname)) return routeGallery(request, env, url);
+    if (url.pathname === "/g" || /^\/g[./]/.test(url.pathname)) return routeGallery(request, env, url);
     const match = ROOM_PATH.exec(url.pathname);
     if (!match) return new Response("bad request", { status: 400 });
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
