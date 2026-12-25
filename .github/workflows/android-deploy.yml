@@ -59,7 +59,7 @@ jobs:
       - name: Build release AAB
         run: >
           VERSION_CODE=$((GITHUB_RUN_NUMBER + 41))
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease --no-build-cache
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
           -Porg.gradle.java.installations.auto-download=false
 
