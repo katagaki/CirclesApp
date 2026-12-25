@@ -44,7 +44,8 @@ fun UnifiedControl(
     database: CatalogDatabase,
     selections: UserSelections,
     onImportMapClick: () -> Unit = {},
-    onBrowseGalleryClick: () -> Unit = {}
+    onBrowseGalleryClick: () -> Unit = {},
+    onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> }
 ) {
     val authenticator = LocalAuthenticator.current
     val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
@@ -70,7 +71,8 @@ fun UnifiedControl(
             CustomMapPickerButton(
                 customEvents = customEvents,
                 database = database,
-                selections = selections
+                selections = selections,
+                onEditMapClick = onEditMapClick
             )
         }
     } else if (selectedDate != null && selectedMap != null) {

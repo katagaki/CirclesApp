@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.state
 
 import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
+import com.tsubuzaki.circlesgo.customevents.MapEditRequest
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +51,17 @@ class Unifier {
 
     fun clearAddCircleRequest() {
         _addCircleRequest.value = null
+    }
+
+    private val _mapEditRequest = MutableStateFlow<MapEditRequest?>(null)
+    val mapEditRequest: StateFlow<MapEditRequest?> = _mapEditRequest
+
+    fun requestMapEdit(eventId: String, mapId: Int) {
+        _mapEditRequest.value = MapEditRequest(eventId, mapId)
+    }
+
+    fun clearMapEditRequest() {
+        _mapEditRequest.value = null
     }
 
     private val _dataUpdateRequest = MutableStateFlow(0)

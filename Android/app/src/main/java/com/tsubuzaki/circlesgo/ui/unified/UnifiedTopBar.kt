@@ -35,6 +35,7 @@ fun UnifiedTopBar(
     onSettingsClick: () -> Unit,
     onImportMapClick: () -> Unit = {},
     onBrowseGalleryClick: () -> Unit = {},
+    onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val authenticator = LocalAuthenticator.current
@@ -61,7 +62,8 @@ fun UnifiedTopBar(
                             database = database,
                             selections = selections,
                             onImportMapClick = onImportMapClick,
-                            onBrowseGalleryClick = onBrowseGalleryClick
+                            onBrowseGalleryClick = onBrowseGalleryClick,
+                            onEditMapClick = onEditMapClick
                         )
                     }
                 )

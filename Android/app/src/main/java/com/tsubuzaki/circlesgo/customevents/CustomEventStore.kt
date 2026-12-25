@@ -298,6 +298,60 @@ class CustomEventStore(context: Context) {
         _revision.value += 1
     }
 
+    suspend fun updateSpaces(eventId: String, mapId: Int, areas: List<MapArea>) {
+        val list = _events.value.toMutableList()
+        val idx = list.indexOfFirst { it.id == eventId }
+        if (idx < 0) return
+        val event = list[idx]
+        val maps = event.maps.toMutableList()
+        val mapIdx = maps.indexOfFirst { it.id == mapId }
+        if (mapIdx < 0) return
+
+        val builder = CustomMapSpaceBuilder(event.nextBlockID, maps[mapIdx].spaces)
+        val movedSpaces = mutableMapOf<String, CustomMapSpace>()
+
+        val ordered = areas.filter { it.keepsOrigin } + areas.filter { !it.keepsOrigin }
+        for (area in ordered) {
+            val (blockName, spaceNumber) = area.identifier() ?: ("?" to 1)
+            val space = builder.add(
+                rect = area.rect,
+                fixedBlockID = if (area.keepsOrigin) area.origin?.blockID else null,
+                blockName = blockName,
+                spaceNumber = spaceNumber,
+                name = area.name,
+                layoutTypeRaw = area.layoutTypeRaw
+            )
+            val origin = area.origin
+            if (origin != null && origin.blockID != null) {
+                movedSpaces["${origin.blockID}-${origin.spaceNumber}"] = space
+            }
+        }
+
+        maps[mapIdx] = maps[mapIdx].copy(spaces = builder.spaces)
+        val updatedCircles = event.circles.map { circle ->
+            if (circle.mapID != mapId) return@map circle
+            val moved = movedSpaces["${circle.blockID}-${circle.spaceNumber}"] ?: return@map circle
+            circle.copy(
+                blockID = moved.blockID,
+                blockName = moved.blockName,
+                spaceNumber = moved.spaceNumber,
+                spaceNumberSuffix = if (moved.spaceNumber == 0) -1 else circle.spaceNumberSuffix
+            )
+        }
+
+        val updated = event.copy(
+            maps = maps,
+            circles = updatedCircles,
+            nextBlockID = builder.nextBlockID,
+            revision = (event.revision ?: 1) + 1
+        )
+        rebuildDatabases(updated, includeImages = false)
+        list[idx] = updated
+        _events.value = list
+        saveManifest()
+        _revision.value += 1
+    }
+
     suspend fun deleteMap(eventId: String, mapId: Int) {
         val list = _events.value.toMutableList()
         val idx = list.indexOfFirst { it.id == eventId }

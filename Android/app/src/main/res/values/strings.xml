@@ -427,4 +427,14 @@
     <string name="custom_events_website_label">Website</string>
     <string name="custom_events_delete_circle">Delete Circle</string>
     <string name="custom_events_delete_circle_message">Delete “%1$s” from this event?</string>
+    <string name="custom_events_editor_title">Edit Spaces &amp; Areas</string>
+    <string name="custom_events_editor_selected_space">Selected Area</string>
+    <string name="custom_events_editor_code">Code</string>
+    <string name="custom_events_editor_area_name">Name</string>
+    <string name="custom_events_editor_mode_select">Select</string>
+    <string name="custom_events_editor_mode_add">Add Area</string>
+    <string name="custom_events_detect_booths">Detect Booths</string>
+    <string name="custom_events_detect_areas">Detect Areas</string>
+    <string name="custom_events_detecting">Detecting spaces…</string>
+    <string name="custom_events_spaces_count">%1$d spaces</string>
 </resources>

@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +49,8 @@ import kotlinx.coroutines.withContext
 fun CustomMapPickerButton(
     customEvents: CustomEventStore,
     database: CatalogDatabase,
-    selections: UserSelections
+    selections: UserSelections,
+    onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> }
 ) {
     val events by customEvents.events.collectAsState()
     val activeEventId by customEvents.activeEventId.collectAsState()
@@ -133,6 +136,17 @@ fun CustomMapPickerButton(
                     }
                 )
             }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.custom_events_editor_title)) },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onEditMapClick(activeEvent.id, currentCustomMap.id)
+                }
+            )
         }
     }
 

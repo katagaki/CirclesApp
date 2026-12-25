@@ -154,6 +154,11 @@ data class AddCircleRequest(
     val editingCircle: CustomCircle? = null
 )
 
+data class MapEditRequest(
+    val eventID: String,
+    val mapID: Int
+)
+
 fun formatSpaceCode(block: String, number: Int): String {
     val trimmed = block.trim()
     if (number <= 0) return trimmed.ifEmpty { "?" }

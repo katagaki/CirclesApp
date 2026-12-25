@@ -69,6 +69,7 @@ import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.customevents.AddCircleSheet
 import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
+import com.tsubuzaki.circlesgo.ui.customevents.MapEditorScreen
 import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
@@ -429,6 +430,7 @@ fun UnifiedView(
                 onSettingsClick = { isSettingsShowing = true },
                 onImportMapClick = launchMapImport,
                 onBrowseGalleryClick = launchBrowseGallery,
+                onEditMapClick = { eventId, mapId -> unifier.requestMapEdit(eventId, mapId) },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { toolbarAreaHeight = with(density) { it.height.toDp() } }
@@ -483,6 +485,21 @@ fun UnifiedView(
         }
         if (isEventDataPresenting) {
             BackHandler { unifier.setIsEventDataPresenting(false) }
+        }
+
+        val mapEditRequest by unifier.mapEditRequest.collectAsState()
+        val activeMapEdit = mapEditRequest
+        if (activeMapEdit != null && customEvents != null) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                MapEditorScreen(
+                    request = activeMapEdit,
+                    customEvents = customEvents,
+                    onClose = { unifier.clearMapEditRequest() }
+                )
+            }
         }
 
         ProgressOverlay(oasis = oasis)

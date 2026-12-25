@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
+import com.tsubuzaki.circlesgo.customevents.CustomMapSpaceBuilder
 import com.tsubuzaki.circlesgo.customevents.ImportedMapPage
+import com.tsubuzaki.circlesgo.customevents.MapDetectionResult
+import com.tsubuzaki.circlesgo.customevents.MapImportKind
+import com.tsubuzaki.circlesgo.customevents.RasterSpaceDetector
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +63,9 @@ fun MapImportSheet(
 ) {
     val scope = rememberCoroutineScope()
     var eventName by remember { mutableStateOf("") }
+    var importKind by remember { mutableStateOf(MapImportKind.DOUJIN_BOOTHS) }
+    var detections by remember(pages) { mutableStateOf<List<MapDetectionResult?>>(List(pages.size) { null }) }
+    var isDetecting by remember { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
     val defaultMapNamePrefix = stringResource(R.string.custom_map_number_format, 1).removeSuffix("1").trim()
     val pageNames = remember(pages) {
@@ -65,6 +74,12 @@ fun MapImportSheet(
         }
     }
     val dayLabel = stringResource(R.string.day_format, 1)
+
+    LaunchedEffect(pages, importKind) {
+        isDetecting = true
+        detections = pages.map { bmp -> RasterSpaceDetector.detect(bmp, importKind) }
+        isDetecting = false
+    }
 
     ModalBottomSheet(
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -111,7 +126,21 @@ fun MapImportSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = importKind == MapImportKind.DOUJIN_BOOTHS,
+                        onClick = { importKind = MapImportKind.DOUJIN_BOOTHS },
+                        label = { Text(stringResource(R.string.custom_events_detect_booths)) }
+                    )
+                    FilterChip(
+                        selected = importKind == MapImportKind.GENERAL_AREAS,
+                        onClick = { importKind = MapImportKind.GENERAL_AREAS },
+                        label = { Text(stringResource(R.string.custom_events_detect_areas)) }
+                    )
+                }
+
                 pages.forEachIndexed { index, bitmap ->
+                    val detectedCount = detections.getOrNull(index)?.areas?.size ?: 0
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -132,15 +161,27 @@ fun MapImportSheet(
                                     .clip(RoundedCornerShape(10.dp))
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            OutlinedTextField(
-                                value = pageNames.getOrElse(index) { "" },
-                                onValueChange = { value ->
-                                    if (index < pageNames.size) pageNames[index] = value
-                                },
-                                label = { Text(stringResource(R.string.custom_events_map_name)) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                OutlinedTextField(
+                                    value = pageNames.getOrElse(index) { "" },
+                                    onValueChange = { value ->
+                                        if (index < pageNames.size) pageNames[index] = value
+                                    },
+                                    label = { Text(stringResource(R.string.custom_events_map_name)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = if (isDetecting) {
+                                        stringResource(R.string.custom_events_detecting)
+                                    } else {
+                                        stringResource(R.string.custom_events_spaces_count, detectedCount)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -153,12 +194,29 @@ fun MapImportSheet(
                     if (isSaving) return@Button
                     isSaving = true
                     scope.launch {
+                        var nextBlockId = 1
                         val importedPages = pages.mapIndexed { idx, bitmap ->
+                            val result = detections.getOrNull(idx)
+                            val builder = CustomMapSpaceBuilder(nextBlockId)
+                            result?.areas?.forEach { area ->
+                                val (blockName, spaceNumber) = area.identifier() ?: ("?" to 1)
+                                builder.add(
+                                    rect = area.rect,
+                                    blockName = blockName,
+                                    spaceNumber = spaceNumber,
+                                    name = area.name,
+                                    layoutTypeRaw = area.layoutTypeRaw
+                                )
+                            }
+                            nextBlockId = builder.nextBlockID
                             ImportedMapPage(
                                 bitmap = bitmap,
                                 dayID = 1,
                                 dayLabel = dayLabel,
-                                hallName = pageNames.getOrElse(idx) { "" }
+                                hallName = pageNames.getOrElse(idx) { "" },
+                                supportsSubspaces = importKind == MapImportKind.DOUJIN_BOOTHS,
+                                spaceSize = result?.modalSpaceSize ?: 40,
+                                spaces = builder.spaces
                             )
                         }
                         customEvents.importMaps(

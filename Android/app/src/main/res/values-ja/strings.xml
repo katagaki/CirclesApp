@@ -420,4 +420,14 @@
     <string name="custom_events_website_label">Webサイト</string>
     <string name="custom_events_delete_circle">サークルを削除</string>
     <string name="custom_events_delete_circle_message">「%1$s」をこのイベントから削除しますか？</string>
+    <string name="custom_events_editor_title">スペース・エリアを編集</string>
+    <string name="custom_events_editor_selected_space">選択中のエリア</string>
+    <string name="custom_events_editor_code">コード</string>
+    <string name="custom_events_editor_area_name">名前</string>
+    <string name="custom_events_editor_mode_select">選択</string>
+    <string name="custom_events_editor_mode_add">エリアを追加</string>
+    <string name="custom_events_detect_booths">スペース検出</string>
+    <string name="custom_events_detect_areas">エリア検出</string>
+    <string name="custom_events_detecting">スペースを検出中…</string>
+    <string name="custom_events_spaces_count">%1$d スペース</string>
 </resources>
