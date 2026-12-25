@@ -19,9 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -74,7 +71,7 @@ private val standardSheetHeight = 400.dp
  *  are visible, so the map is left as clear as possible. */
 private val minimizedSheetHeight = 76.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnifiedView(
     unifier: Unifier,
@@ -368,27 +365,14 @@ fun UnifiedView(
             }
         }
 
-        // Floating toolbar, docked at the top like the iOS navigation bar so the
-        // bottom area stays clear for the sheet
         if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
-            HorizontalFloatingToolbar(
+            UnifiedTopBar(
+                database = database,
+                selections = selections,
+                unifier = unifier,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { toolbarAreaHeight = with(density) { it.height.toDp() } }
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-                expanded = true,
-                content = {
-                    UnifiedControl(
-                        database = database,
-                        selections = selections
-                    )
-                    UnifiedMoreMenu(
-                        unifier = unifier,
-                        selections = selections
-                    )
-                }
             )
         }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
@@ -94,6 +95,8 @@ private fun DatePickerButton(
                 text = selectedDate?.let { stringResource(R.string.day_format, it.id) }
                     ?: stringResource(R.string.no_day),
                 fontSize = 17.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
@@ -152,6 +155,8 @@ private fun HallPickerButton(
                 },
                 color = Color.White,
                 fontSize = 17.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }

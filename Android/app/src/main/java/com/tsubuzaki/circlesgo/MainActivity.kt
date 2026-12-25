@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var authenticator: Authenticator? = null
     private var sharedBuys: SharedBuysSession? = null
     private var unifierState: Unifier? = null
+    private var demoStateHolder: DemoState? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
         val catalogCache = CatalogCache()
         val oasis = Oasis()
         val demoState = DemoState(this)
+        demoStateHolder = demoState
 
         val favoritesCache = FavoritesCache(this)
         val favoritesAPI = FavoritesAPI(favoritesCache)
@@ -326,6 +328,10 @@ class MainActivity : ComponentActivity() {
     private fun handleDeepLink(intent: Intent) {
         intent.data?.let { uri ->
             val session = sharedBuys
+            if (uri.scheme == "circles-app" && BuildConfig.DEBUG && uri.host == "demo") {
+                demoStateHolder?.activate()
+                return
+            }
             if (uri.scheme == "circles-app" && session != null) {
                 when (uri.host) {
                     "buys-selftest" -> {
