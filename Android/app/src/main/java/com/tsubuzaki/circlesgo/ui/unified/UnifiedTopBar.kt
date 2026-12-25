@@ -8,17 +8,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
-import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -26,7 +31,7 @@ import com.tsubuzaki.circlesgo.state.UserSelections
 fun UnifiedTopBar(
     database: CatalogDatabase,
     selections: UserSelections,
-    unifier: Unifier,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedDate by selections.date.collectAsState()
@@ -63,10 +68,12 @@ fun UnifiedTopBar(
             colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
             expanded = true,
             content = {
-                UnifiedMoreMenu(
-                    unifier = unifier,
-                    selections = selections
-                )
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.settings)
+                    )
+                }
             }
         )
     }

@@ -60,6 +60,7 @@ import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
+import com.tsubuzaki.circlesgo.ui.more.SettingsSheet
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.ProgressOverlay
 import kotlinx.coroutines.launch
@@ -265,6 +266,7 @@ fun UnifiedView(
         }
 
         var toolbarAreaHeight by remember { mutableStateOf(0.dp) }
+        var isSettingsShowing by remember { mutableStateOf(false) }
 
         BottomSheetScaffold(
             scaffoldState = scaffoldState,
@@ -369,10 +371,18 @@ fun UnifiedView(
             UnifiedTopBar(
                 database = database,
                 selections = selections,
-                unifier = unifier,
+                onSettingsClick = { isSettingsShowing = true },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { toolbarAreaHeight = with(density) { it.height.toDp() } }
+            )
+        }
+
+        if (isSettingsShowing) {
+            SettingsSheet(
+                unifier = unifier,
+                selections = selections,
+                onDismiss = { isSettingsShowing = false }
             )
         }
 

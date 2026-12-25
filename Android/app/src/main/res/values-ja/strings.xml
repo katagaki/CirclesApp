@@ -377,4 +377,12 @@
     <string name="download_failed_message">通信環境を確認して、もう一度お試しください。</string>
     <string name="not_now">あとで</string>
     <string name="retry">再試行</string>
+    <string name="settings">設定</string>
+    <string name="close">閉じる</string>
+    <string name="settings_section_data">データ</string>
+    <string name="settings_section_map_appearance">マップの表示</string>
+    <string name="settings_section_circle_appearance">サークルの表示</string>
+    <string name="settings_section_modes">モード</string>
+    <string name="settings_section_useful_resources">お役立ち情報</string>
+    <string name="settings_section_about">このアプリについて</string>
 </resources>
