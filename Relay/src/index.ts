@@ -16,7 +16,7 @@ export { Room, Identity, Drop, Gallery };
 const ROOM_PATH = /^\/r\/([0-9a-f]{32})$/;
 const IMAGE_PATH = /^\/r\/([0-9a-f]{32})\/i\/[0-9a-f]{32}$/;
 const DROP_PATH = /^\/m\/([0-9a-f]{32})$/;
-const HOMEPAGE = "https://github.com/katagaki/CirclesApp";
+const HOMEPAGE = "https://ktgk.app/circles/";
 
 export interface Env extends PushEnv, AttestEnv, AccessEnv {
   ROOM: DurableObjectNamespace<Room>;
