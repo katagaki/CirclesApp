@@ -6321,7 +6321,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 서클은 즐겨찾기와 맵에서 삭제됩니다."
+            "value": "이 서클은 즐겨찾기와 지도에서 삭제됩니다."
           }
         },
         "zh-Hans": {
@@ -6426,7 +6426,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서클을 추가하기 전에 먼저 맵을 가져오세요."
+            "value": "서클을 추가하기 전에 먼저 지도를 가져오세요."
           }
         },
         "zh-Hans": {
@@ -7721,7 +7721,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "+를 탭하여 이 맵에 서클을 추가하세요."
+            "value": "+를 탭하여 이 지도에 서클을 추가하세요."
           }
         },
         "zh-Hans": {
@@ -8876,7 +8876,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵을 읽을 수 없음"
+            "value": "지도를 읽을 수 없음"
           }
         },
         "zh-Hans": {
@@ -9331,7 +9331,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 가져오기"
+            "value": "지도 가져오기"
           }
         },
         "zh-Hans": {
@@ -9366,7 +9366,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 %lld"
+            "value": "지도 %lld"
           }
         },
         "zh-Hans": {
@@ -9401,7 +9401,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가져온 맵 없음"
+            "value": "가져온 지도 없음"
           }
         },
         "zh-Hans": {
@@ -9436,7 +9436,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "행사장 맵 PDF나 사진을 가져오면 부스 위치를 자동으로 감지하고 서클을 추가할 수 있습니다."
+            "value": "행사장 지도 PDF나 사진을 가져오면 부스 위치를 자동으로 감지하고 서클을 추가할 수 있습니다."
           }
         },
         "zh-Hans": {
@@ -9471,7 +9471,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아래에서 행사 맵 PDF 또는 사진을 가져오세요."
+            "value": "아래에서 행사 지도 PDF 또는 사진을 가져오세요."
           }
         },
         "zh-Hans": {
@@ -10556,7 +10556,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 선택"
+            "value": "지도 선택"
           }
         },
         "zh-Hans": {
@@ -10836,7 +10836,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코미케 외 서클을 추가하려면 먼저 행사 맵 PDF나 사진을 가져오세요."
+            "value": "코미케 외 서클을 추가하려면 먼저 행사 지도 PDF나 사진을 가져오세요."
           }
         },
         "zh-Hans": {
@@ -10871,7 +10871,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 맵을 가져오세요"
+            "value": "먼저 지도를 가져오세요"
           }
         },
         "zh-Hans": {
@@ -19850,7 +19850,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 가져온 맵과 서클을 사용 중"
+            "value": "이 기기에 가져온 지도와 서클을 사용 중"
           }
         },
         "zh-Hans": {
