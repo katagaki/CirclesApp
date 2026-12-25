@@ -389,8 +389,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            if (uri.scheme == "circles-app" && (uri.host == "g" || uri.host == "gallery") && pathSegments.isNotEmpty()) {
-                val id = pathSegments[0]
+            if (uri.scheme == "circles-app" && (uri.host == "g" || uri.host == "gallery")) {
+                val id = uri.getQueryParameter("i") ?: pathSegments.firstOrNull().orEmpty()
                 if (id.length == 32) {
                     authenticator?.enterWithoutAccount()
                     unifierState?.requestSharedMapImport(SharedMapImportRequest.Gallery(id))

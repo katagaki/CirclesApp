@@ -450,7 +450,7 @@ fun AddCircleSheet(
         AlertDialog(
             onDismissRequest = { isConfirmingDelete = false },
             title = { Text(stringResource(R.string.custom_events_delete_circle)) },
-            text = { Text(stringResource(R.string.custom_events_delete_circle_message, editing.circleName)) },
+            text = { Text(stringResource(R.string.custom_events_delete_circle_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     isConfirmingDelete = false
