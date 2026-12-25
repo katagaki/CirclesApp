@@ -266,9 +266,9 @@ class MainActivity : ComponentActivity() {
                             LoginView(
                                 authURL = { auth.authURL },
                                 onWithoutAccountTapped = {
+                                    if (buys?.isGuest == true) buys.exitGuestMode()
                                     auth.enterWithoutAccount()
-                                },
-                                onGuestTapped = { buys?.enterGuestMode() }
+                                }
                             )
                         } else {
                             var hasTriggeredInitialLoad by rememberSaveable {
