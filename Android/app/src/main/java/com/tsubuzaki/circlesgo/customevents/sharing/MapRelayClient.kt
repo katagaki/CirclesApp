@@ -38,7 +38,7 @@ object MapRelayClient {
         "$RELAY_BASE/m/${link.id}#${link.keyBase64}"
 
     fun galleryUrl(entry: CustomEventGalleryEntry): String =
-        "$RELAY_BASE/gallery/${entry.id}"
+        "$RELAY_BASE/g/${entry.id}"
 
     suspend fun uploadMapLink(
         context: Context,
@@ -180,7 +180,7 @@ object MapRelayClient {
 
         val response = executeRequest(
             method = "PUT",
-            url = "$RELAY_BASE/gallery/$id",
+            url = "$RELAY_BASE/g/$id",
             claimHeader = "X-Circles-Gallery",
             claimBytes = claimBytes,
             attest = attest,
@@ -206,7 +206,7 @@ object MapRelayClient {
             val attest = SharedBuysAttestation.evidence(context, "g/${entry.id}", claimBytes)
             executeRequest(
                 method = "DELETE",
-                url = "$RELAY_BASE/gallery/${entry.id}",
+                url = "$RELAY_BASE/g/${entry.id}",
                 claimHeader = "X-Circles-Gallery",
                 claimBytes = claimBytes,
                 attest = attest
@@ -226,7 +226,7 @@ object MapRelayClient {
             val attest = SharedBuysAttestation.evidence(context, "g/${entry.id}", claimBytes)
             val response = executeRequest(
                 method = "GET",
-                url = "$RELAY_BASE/gallery/${entry.id}",
+                url = "$RELAY_BASE/g/${entry.id}",
                 claimHeader = "X-Circles-Gallery",
                 claimBytes = claimBytes,
                 attest = attest
@@ -239,7 +239,7 @@ object MapRelayClient {
         }
 
     suspend fun fetchGalleryMap(id: String): SharedMapManifest = withContext(Dispatchers.IO) {
-        val conn = URL("$RELAY_BASE/gallery/$id.json").openConnection() as HttpURLConnection
+        val conn = URL("$RELAY_BASE/g/$id.json").openConnection() as HttpURLConnection
         conn.requestMethod = "GET"
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000

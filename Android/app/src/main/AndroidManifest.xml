@@ -77,7 +77,7 @@
                 <data
                     android:scheme="https"
                     android:host="circles.ktgk.app"
-                    android:pathPrefix="/gallery/" />
+                    android:pathPrefix="/g/" />
             </intent-filter>
         </activity>
         <service

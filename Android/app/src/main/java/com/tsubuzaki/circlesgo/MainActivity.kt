@@ -379,7 +379,7 @@ class MainActivity : ComponentActivity() {
                             return
                         }
                     }
-                    "gallery" -> {
+                    "g" -> {
                         val id = pathSegments[1]
                         if (id.length == 32) {
                             authenticator?.enterWithoutAccount()
@@ -389,7 +389,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            if (uri.scheme == "circles-app" && uri.host == "gallery" && pathSegments.isNotEmpty()) {
+            if (uri.scheme == "circles-app" && (uri.host == "g" || uri.host == "gallery") && pathSegments.isNotEmpty()) {
                 val id = pathSegments[0]
                 if (id.length == 32) {
                     authenticator?.enterWithoutAccount()
