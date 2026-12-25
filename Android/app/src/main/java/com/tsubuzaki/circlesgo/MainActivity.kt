@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.CompositionLocalProvider
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.data.local.FavoritesCache
@@ -30,6 +31,7 @@ import com.tsubuzaki.circlesgo.data.local.VisitEntryCache
 import com.tsubuzaki.circlesgo.data.local.CorporateCache
 import com.tsubuzaki.circlesgo.state.CorporateState
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
@@ -88,6 +90,7 @@ class MainActivity : ComponentActivity() {
         val oasis = Oasis()
         val demoState = DemoState(this)
         demoStateHolder = demoState
+        val customEvents = CustomEventStore(this)
 
         val favoritesCache = FavoritesCache(this)
         val favoritesAPI = FavoritesAPI(favoritesCache)
@@ -132,7 +135,8 @@ class MainActivity : ComponentActivity() {
                     LocalEvents provides events,
                     LocalSharedBuys provides sharedBuys,
                     LocalNavigator provides navigator,
-                    LocalCorporate provides corporate
+                    LocalCorporate provides corporate,
+                    LocalCustomEventStore provides customEvents
                 ) {
                     val corporateLoadCount by database.corporate.loadCount.collectAsState()
                     LaunchedEffect(corporateLoadCount) {
@@ -150,6 +154,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         val isAuthenticating by auth.isAuthenticating.collectAsState()
+                        val isUsingWithoutAccount by auth.isUsingWithoutAccount.collectAsState()
                         val isReady by auth.isReady.collectAsState()
                         val token by auth.token.collectAsState()
 
@@ -226,9 +231,43 @@ class MainActivity : ComponentActivity() {
                             )
                         } else if (!isReady) {
                             return@Surface
+                        } else if (isUsingWithoutAccount) {
+                            val customRevision by customEvents.revision.collectAsState()
+                            val activeCustomId by customEvents.activeEventId.collectAsState()
+                            LaunchedEffect(activeCustomId, customRevision) {
+                                dataManager.reloadCustomEvent(customEvents)
+                            }
+
+                            UnifiedView(
+                                unifier = unifier,
+                                mapper = mapper,
+                                database = database,
+                                selections = selections,
+                                events = events,
+                                favorites = favorites,
+                                catalogCache = catalogCache,
+                                oasis = oasis,
+                                favoritesAPI = favoritesAPI,
+                                authenticator = auth,
+                                buysCache = buysCache,
+                                visitsState = visitsState,
+                                attachmentsCache = attachmentsCache,
+                                onLogout = {
+                                    database.reset()
+                                    favorites.reset()
+                                    selections.resetSelections()
+                                    catalogCache.invalidate()
+                                    unifier.clearSheetContent()
+                                    unifier.close()
+                                    auth.exitWithoutAccount()
+                                }
+                            )
                         } else if (isAuthenticating || token == null) {
                             LoginView(
                                 authURL = { auth.authURL },
+                                onWithoutAccountTapped = {
+                                    auth.enterWithoutAccount()
+                                },
                                 onGuestTapped = { buys?.enterGuestMode() }
                             )
                         } else {

@@ -385,4 +385,7 @@
     <string name="settings_section_modes">モード</string>
     <string name="settings_section_useful_resources">お役立ち情報</string>
     <string name="settings_section_about">このアプリについて</string>
+    <string name="login_use_without_account">アカウントなしで利用する</string>
+    <string name="custom_event_untitled">名称未設定のイベント</string>
+    <string name="custom_map_number_format">マップ %1$d</string>
 </resources>

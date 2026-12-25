@@ -36,6 +36,7 @@ import com.tsubuzaki.circlesgo.ui.shared.OnboardingRow
 fun LoginView(
     authURL: () -> String,
     onLoginTapped: () -> Unit = {},
+    onWithoutAccountTapped: () -> Unit = {},
     onGuestTapped: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -102,6 +103,20 @@ fun LoginView(
             ) {
                 Text(
                     text = stringResource(R.string.login_sign_in),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            OutlinedButton(
+                onClick = onWithoutAccountTapped,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(26.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.login_use_without_account),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

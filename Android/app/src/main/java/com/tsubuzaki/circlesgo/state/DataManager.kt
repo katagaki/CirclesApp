@@ -7,9 +7,13 @@ import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
+import com.tsubuzaki.circlesgo.api.catalog.UserFavorites
+import com.tsubuzaki.circlesgo.api.catalog.WebCatalogCircle
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogDatabase
+import com.tsubuzaki.circlesgo.api.catalog.WebCatalogFavorite
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogEvent
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.demo.DemoData
@@ -165,6 +169,92 @@ class DataManager(
 
     fun dismissDataUpdateFailure() {
         _isDataUpdateFailed.value = false
+    }
+
+    suspend fun reloadCustomEvent(customEvents: CustomEventStore) {
+        if (isReloadingData) return
+        isReloadingData = true
+
+        try {
+            val event = customEvents.activeEvent
+            database.reset()
+            unifier.clearSheetContent()
+
+            if (event == null || event.maps.isEmpty()) {
+                selections.resetSelections()
+                favorites.reset()
+                catalogCache.invalidate()
+                isReloadingData = false
+                return
+            }
+
+            customEvents.ensureDatabasesExist(event)
+            database.setTextDatabaseFile(customEvents.textDatabaseFile(event.eventNumber))
+            database.setImageDatabaseFile(customEvents.imageDatabaseFile(event.eventNumber))
+
+            val pendingMapId = customEvents.pendingMapId
+            customEvents.pendingMapId = null
+
+            val (dates, maps) = withContext(Dispatchers.IO) {
+                database.loadCommonImages()
+                database.loadCircleImages()
+                database.dates() to database.maps()
+            }
+
+            val favoriteItems = event.circles.map { circle ->
+                UserFavorites.Response.FavoriteItem(
+                    circle = WebCatalogCircle(
+                        webCatalogID = circle.id,
+                        name = circle.circleName,
+                        nameKana = "",
+                        circlemsID = "",
+                        cutURL = "",
+                        cutBaseURL = "",
+                        cutWebURL = "",
+                        cutWebUpdateDate = "",
+                        genre = "",
+                        url = circle.urlString,
+                        pixivURL = circle.pixivURLString,
+                        twitterURL = circle.twitterURLString,
+                        clipStudioURL = "",
+                        niconicoURL = "",
+                        tag = "",
+                        circleDescription = circle.descriptionText,
+                        onlineStores = emptyList(),
+                        updateID = "",
+                        updateDate = ""
+                    ),
+                    favorite = WebCatalogFavorite(
+                        webCatalogID = circle.id,
+                        circleName = circle.circleName,
+                        color = circle.colorRawValue,
+                        memo = circle.memo,
+                        updateDate = ""
+                    )
+                )
+            }
+            favorites.setItems(favoriteItems)
+            favorites.setWcIDMappedItems(favoriteItems.associateBy { it.circle.webCatalogID })
+
+            val targetCustomMap = pendingMapId?.let { id -> event.maps.firstOrNull { it.id == id } }
+                ?: selections.map.value?.let { current -> event.maps.firstOrNull { it.id == current.id } }
+                ?: event.maps.firstOrNull()
+            val targetMap = targetCustomMap?.let { cm -> maps.firstOrNull { it.id == cm.id } }
+                ?: maps.firstOrNull()
+            val targetDate = targetCustomMap?.let { cm -> dates.firstOrNull { it.id == cm.dayID } }
+                ?: dates.firstOrNull()
+
+            selections.setIsCorporate(false, persist = false)
+            if (targetDate != null) selections.setDate(targetDate)
+            if (targetMap != null) selections.setMap(targetMap)
+            catalogCache.invalidate()
+            unifier.show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to reload custom event", e)
+        } finally {
+            oasis.close()
+            isReloadingData = false
+        }
     }
 
     suspend fun reloadDemoData(eventNumber: Int) {

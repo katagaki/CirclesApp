@@ -392,4 +392,7 @@
     <string name="settings_section_modes">Modes</string>
     <string name="settings_section_useful_resources">Useful Resources</string>
     <string name="settings_section_about">About</string>
+    <string name="login_use_without_account">Continue Without Account</string>
+    <string name="custom_event_untitled">Untitled Event</string>
+    <string name="custom_map_number_format">Map %1$d</string>
 </resources>
