@@ -386,6 +386,7 @@
     <string name="retry">Retry</string>
     <string name="settings">Settings</string>
     <string name="close">Close</string>
+    <string name="delete">Delete</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_section_map_appearance">Map Appearance</string>
     <string name="settings_section_circle_appearance">Circle Appearance</string>
@@ -395,4 +396,16 @@
     <string name="login_use_without_account">Continue Without Account</string>
     <string name="custom_event_untitled">Untitled Event</string>
     <string name="custom_map_number_format">Map %1$d</string>
+    <string name="custom_events_select_map">Select Map</string>
+    <string name="custom_events_no_maps">No Maps Yet</string>
+    <string name="custom_events_empty_hint">Import an event map PDF or image, or browse the community gallery.</string>
+    <string name="custom_events_import_map">Import Map…</string>
+    <string name="custom_events_browse_gallery">Browse Map Gallery</string>
+    <string name="custom_events_event_name">Event Name</string>
+    <string name="custom_events_map_name">Map Name</string>
+    <string name="custom_events_import_confirm">Import</string>
+    <string name="custom_events_delete_event_title">Delete Event</string>
+    <string name="custom_events_delete_event_message">Delete “%1$s” and all its maps and circles?</string>
+    <string name="custom_events_delete_map_title">Delete Map</string>
+    <string name="custom_events_delete_map_message">Delete “%1$s” and its circles?</string>
 </resources>

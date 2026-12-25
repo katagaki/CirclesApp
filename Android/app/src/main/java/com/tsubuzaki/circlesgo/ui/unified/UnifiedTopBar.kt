@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -32,11 +33,15 @@ fun UnifiedTopBar(
     database: CatalogDatabase,
     selections: UserSelections,
     onSettingsClick: () -> Unit,
+    onImportMapClick: () -> Unit = {},
+    onBrowseGalleryClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val authenticator = LocalAuthenticator.current
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
     val selectedDate by selections.date.collectAsState()
     val selectedMap by selections.map.collectAsState()
-    val hasControl = selectedDate != null && selectedMap != null
+    val hasControl = isUsingWithoutAccount || (selectedDate != null && selectedMap != null)
 
     Row(
         modifier = modifier
@@ -54,7 +59,9 @@ fun UnifiedTopBar(
                     content = {
                         UnifiedControl(
                             database = database,
-                            selections = selections
+                            selections = selections,
+                            onImportMapClick = onImportMapClick,
+                            onBrowseGalleryClick = onBrowseGalleryClick
                         )
                     }
                 )

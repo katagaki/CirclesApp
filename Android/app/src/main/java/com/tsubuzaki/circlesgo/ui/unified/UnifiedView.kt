@@ -1,8 +1,14 @@
 package com.tsubuzaki.circlesgo.ui.unified
 
+import android.graphics.Bitmap
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideInHorizontally
@@ -36,7 +42,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -44,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.customevents.MapSourceLoader
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -58,9 +67,12 @@ import com.tsubuzaki.circlesgo.state.Oasis
 import com.tsubuzaki.circlesgo.state.UnifiedPath
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
+import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
 import com.tsubuzaki.circlesgo.ui.more.SettingsSheet
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.ProgressOverlay
 import kotlinx.coroutines.launch
@@ -267,6 +279,42 @@ fun UnifiedView(
 
         var toolbarAreaHeight by remember { mutableStateOf(0.dp) }
         var isSettingsShowing by remember { mutableStateOf(false) }
+        var pendingImportPages by remember { mutableStateOf<List<Bitmap>?>(null) }
+        val context = LocalContext.current
+        val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+        val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+        val customEvents = LocalCustomEventStore.current
+        val customEventList = customEvents?.events?.collectAsState()?.value ?: emptyList()
+        val activeCustomEventId = customEvents?.activeEventId?.collectAsState()?.value
+        val activeCustomEvent = customEventList.firstOrNull { it.id == activeCustomEventId }
+            ?: customEventList.firstOrNull()
+
+        val mapFileLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val pages = MapSourceLoader.loadPages(context, uri)
+                    if (pages.isNotEmpty()) {
+                        pendingImportPages = pages
+                    }
+                }
+            }
+        }
+
+        val launchMapImport: () -> Unit = {
+            mapFileLauncher.launch(arrayOf("application/pdf", "image/*"))
+        }
+
+        val launchBrowseGallery: () -> Unit = {
+            val colorSchemeParams = CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(primaryColor)
+                .build()
+            CustomTabsIntent.Builder()
+                .setDefaultColorSchemeParams(colorSchemeParams)
+                .build()
+                .launchUrl(context, "https://circles.ktgk.app/gallery".toUri())
+        }
 
         BottomSheetScaffold(
             scaffoldState = scaffoldState,
@@ -338,7 +386,13 @@ fun UnifiedView(
             ) {
                 val isCorporate by selections.isCorporate.collectAsState()
                 val corporate = LocalCorporate.current
-                if (isCorporate && corporate != null) {
+                if (isUsingWithoutAccount && activeCustomEvent == null) {
+                    CustomMapEmptyView(
+                        onImportMapClick = launchMapImport,
+                        onBrowseGalleryClick = launchBrowseGallery,
+                        modifier = Modifier.padding(top = toolbarAreaHeight)
+                    )
+                } else if (isCorporate && corporate != null) {
                     CorporateMapView(
                         database = database,
                         corporate = corporate,
@@ -372,6 +426,8 @@ fun UnifiedView(
                 database = database,
                 selections = selections,
                 onSettingsClick = { isSettingsShowing = true },
+                onImportMapClick = launchMapImport,
+                onBrowseGalleryClick = launchBrowseGallery,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { toolbarAreaHeight = with(density) { it.height.toDp() } }
@@ -383,6 +439,15 @@ fun UnifiedView(
                 unifier = unifier,
                 selections = selections,
                 onDismiss = { isSettingsShowing = false }
+            )
+        }
+
+        val importPages = pendingImportPages
+        if (importPages != null && customEvents != null) {
+            MapImportSheet(
+                pages = importPages,
+                customEvents = customEvents,
+                onDismiss = { pendingImportPages = null }
             )
         }
 

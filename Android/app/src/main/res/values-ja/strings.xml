@@ -379,6 +379,7 @@
     <string name="retry">再試行</string>
     <string name="settings">設定</string>
     <string name="close">閉じる</string>
+    <string name="delete">削除</string>
     <string name="settings_section_data">データ</string>
     <string name="settings_section_map_appearance">マップの表示</string>
     <string name="settings_section_circle_appearance">サークルの表示</string>
@@ -388,4 +389,16 @@
     <string name="login_use_without_account">アカウントなしで利用する</string>
     <string name="custom_event_untitled">名称未設定のイベント</string>
     <string name="custom_map_number_format">マップ %1$d</string>
+    <string name="custom_events_select_map">マップを選択</string>
+    <string name="custom_events_no_maps">マップがありません</string>
+    <string name="custom_events_empty_hint">イベントマップのPDFや画像を読み込むか、マップギャラリーから探してください。</string>
+    <string name="custom_events_import_map">マップを読み込む…</string>
+    <string name="custom_events_browse_gallery">マップギャラリーを見る</string>
+    <string name="custom_events_event_name">イベント名</string>
+    <string name="custom_events_map_name">マップ名</string>
+    <string name="custom_events_import_confirm">読み込む</string>
+    <string name="custom_events_delete_event_title">イベントを削除</string>
+    <string name="custom_events_delete_event_message">「%1$s」とすべてのマップ・サークルを削除しますか？</string>
+    <string name="custom_events_delete_map_title">マップを削除</string>
+    <string name="custom_events_delete_map_message">「%1$s」とそのサークルを削除しますか？</string>
 </resources>

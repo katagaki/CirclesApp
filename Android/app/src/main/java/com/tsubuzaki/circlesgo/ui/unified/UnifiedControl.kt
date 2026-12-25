@@ -29,25 +29,51 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketDate
 import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
 fun UnifiedControl(
     database: CatalogDatabase,
-    selections: UserSelections
+    selections: UserSelections,
+    onImportMapClick: () -> Unit = {},
+    onBrowseGalleryClick: () -> Unit = {}
 ) {
+    val authenticator = LocalAuthenticator.current
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+    val customEvents = LocalCustomEventStore.current
     val selectedDate by selections.date.collectAsState()
     val selectedMap by selections.map.collectAsState()
     val isCorporate by selections.isCorporate.collectAsState()
     val corporateLoadCount by database.corporate.loadCount.collectAsState()
     val isCorporateAvailable = remember(corporateLoadCount) { database.corporate.hasData }
 
-    if (selectedDate != null && selectedMap != null) {
+    if (isUsingWithoutAccount && customEvents != null) {
+        val customEventList by customEvents.events.collectAsState()
+        val activeEventId by customEvents.activeEventId.collectAsState()
+        val activeEvent = customEventList.firstOrNull { it.id == activeEventId } ?: customEventList.firstOrNull()
+
+        CustomEventPickerButton(
+            customEvents = customEvents,
+            onImportMapClick = onImportMapClick,
+            onBrowseGalleryClick = onBrowseGalleryClick
+        )
+        if (activeEvent != null && activeEvent.maps.isNotEmpty() && selectedMap != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            CustomMapPickerButton(
+                customEvents = customEvents,
+                database = database,
+                selections = selections
+            )
+        }
+    } else if (selectedDate != null && selectedMap != null) {
         DatePickerButton(
             selectedDate = selectedDate,
             database = database,
