@@ -34,6 +34,8 @@ fun UnifiedTopBar(
     selections: UserSelections,
     onSettingsClick: () -> Unit,
     onImportMapClick: () -> Unit = {},
+    onImportPackageClick: () -> Unit = {},
+    onShareEventClick: (eventId: String) -> Unit = {},
     onBrowseGalleryClick: () -> Unit = {},
     onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
@@ -62,6 +64,8 @@ fun UnifiedTopBar(
                             database = database,
                             selections = selections,
                             onImportMapClick = onImportMapClick,
+                            onImportPackageClick = onImportPackageClick,
+                            onShareEventClick = onShareEventClick,
                             onBrowseGalleryClick = onBrowseGalleryClick,
                             onEditMapClick = onEditMapClick
                         )

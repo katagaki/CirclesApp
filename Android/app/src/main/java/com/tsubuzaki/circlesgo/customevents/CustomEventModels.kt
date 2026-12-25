@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.customevents
 
 import android.graphics.Bitmap
+import android.net.Uri
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -158,6 +159,12 @@ data class MapEditRequest(
     val eventID: String,
     val mapID: Int
 )
+
+sealed interface SharedMapImportRequest {
+    data class FileUri(val uri: Uri) : SharedMapImportRequest
+    data class MapLink(val id: String, val keyBase64: String) : SharedMapImportRequest
+    data class Gallery(val id: String) : SharedMapImportRequest
+}
 
 fun formatSpaceCode(block: String, number: Int): String {
     val trimmed = block.trim()

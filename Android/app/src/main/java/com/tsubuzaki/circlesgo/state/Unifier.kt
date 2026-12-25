@@ -2,6 +2,7 @@ package com.tsubuzaki.circlesgo.state
 
 import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.customevents.MapEditRequest
+import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +63,28 @@ class Unifier {
 
     fun clearMapEditRequest() {
         _mapEditRequest.value = null
+    }
+
+    private val _shareEventId = MutableStateFlow<String?>(null)
+    val shareEventId: StateFlow<String?> = _shareEventId
+
+    fun requestShareEvent(eventId: String) {
+        _shareEventId.value = eventId
+    }
+
+    fun clearShareEvent() {
+        _shareEventId.value = null
+    }
+
+    private val _sharedMapImportRequest = MutableStateFlow<SharedMapImportRequest?>(null)
+    val sharedMapImportRequest: StateFlow<SharedMapImportRequest?> = _sharedMapImportRequest
+
+    fun requestSharedMapImport(request: SharedMapImportRequest) {
+        _sharedMapImportRequest.value = request
+    }
+
+    fun clearSharedMapImport() {
+        _sharedMapImportRequest.value = null
     }
 
     private val _dataUpdateRequest = MutableStateFlow(0)

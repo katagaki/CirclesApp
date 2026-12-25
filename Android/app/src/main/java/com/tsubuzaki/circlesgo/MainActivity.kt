@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
+import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.data.local.FavoritesCache
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity() {
             demoState = demoState
         )
 
-        val hasDeepLink = intent.data?.scheme == "circles-app"
+        val hasDeepLink = intent.data?.scheme == "circles-app" || intent.data?.host == "circles.ktgk.app"
         sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 
@@ -366,6 +367,45 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLink(intent: Intent) {
         intent.data?.let { uri ->
+            val pathSegments = uri.pathSegments
+            if (uri.scheme == "https" && uri.host == "circles.ktgk.app" && pathSegments.size >= 2) {
+                when (pathSegments[0]) {
+                    "m" -> {
+                        val id = pathSegments[1]
+                        val key = uri.fragment.orEmpty()
+                        if (id.length == 32 && key.isNotEmpty()) {
+                            authenticator?.enterWithoutAccount()
+                            unifierState?.requestSharedMapImport(SharedMapImportRequest.MapLink(id, key))
+                            return
+                        }
+                    }
+                    "gallery" -> {
+                        val id = pathSegments[1]
+                        if (id.length == 32) {
+                            authenticator?.enterWithoutAccount()
+                            unifierState?.requestSharedMapImport(SharedMapImportRequest.Gallery(id))
+                            return
+                        }
+                    }
+                }
+            }
+            if (uri.scheme == "circles-app" && uri.host == "gallery" && pathSegments.isNotEmpty()) {
+                val id = pathSegments[0]
+                if (id.length == 32) {
+                    authenticator?.enterWithoutAccount()
+                    unifierState?.requestSharedMapImport(SharedMapImportRequest.Gallery(id))
+                    return
+                }
+            }
+            if (uri.scheme == "circles-app" && uri.host == "m" && pathSegments.isNotEmpty()) {
+                val id = pathSegments[0]
+                val key = uri.fragment.orEmpty()
+                if (id.length == 32 && key.isNotEmpty()) {
+                    authenticator?.enterWithoutAccount()
+                    unifierState?.requestSharedMapImport(SharedMapImportRequest.MapLink(id, key))
+                    return
+                }
+            }
             val session = sharedBuys
             if (uri.scheme == "circles-app" && BuildConfig.DEBUG && uri.host == "demo") {
                 demoStateHolder?.activate()

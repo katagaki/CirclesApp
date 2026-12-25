@@ -44,6 +44,8 @@ fun UnifiedControl(
     database: CatalogDatabase,
     selections: UserSelections,
     onImportMapClick: () -> Unit = {},
+    onImportPackageClick: () -> Unit = {},
+    onShareEventClick: (eventId: String) -> Unit = {},
     onBrowseGalleryClick: () -> Unit = {},
     onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> }
 ) {
@@ -64,6 +66,8 @@ fun UnifiedControl(
         CustomEventPickerButton(
             customEvents = customEvents,
             onImportMapClick = onImportMapClick,
+            onImportPackageClick = onImportPackageClick,
+            onShareEventClick = onShareEventClick,
             onBrowseGalleryClick = onBrowseGalleryClick
         )
         if (activeEvent != null && activeEvent.maps.isNotEmpty() && selectedMap != null) {

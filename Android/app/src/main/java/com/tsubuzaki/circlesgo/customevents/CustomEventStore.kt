@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapManifest
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -382,6 +384,100 @@ class CustomEventStore(context: Context) {
         _events.value = list
         saveManifest()
         _revision.value += 1
+    }
+
+    fun setSharedLink(eventId: String, link: CustomEventLink?) {
+        val list = _events.value.toMutableList()
+        val idx = list.indexOfFirst { it.id == eventId }
+        if (idx < 0) return
+        list[idx] = list[idx].copy(sharedLink = link)
+        _events.value = list
+        saveManifest()
+    }
+
+    fun setGalleryEntry(eventId: String, entry: CustomEventGalleryEntry?) {
+        val list = _events.value.toMutableList()
+        val idx = list.indexOfFirst { it.id == eventId }
+        if (idx < 0) return
+        list[idx] = list[idx].copy(galleryEntry = entry)
+        _events.value = list
+        saveManifest()
+    }
+
+    suspend fun importSharedPackage(pkg: SharedMapPackage): CustomEvent {
+        val manifest = pkg.manifest
+        val list = _events.value.toMutableList()
+        val existingIdx = list.indexOfFirst { it.shareID == manifest.id || it.id == manifest.id }
+        val eventNumber = if (existingIdx >= 0) list[existingIdx].eventNumber else takeEventNumber()
+
+        val mapFilenames = mutableMapOf<Int, String>()
+        val cutFilenames = mutableMapOf<Int, String>()
+
+        withContext(Dispatchers.IO) {
+            for (map in manifest.maps) {
+                val raw = pkg.mapImages[map.id] ?: continue
+                val bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: continue
+                val (png, _, _) = CustomEventDatabaseBuilder.renderOpaquePng(bmp)
+                bmp.recycle()
+                val filename = "CMAP_${UUID.randomUUID().toString().replace("-", "")}"
+                File(mapImagesDir, "$filename.png").writeBytes(png)
+                mapFilenames[map.id] = filename
+            }
+            for (circle in manifest.circles) {
+                val raw = pkg.cutImages[circle.id] ?: continue
+                val filename = "CUT_${eventNumber}_${circle.id}_${UUID.randomUUID().toString().take(8)}.jpg"
+                File(cutImagesDir, filename).writeBytes(raw)
+                cutFilenames[circle.id] = filename
+            }
+        }
+
+        val event = CustomEvent(
+            id = if (existingIdx >= 0) list[existingIdx].id else UUID.randomUUID().toString(),
+            eventNumber = eventNumber,
+            name = manifest.name.ifBlank { appContext.getString(R.string.custom_event_untitled) },
+            days = manifest.toCustomDays(),
+            maps = manifest.toCustomMaps(mapFilenames),
+            circles = manifest.toCustomCircles(cutFilenames),
+            shareID = manifest.id,
+            revision = manifest.revision,
+            importedRevision = manifest.revision
+        ).advancingNextIDs()
+
+        rebuildDatabases(event, includeImages = true)
+        if (existingIdx >= 0) list[existingIdx] = event else list.add(event)
+        _events.value = list
+        _activeEventId.value = event.id
+        pendingMapId = event.maps.firstOrNull()?.id
+        saveManifest()
+        _revision.value += 1
+        return event
+    }
+
+    suspend fun importGalleryManifest(
+        manifest: SharedMapManifest,
+        matchedBitmaps: Map<Int, Bitmap>
+    ): CustomEvent {
+        val mapImageBytes = mutableMapOf<Int, ByteArray>()
+        withContext(Dispatchers.Default) {
+            for ((mapId, bmp) in matchedBitmaps) {
+                val mapMeta = manifest.maps.firstOrNull { it.id == mapId } ?: continue
+                val scaled = Bitmap.createScaledBitmap(bmp, mapMeta.width, mapMeta.height, true)
+                val (png, _, _) = CustomEventDatabaseBuilder.renderOpaquePng(scaled, maxOutputSide = 8192)
+                if (scaled !== bmp) scaled.recycle()
+                mapImageBytes[mapId] = png
+            }
+        }
+        val filteredManifest = manifest.copy(
+            maps = manifest.maps.filter { mapImageBytes.containsKey(it.id) },
+            circles = emptyList()
+        )
+        return importSharedPackage(
+            SharedMapPackage(
+                manifest = filteredManifest,
+                mapImages = mapImageBytes,
+                cutImages = emptyMap()
+            )
+        )
     }
 
     suspend fun deleteEvent(eventId: String) {

@@ -10,8 +10,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +46,8 @@ import kotlinx.coroutines.launch
 fun CustomEventPickerButton(
     customEvents: CustomEventStore,
     onImportMapClick: () -> Unit,
+    onImportPackageClick: () -> Unit = {},
+    onShareEventClick: (eventId: String) -> Unit = {},
     onBrowseGalleryClick: () -> Unit
 ) {
     val events by customEvents.events.collectAsState()
@@ -138,6 +142,19 @@ fun CustomEventPickerButton(
                 HorizontalDivider()
             }
 
+            if (activeEvent != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.custom_events_share_title)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Outlined.Share, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onShareEventClick(activeEvent.id)
+                    }
+                )
+            }
+
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.custom_events_import_map)) },
                 leadingIcon = {
@@ -146,6 +163,16 @@ fun CustomEventPickerButton(
                 onClick = {
                     expanded = false
                     onImportMapClick()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.custom_events_import_package)) },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Outlined.FileOpen, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onImportPackageClick()
                 }
             )
             DropdownMenuItem(

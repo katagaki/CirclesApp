@@ -53,6 +53,7 @@ import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.customevents.MapSourceLoader
+import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -71,6 +72,8 @@ import com.tsubuzaki.circlesgo.ui.customevents.AddCircleSheet
 import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
 import com.tsubuzaki.circlesgo.ui.customevents.MapEditorScreen
 import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
+import com.tsubuzaki.circlesgo.ui.customevents.ShareMapSheet
+import com.tsubuzaki.circlesgo.ui.customevents.SharedMapImportSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
 import com.tsubuzaki.circlesgo.ui.more.SettingsSheet
@@ -304,8 +307,20 @@ fun UnifiedView(
             }
         }
 
+        val packageFileLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                unifier.requestSharedMapImport(SharedMapImportRequest.FileUri(uri))
+            }
+        }
+
         val launchMapImport: () -> Unit = {
             mapFileLauncher.launch(arrayOf("application/pdf", "image/*"))
+        }
+
+        val launchPackageImport: () -> Unit = {
+            packageFileLauncher.launch(arrayOf("*/*"))
         }
 
         val launchBrowseGallery: () -> Unit = {
@@ -429,6 +444,8 @@ fun UnifiedView(
                 selections = selections,
                 onSettingsClick = { isSettingsShowing = true },
                 onImportMapClick = launchMapImport,
+                onImportPackageClick = launchPackageImport,
+                onShareEventClick = { eventId -> unifier.requestShareEvent(eventId) },
                 onBrowseGalleryClick = launchBrowseGallery,
                 onEditMapClick = { eventId, mapId -> unifier.requestMapEdit(eventId, mapId) },
                 modifier = Modifier
@@ -485,6 +502,26 @@ fun UnifiedView(
         }
         if (isEventDataPresenting) {
             BackHandler { unifier.setIsEventDataPresenting(false) }
+        }
+
+        val shareEventId by unifier.shareEventId.collectAsState()
+        val pendingShareEventId = shareEventId
+        if (pendingShareEventId != null && customEvents != null) {
+            ShareMapSheet(
+                eventId = pendingShareEventId,
+                customEvents = customEvents,
+                onDismiss = { unifier.clearShareEvent() }
+            )
+        }
+
+        val sharedImportRequest by unifier.sharedMapImportRequest.collectAsState()
+        val pendingSharedImport = sharedImportRequest
+        if (pendingSharedImport != null && customEvents != null) {
+            SharedMapImportSheet(
+                request = pendingSharedImport,
+                customEvents = customEvents,
+                onDismiss = { unifier.clearSharedMapImport() }
+            )
         }
 
         val mapEditRequest by unifier.mapEditRequest.collectAsState()
