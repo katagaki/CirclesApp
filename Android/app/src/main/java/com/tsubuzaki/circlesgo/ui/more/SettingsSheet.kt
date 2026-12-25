@@ -123,7 +123,19 @@ fun SettingsSheet(
                     .padding(top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                if (!isUsingWithoutAccount) {
+                if (isUsingWithoutAccount) {
+                    SettingsSectionCard(title = stringResource(R.string.settings_section_account)) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.login_sign_in),
+                            icon = Icons.AutoMirrored.Outlined.Login,
+                            tint = MaterialTheme.colorScheme.primary,
+                            onClick = {
+                                onDismiss()
+                                authenticator.exitWithoutAccount()
+                            }
+                        )
+                    }
+                } else {
                     SettingsSectionCard(title = stringResource(R.string.settings_section_data)) {
                         SettingsActionRow(
                             title = stringResource(R.string.manage_event_data),
@@ -234,18 +246,8 @@ fun SettingsSheet(
                         trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
                         onClick = { openUrl("https://github.com/katagaki/CirclesApp") }
                     )
-                    SettingsRowDivider()
-                    if (isUsingWithoutAccount) {
-                        SettingsActionRow(
-                            title = stringResource(R.string.login_sign_in),
-                            icon = Icons.AutoMirrored.Outlined.Login,
-                            tint = MaterialTheme.colorScheme.primary,
-                            onClick = {
-                                onDismiss()
-                                authenticator.exitWithoutAccount()
-                            }
-                        )
-                    } else {
+                    if (!isUsingWithoutAccount) {
+                        SettingsRowDivider()
                         SettingsActionRow(
                             title = stringResource(
                                 if (isDemoMode) R.string.exit_demo_mode else R.string.sign_out
