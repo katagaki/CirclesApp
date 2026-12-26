@@ -29,8 +29,18 @@ class MapGeometryTest {
         setImageDatabaseFile(store.imageDatabaseFile(event.eventNumber))
     }
 
-    private suspend fun layouts(event: CustomEvent): List<LayoutCatalogMapping> =
-        DataFetcher(open(event).getTextDatabase()).layoutMappings(1, useHighResolutionMaps = true)
+    private suspend fun <T> reading(event: CustomEvent, block: suspend (CatalogDatabase) -> T): T {
+        val database = open(event)
+        return try {
+            block(database)
+        } finally {
+            database.disconnect()
+        }
+    }
+
+    private suspend fun layouts(event: CustomEvent): List<LayoutCatalogMapping> = reading(event) {
+        DataFetcher(it.getTextDatabase()).layoutMappings(1, useHighResolutionMaps = true)
+    }
 
     @Test
     fun aReducedImageTakesItsAreasAlong() = runBlocking {
@@ -93,7 +103,7 @@ class MapGeometryTest {
         val event = store.importEvent("Fes")
         val selections = UserSelections(context)
         val mapper = Mapper()
-        selections.setMap(open(event).maps().single())
+        selections.setMap(reading(event) { it.maps().single() })
         val before = selections.map.value!!
         mapper.setLayouts(layouts(event).associateWith { emptyList() })
         val old = mapper.layouts.value.keys.first { it.spaceNumber == 1 }
@@ -118,7 +128,7 @@ class MapGeometryTest {
             shared,
             SharedMapDestination.Update(event.id, status)
         )
-        selections.setMap(open(event).maps().single())
+        selections.setMap(reading(event) { it.maps().single() })
         assertEquals(before.id, selections.map.value!!.id)
         assertNotEquals(before.filename, selections.map.value!!.filename)
     }
