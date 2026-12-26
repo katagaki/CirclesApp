@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +74,7 @@ fun SettingsSheet(
     val isDemoMode = LocalDemoMode.current
     val authenticator = LocalAuthenticator.current
     val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
-    val isJapanese = Locale.getDefault().language == Locale.JAPANESE.language
+    val isJapanese = LocalConfiguration.current.locales[0].language == Locale.JAPANESE.language
 
     fun openUrl(url: String) {
         onDismiss()
