@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.DataFetcher
 import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
-import com.tsubuzaki.circlesgo.database.types.LayoutType
 import com.tsubuzaki.circlesgo.state.CatalogCache
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
@@ -69,11 +68,7 @@ fun MapFilterLayer(
 
             val result = mutableListOf<RectF>()
             for ((layout, ids) in layouts) {
-                val sortedIDs = ids.sortedBy { suffixes[it] ?: 0 }
-                val orderedIDs = when (layout.layoutType) {
-                    LayoutType.A_ON_BOTTOM, LayoutType.A_ON_RIGHT -> sortedIDs.reversed()
-                    else -> sortedIDs
-                }
+                val orderedIDs = orderedBySpace(ids, layout, suffixes)
                 val count = orderedIDs.size
                 if (count == 0) continue
                 for ((index, id) in orderedIDs.withIndex()) {

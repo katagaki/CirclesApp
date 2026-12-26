@@ -3,13 +3,7 @@ package com.tsubuzaki.circlesgo.sharedbuys
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-/**
- * The wake-up path.
- *
- * The relay holds no key, so the message it sends carries no content — only that
- * something changed. Everything the user reads is folded here, from the log, after the
- * catch-up lands.
- */
+/** The push carries no content, so the notification is composed here from the log. */
 class SharedBuysMessagingService : FirebaseMessagingService() {
 
     override fun onCreate() {

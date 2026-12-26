@@ -17,14 +17,12 @@ final class Reservation {
     @Relationship(deleteRule: .cascade, inverse: \ReservationLine.reservation)
     var lines: [ReservationLine] = []
 
-    init(name: String, handle: String, contact: ContactKind, note: String, discount: Int = 0, pickedUp: Bool = false) {
+    init(name: String, handle: String, contact: ContactKind, note: String) {
         self.id = UUID()
         self.name = name
         self.handle = handle
         self.contactRaw = contact.rawValue
         self.note = note
-        self.discount = discount
-        self.pickedUp = pickedUp
         self.createdAt = Date()
     }
 

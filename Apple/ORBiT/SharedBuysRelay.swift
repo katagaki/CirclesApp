@@ -30,6 +30,7 @@ actor SharedBuysRelay {
     private var sentEvidence: Bool = false
     private var slotWaiters: [Int: CheckedContinuation<String?, Never>] = [:]
     private var nextSlotRequest: Int = 0
+    private var nextAcknowledgement: ContinuousClock.Instant = .now
 
     struct Endpoint: Sendable {
         var baseURL: String
@@ -100,7 +101,11 @@ actor SharedBuysRelay {
     }
 
     /// Tells the relay this device holds the image, so it can stop storing it.
+    /// Spaced out, since a room full of photos would otherwise trip the relay's rate limit.
     func acknowledgeImage(_ imageID: String) async {
+        let slot = max(nextAcknowledgement, .now)
+        nextAcknowledgement = slot + .milliseconds(800)
+        try? await Task.sleep(until: slot)
         try? await task?.send(.string(#"{"t":"got","i":"\#(imageID)"}"#))
     }
 
@@ -290,8 +295,9 @@ actor SharedBuysRelay {
             handler?(.failed(code))
             return
         }
-        await SharedBuysAttestation.shared.invalidate()
-        guard sentEvidence else {
+        if sentEvidence {
+            await SharedBuysAttestation.shared.invalidate()
+        } else if await !SharedBuysAttestation.shared.isSupported {
             // Swallow the close that follows, so the session sees one terminal event.
             isRunning = false
             handler?(.failed(Self.unattestedSlug))

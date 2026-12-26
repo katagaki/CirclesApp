@@ -1,5 +1,6 @@
 package com.tsubuzaki.circlesgo.database
 
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import com.tsubuzaki.circlesgo.database.tables.ComiketLayout
@@ -15,6 +16,7 @@ class DataFetcher(private val database: SQLiteDatabase?) {
 
     companion object {
         private const val TAG = "DataFetcher"
+        private const val MAX_BOUND_VARIABLES = 900
         private const val SELECT_BLOCK_IDS_FOR_MAP =
             "SELECT blockId FROM ComiketMappingWC WHERE mapId = ?"
     }
@@ -173,6 +175,13 @@ class DataFetcher(private val database: SQLiteDatabase?) {
         }
     }
 
+    private fun mappedBlockIDs(db: SQLiteDatabase, mapID: Int): Set<Int> =
+        db.rawQuery(SELECT_BLOCK_IDS_FOR_MAP, arrayOf(mapID.toString())).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getInt(0))
+            }
+        }
+
     suspend fun circles(
         mapID: Int?,
         genreIDs: List<Int>?,
@@ -186,16 +195,7 @@ class DataFetcher(private val database: SQLiteDatabase?) {
             var hasFilter = false
 
             if (mapID != null) {
-                val mapCursor = db.rawQuery(
-                    SELECT_BLOCK_IDS_FOR_MAP,
-                    arrayOf(mapID.toString())
-                )
-                val mappedBlockIDs = mutableSetOf<Int>()
-                mapCursor.use {
-                    while (it.moveToNext()) {
-                        mappedBlockIDs.add(it.getInt(0))
-                    }
-                }
+                val mappedBlockIDs = mappedBlockIDs(db, mapID)
                 if (mappedBlockIDs.isEmpty()) return@withContext emptyList()
 
                 val placeholders = mappedBlockIDs.joinToString(",") { "?" }
@@ -247,16 +247,7 @@ class DataFetcher(private val database: SQLiteDatabase?) {
     suspend fun genreIDs(mapID: Int, dayID: Int): List<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext emptyList()
         try {
-            val mapCursor = db.rawQuery(
-                SELECT_BLOCK_IDS_FOR_MAP,
-                arrayOf(mapID.toString())
-            )
-            val mappedBlockIDs = mutableSetOf<Int>()
-            mapCursor.use {
-                while (it.moveToNext()) {
-                    mappedBlockIDs.add(it.getInt(0))
-                }
-            }
+            val mappedBlockIDs = mappedBlockIDs(db, mapID)
 
             if (mappedBlockIDs.isEmpty()) return@withContext emptyList()
 
@@ -286,16 +277,7 @@ class DataFetcher(private val database: SQLiteDatabase?) {
     ): List<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext emptyList()
         try {
-            val mapCursor = db.rawQuery(
-                SELECT_BLOCK_IDS_FOR_MAP,
-                arrayOf(mapID.toString())
-            )
-            val mappedBlockIDs = mutableSetOf<Int>()
-            mapCursor.use {
-                while (it.moveToNext()) {
-                    mappedBlockIDs.add(it.getInt(0))
-                }
-            }
+            val mappedBlockIDs = mappedBlockIDs(db, mapID)
 
             if (mappedBlockIDs.isEmpty()) return@withContext emptyList()
 
@@ -336,21 +318,10 @@ class DataFetcher(private val database: SQLiteDatabase?) {
     suspend fun circlesWithWebCatalogIDs(webCatalogIDs: List<Int>): List<Int> =
         withContext(Dispatchers.IO) {
             val db = database ?: return@withContext emptyList()
-            if (webCatalogIDs.isEmpty()) return@withContext emptyList()
             try {
-                val placeholders = webCatalogIDs.joinToString(",") { "?" }
-                val args = webCatalogIDs.map { it.toString() }.toTypedArray()
-                val cursor = db.rawQuery(
-                    "SELECT id FROM ComiketCircleExtend WHERE WCId IN ($placeholders)",
-                    args
-                )
-                val result = mutableListOf<Int>()
-                cursor.use {
-                    while (it.moveToNext()) {
-                        result.add(it.getInt(0))
-                    }
+                db.queryChunked(webCatalogIDs, { "SELECT id FROM ComiketCircleExtend WHERE WCId IN ($it)" }) {
+                    it.getInt(0)
                 }
-                result
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch circles by web catalog IDs", e)
                 emptyList()
@@ -359,21 +330,10 @@ class DataFetcher(private val database: SQLiteDatabase?) {
 
     suspend fun webCatalogIDs(circleIDs: List<Int>): List<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext emptyList()
-        if (circleIDs.isEmpty()) return@withContext emptyList()
         try {
-            val placeholders = circleIDs.joinToString(",") { "?" }
-            val args = circleIDs.map { it.toString() }.toTypedArray()
-            val cursor = db.rawQuery(
-                "SELECT WCId FROM ComiketCircleExtend WHERE id IN ($placeholders)",
-                args
-            )
-            val result = mutableListOf<Int>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(it.getInt(0))
-                }
+            db.queryChunked(circleIDs, { "SELECT WCId FROM ComiketCircleExtend WHERE id IN ($it)" }) {
+                it.getInt(0)
             }
-            result
         } catch (e: Exception) {
             Log.e(TAG, "Failed to fetch web catalog IDs", e)
             emptyList()
@@ -383,31 +343,37 @@ class DataFetcher(private val database: SQLiteDatabase?) {
     suspend fun spaceNumberSuffixes(webCatalogIDs: List<Int>): Map<Int, Int> =
         withContext(Dispatchers.IO) {
             val db = database ?: return@withContext webCatalogIDs.associateWith { 0 }
-            if (webCatalogIDs.isEmpty()) return@withContext emptyMap()
             try {
-                val placeholders = webCatalogIDs.joinToString(",") { "?" }
-                val args = webCatalogIDs.map { it.toString() }.toTypedArray()
-                val cursor = db.rawQuery(
-                    """
-                SELECT e.WCId, c.spaceNoSub
-                FROM ComiketCircleWC c
-                INNER JOIN ComiketCircleExtend e ON c.id = e.id
-                WHERE e.WCId IN ($placeholders)
-                """.trimIndent(),
-                    args
-                )
-                val result = mutableMapOf<Int, Int>()
-                cursor.use {
-                    while (it.moveToNext()) {
-                        result[it.getInt(0)] = it.getInt(1)
+                db.queryChunked(
+                    webCatalogIDs,
+                    {
+                        """
+                        SELECT e.WCId, c.spaceNoSub
+                        FROM ComiketCircleWC c
+                        INNER JOIN ComiketCircleExtend e ON c.id = e.id
+                        WHERE e.WCId IN ($it)
+                        """.trimIndent()
                     }
-                }
-                result
+                ) { it.getInt(0) to it.getInt(1) }.toMap()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch space number suffixes", e)
                 webCatalogIDs.associateWith { 0 }
             }
         }
+
+    /** Runs an IN query a slice at a time: SQLite before Android 12 binds at most 999 variables. */
+    private fun <T> SQLiteDatabase.queryChunked(
+        ids: List<Int>,
+        sql: (placeholders: String) -> String,
+        row: (Cursor) -> T
+    ): List<T> = ids.chunked(MAX_BOUND_VARIABLES).flatMap { chunk ->
+        rawQuery(
+            sql(chunk.joinToString(",") { "?" }),
+            chunk.map { it.toString() }.toTypedArray()
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(row(cursor)) }
+        }
+    }
 
     suspend fun mapID(blockID: Int): Int? = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext null

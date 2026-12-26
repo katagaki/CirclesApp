@@ -26,6 +26,7 @@ struct CircleCutImage: View {
 
     @State var cutImage: UIImage?
     @State var isWebCutLoaded: Bool = false
+    @State private var shownCircleID: Int?
 
     init(
         _ circle: ComiketCircle,
@@ -177,7 +178,7 @@ struct CircleCutImage: View {
         let circleID = circle.id
         Task {
             let image = await database.circleImageAsync(for: circleID)
-            if circle.id == circleID, force || cutImage == nil {
+            if shownCircleID == circleID, force || cutImage == nil {
                 cutImage = image
                 displayedCutType = .catalog
             }
@@ -185,6 +186,7 @@ struct CircleCutImage: View {
     }
 
     func prepareCutImage() {
+        shownCircleID = circle.id
         if authenticator.isUsingWithoutAccount {
             loadCatalogCut()
             return
@@ -204,7 +206,7 @@ struct CircleCutImage: View {
             Task.detached {
                 try? await webCut(for: circleID, webCatalogID: webCatalogID) { image, data in
                     await MainActor.run {
-                        if let image {
+                        if let image, self.shownCircleID == circleID {
                             self.cutImage = image
                             self.displayedCutType = .web
                             self.isWebCutLoaded = true
@@ -227,12 +229,6 @@ struct CircleCutImage: View {
         for circleID: Int, webCatalogID: Int,
         completion: @escaping ((UIImage?, Data?)) async -> Void
     ) async throws {
-        if !forceReload {
-            let (isWebCutFetched, image) = imageCache.image(circleID)
-            if isWebCutFetched {
-                await completion((image, nil))
-            }
-        }
         if let token = authenticator.token,
            let circleResponse = await WebCatalog.circle(
                with: webCatalogID, authToken: token
@@ -249,7 +245,6 @@ struct CircleCutImage: View {
                 ImageCache.saveImage(Data(), named: String(circleID))
             }
         }
-        await completion((nil, nil))
     }
 
     func favoriteColor() -> WebCatalogColor? {

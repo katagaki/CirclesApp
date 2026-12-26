@@ -7,7 +7,6 @@ struct CircleDetailHero: View {
     @Environment(Favorites.self) var favorites
 
     @Binding var circle: ComiketCircle
-    @Binding var extendedInformation: ComiketCircleExtendedInformation?
     @Binding var favoriteMemo: String
 
     @State var currentCutType: CircleCutType = .catalog

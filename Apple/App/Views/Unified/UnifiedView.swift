@@ -123,7 +123,7 @@ struct UnifiedView: View {
                 .onGeometryChange(for: CGSize.self) { proxy in
                     proxy.size
                 } action: { newValue in
-                    unifier.updateWindowSize(newValue)
+                    unifier.windowSize = newValue
                 }
                 .ignoresSafeArea()
         }

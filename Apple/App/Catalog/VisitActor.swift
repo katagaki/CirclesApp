@@ -68,3 +68,20 @@ actor VisitActor {
         try? modelContext.save()
     }
 }
+
+extension VisitActor {
+
+    nonisolated static func toggleInBackground(circleID: Int, eventNumber: Int) {
+        Task.detached {
+            await VisitActor(modelContainer: sharedModelContainer)
+                .toggleVisit(circleID: circleID, eventNumber: eventNumber)
+        }
+    }
+
+    nonisolated static func toggleInBackground(boothID: Int, eventNumber: Int) {
+        Task.detached {
+            await VisitActor(modelContainer: sharedModelContainer)
+                .toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
+        }
+    }
+}

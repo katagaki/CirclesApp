@@ -28,7 +28,7 @@ struct ShapeElementView: View {
         let height = element.shapeKind.aspectLocked ? side : rawH
 
         ZStack {
-            shapeView
+            ShapeDrawingView(element: element, lineWidth: element.strokeWidth)
                 .frame(width: width, height: height)
                 .rotationEffect(.degrees(element.rotation))
 
@@ -109,7 +109,6 @@ struct ShapeElementView: View {
         let rot = element.rotation * .pi / 180
         let cosR = cos(rot), sinR = sin(rot)
 
-        // Old element pixel sizes
         let oldW = startSize.width * canvasSize.width * scale
         let oldH = startSize.height * canvasSize.height * scale
 
@@ -129,12 +128,17 @@ struct ShapeElementView: View {
 
         let locked = element.shapeKind.aspectLocked
         if locked {
-            let side = min(newPixelW, newPixelH)
+            let side = if handle.xFactor == 0 {
+                newPixelH
+            } else if handle.yFactor == 0 {
+                newPixelW
+            } else {
+                min(newPixelW, newPixelH)
+            }
             newPixelW = side
             newPixelH = side
         }
 
-        // Convert back to normalized sizes
         let newW = max(minNormalized, newPixelW / (canvasSize.width * scale))
         let newH = max(minNormalized, newPixelH / (canvasSize.height * scale))
 
@@ -167,43 +171,5 @@ struct ShapeElementView: View {
             x: newCx / canvasSize.width,
             y: newCy / canvasSize.height
         )
-    }
-
-    @ViewBuilder
-    private var shapeView: some View {
-        let fill = element.fillColor.color
-        let stroke = element.strokeColor.color
-        let lineWidth = element.strokeWidth
-
-        switch element.shapeKind {
-        case .square, .rectangle:
-            Rectangle()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .circle:
-            Circle()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .ellipse:
-            Ellipse()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .triangle:
-            TriangleShape()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .star:
-            StarShape()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .pentagon:
-            PolygonShape(sides: 5)
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .hexagon:
-            PolygonShape(sides: 6)
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        }
     }
 }

@@ -2,6 +2,16 @@ package com.tsubuzaki.circlesgo.database.tables
 
 import android.database.Cursor
 
+fun combinedSpaceNumber(number: Int, suffix: Int): String {
+    val suffixLetter = when (suffix) {
+        0 -> "a"
+        1 -> "b"
+        2 -> "c"
+        else -> ""
+    }
+    return "${"%02d".format(number)}$suffixLetter"
+}
+
 data class ComiketCircle(
     val eventNumber: Int,
     val id: Int,
@@ -27,23 +37,13 @@ data class ComiketCircle(
     val updateFlag: Int,
     var extendedInformation: ComiketCircleExtendedInformation? = null,
     var block: ComiketBlock? = null,
-    var layout: ComiketLayout? = null
 ) {
     fun spaceName(): String? {
         val block = block ?: return null
         return "${block.name}${spaceNumberCombined()}"
     }
 
-    fun spaceNumberCombined(): String {
-        val formatted = String.format("%02d", spaceNumber)
-        val suffix = when (spaceNumberSuffix) {
-            0 -> "a"
-            1 -> "b"
-            2 -> "c"
-            else -> ""
-        }
-        return "$formatted$suffix"
-    }
+    fun spaceNumberCombined(): String = combinedSpaceNumber(spaceNumber, spaceNumberSuffix)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

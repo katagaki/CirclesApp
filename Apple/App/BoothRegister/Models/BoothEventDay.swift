@@ -49,12 +49,10 @@ final class DailyStock {
     var item: InventoryItem?
     var day: BoothEventDay?
 
-    init(initial: Int, sold: Int = 0) {
+    init(initial: Int) {
         self.id = UUID()
         self.initial = initial
-        self.sold = sold
     }
 
     var remaining: Int { max(0, initial - sold) }
-    var isOutOfStock: Bool { remaining == 0 }
 }

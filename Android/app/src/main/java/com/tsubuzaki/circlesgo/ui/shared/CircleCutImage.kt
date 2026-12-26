@@ -182,16 +182,7 @@ fun CircleCutImage(
                 WebCatalogColor.fromValue(it.favorite.color)
             }
 
-            val visitsState = LocalVisitsState.current
-            val events = LocalEvents.current
-            val isVisited = if (visitsState != null && events != null) {
-                val visits by visitsState.visits.collectAsState()
-                visits.any {
-                    it.circleID == circle.id && it.eventNumber == events.displayedEventNumber
-                }
-            } else {
-                false
-            }
+            val isVisited = isCircleVisited(circle.id)
 
             if (favoriteColor != null || isVisited) {
                 Canvas(

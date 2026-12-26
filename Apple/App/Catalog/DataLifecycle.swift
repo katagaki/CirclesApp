@@ -83,7 +83,7 @@ struct DataLifecycleModifier: ViewModifier {
                     database.disconnect()
                     planner.activeEventNumberUserDefault = planner.activeEventNumber
                     planner.updateActiveEvent(onlineState: authenticator.effectiveOnlineState)
-                    reloadData(forceDownload: false, shouldResetSelections: true)
+                    reloadData(shouldResetSelections: true)
                 }
             }
             .alert("Alerts.DownloadConfirmation.Title", isPresented: $isDownloadConfirmationShowing) {
@@ -162,21 +162,19 @@ extension DataLifecycleModifier {
         }
         isReloadingData = true
         oasis.open {
-            Task.detached {
+            Task {
                 let didLoad = await loadDataFromDatabase(for: event)
-                await MainActor.run {
-                    if didLoad {
-                        isUpdatingData = false
-                        finishReload(shouldResetSelections: pendingDownloadShouldResetSelections)
-                    } else if isUpdatingData {
-                        isUpdatingData = false
-                        finishReload(shouldResetSelections: false)
-                        unifier.didDataUpdateFail = true
-                    } else {
-                        oasis.close()
-                        isReloadingData = false
-                        isDownloadFailedAlertShowing = true
-                    }
+                if didLoad {
+                    isUpdatingData = false
+                    finishReload(shouldResetSelections: pendingDownloadShouldResetSelections)
+                } else if isUpdatingData {
+                    isUpdatingData = false
+                    finishReload(shouldResetSelections: false)
+                    unifier.didDataUpdateFail = true
+                } else {
+                    oasis.close()
+                    isReloadingData = false
+                    isDownloadFailedAlertShowing = true
                 }
             }
         }
@@ -222,7 +220,6 @@ extension DataLifecycleModifier {
     }
 
     func reloadData(
-        forceDownload: Bool = false,
         shouldResetSelections: Bool = false,
         animated: Bool = true,
         keepSheetPresented: Bool = false
@@ -243,9 +240,6 @@ extension DataLifecycleModifier {
             pendingCorporateDownloadEvent = nil
             pendingCorporateDownloadInfo = nil
             database.reset()
-            if forceDownload {
-                isDatabaseInitialized = false
-            }
             if !keepSheetPresented {
                 unifier.hide()
             }
@@ -285,7 +279,6 @@ extension DataLifecycleModifier {
         }
     }
 
-    @MainActor
     func reloadCustomEventData(preserveSelections: Bool, animated: Bool = true) async {
         unifier.animatesReload = animated
         if unifier.current == .circles || unifier.current == nil {
@@ -307,9 +300,7 @@ extension DataLifecycleModifier {
         }
 
         let isSameEvent = planner.activeEventNumber == event.eventNumber
-        let requestedMapID = customEvents.pendingMapID
-        customEvents.pendingMapID = nil
-        let targetMapID = requestedMapID ?? (preserveSelections && isSameEvent ? selections.map?.id : nil)
+        let targetMapID = preserveSelections && isSameEvent ? selections.map?.id : nil
         let previousDayID = preserveSelections && isSameEvent ? selections.date?.id : nil
 
         await customEvents.ensureDatabasesExist(for: event)
@@ -348,7 +339,6 @@ extension DataLifecycleModifier {
         }
     }
 
-    @MainActor
     func finishReload(shouldResetSelections: Bool = false) {
         oasis.close()
 
@@ -434,9 +424,7 @@ extension DataLifecycleModifier {
     }
 
     func loadImages() async {
-        async let common: Void = database.loadCommonImages()
-        async let circles: Void = database.loadCircleImages()
-        _ = await (common, circles)
+        await database.loadCircleImages()
     }
 
     func loadFavorites() async {
@@ -458,7 +446,6 @@ extension DataLifecycleModifier {
         UserDefaults.standard.set(true, forKey: corporatePromptDismissedKey(for: eventNumber))
     }
 
-    @MainActor
     func checkCorporateDownloadPrompt(for event: WebCatalogEvent.Response.Event) {
         guard !authenticator.isOfflineModeActive,
               !authenticator.isAuthenticating,

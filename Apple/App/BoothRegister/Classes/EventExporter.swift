@@ -176,6 +176,7 @@ enum EventExporter {
 
     private static func worksheet(for day: BoothEventDay) -> String {
         let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
         fmt.dateFormat = "yyyy/MM/dd HH:mm:ss"
         let columns = ["A", "B", "C", "D"]
 

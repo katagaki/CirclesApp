@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.net.Uri
 import android.util.Log
 import com.tsubuzaki.circlesgo.api.Endpoints
@@ -72,9 +71,6 @@ class Authenticator(
     private val _isAuthenticating = MutableStateFlow(false)
     val isAuthenticating: StateFlow<Boolean> = _isAuthenticating
 
-    private val _isWaitingForAuthenticationCode = MutableStateFlow(false)
-    val isWaitingForAuthenticationCode: StateFlow<Boolean> = _isWaitingForAuthenticationCode
-
     private val _isReady = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = _isReady
 
@@ -84,10 +80,9 @@ class Authenticator(
     private val _token = MutableStateFlow<OpenIDToken?>(null)
     val token: StateFlow<OpenIDToken?> = _token
 
-    private val _tokenExpiryDate = MutableStateFlow(Long.MAX_VALUE)
-    val tokenExpiryDate: StateFlow<Long> = _tokenExpiryDate
-
     private var code: String? = null
+    @Volatile
+    private var isRefreshing = false
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile
@@ -119,14 +114,14 @@ class Authenticator(
             val activeNetwork = connectivityManager.activeNetwork
             val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
             if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
-                handleReachable()
+                handleReachable(scope)
             } else {
                 handleUnreachable()
             }
 
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    handleReachable()
+                    handleReachable(scope)
                 }
 
                 override fun onLost(network: Network) {
@@ -137,10 +132,7 @@ class Authenticator(
             synchronized(this@Authenticator) {
                 if (isTornDown) return@launch
                 networkCallback = callback
-                val request = NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-                connectivityManager.registerNetworkCallback(request, callback)
+                connectivityManager.registerDefaultNetworkCallback(callback)
             }
         }
     }
@@ -157,17 +149,27 @@ class Authenticator(
     }
 
     @Synchronized
-    private fun handleReachable() {
+    private fun handleReachable(scope: CoroutineScope) {
         _onlineState.value = OnlineState.ONLINE
-        if (!_isReady.value) {
-            if (!restoreAuthenticationFromStore()) {
-                resetAuthentication()
-                _isReady.value = true
-            } else {
-                _isReady.value = true
-            }
-        } else if (_token.value?.accessToken.isNullOrEmpty()) {
-            restoreAuthenticationFromStore()
+        if (_isAuthenticating.value || isRefreshing) return
+        val hasValidToken = !_token.value?.accessToken.isNullOrEmpty() &&
+            tokenStore.getTokenExpiryDate() > System.currentTimeMillis()
+        if (hasValidToken || restoreAuthenticationFromStore()) {
+            _isReady.value = true
+            return
+        }
+        val stored = tokenStore.getToken()
+        if (stored == null || stored.refreshToken.isEmpty()) {
+            resetAuthentication()
+            _isReady.value = true
+            return
+        }
+        isRefreshing = true
+        scope.launch {
+            _token.value = stored
+            refreshAuthenticationToken()
+            isRefreshing = false
+            _isReady.value = true
         }
     }
 
@@ -179,7 +181,6 @@ class Authenticator(
                 val stored = if (tokenStore.hasStoredToken()) tokenStore.getToken() else null
                 if (stored != null && stored.accessToken.isNotEmpty()) {
                     _token.value = stored
-                    _tokenExpiryDate.value = tokenStore.getTokenExpiryDate()
                 } else {
                     useOfflineAuthenticationToken()
                 }
@@ -199,7 +200,6 @@ class Authenticator(
             val savedToken = tokenStore.getToken()
             if (savedToken != null) {
                 _token.value = savedToken
-                _tokenExpiryDate.value = expiryDate
                 return true
             }
         }
@@ -221,7 +221,6 @@ class Authenticator(
 
         if (codeParam != null && stateParam == "auth") {
             this.code = codeParam
-            _isWaitingForAuthenticationCode.value = false
             return true
         }
         return false
@@ -236,7 +235,7 @@ class Authenticator(
         )
 
         val result = performTokenRequest(params)
-        if (result) {
+        if (result == TokenRequestResult.SUCCESS) {
             _isAuthenticating.value = false
         } else {
             _token.value = null
@@ -250,26 +249,21 @@ class Authenticator(
         }
     }
 
-    suspend fun refreshAuthenticationToken() {
-        val refreshToken = _token.value?.refreshToken
-        if (refreshToken != null) {
-            val params = mutableMapOf(
-                "grant_type" to "refresh_token",
-                "refresh_token" to refreshToken,
-                "client_id" to client.id,
-                "client_secret" to client.secret
-            )
-
-            val result = performTokenRequest(params)
-            if (!result) {
-                _isAuthenticating.value = true
-            }
-        } else {
-            _isAuthenticating.value = true
-        }
+    /** Only a refused refresh token signs the user out; a failed connection keeps the old token. */
+    private suspend fun refreshAuthenticationToken() {
+        val refreshToken = _token.value?.refreshToken ?: return
+        val params = mutableMapOf(
+            "grant_type" to "refresh_token",
+            "refresh_token" to refreshToken,
+            "client_id" to client.id,
+            "client_secret" to client.secret
+        )
+        if (performTokenRequest(params) == TokenRequestResult.REJECTED) resetAuthentication()
     }
 
-    private suspend fun performTokenRequest(parameters: Map<String, String>): Boolean =
+    private enum class TokenRequestResult { SUCCESS, REJECTED, FAILED }
+
+    private suspend fun performTokenRequest(parameters: Map<String, String>): TokenRequestResult =
         withContext(Dispatchers.IO) {
             try {
                 val url = URL("${Endpoints.circleMsAuthEndpoint}/OAuth2/Token")
@@ -277,6 +271,7 @@ class Authenticator(
                 connection.requestMethod = "POST"
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
                 connection.connectTimeout = 2000
+                connection.readTimeout = 5000
                 connection.doOutput = true
 
                 val body = parameters.entries.joinToString("&") { (key, value) ->
@@ -288,14 +283,22 @@ class Authenticator(
                 if (responseCode == HttpURLConnection.HTTP_OK) {
                     val responseBody =
                         BufferedReader(InputStreamReader(connection.inputStream)).readText()
-                    decodeAuthenticationToken(responseBody)
+                    if (decodeAuthenticationToken(responseBody)) {
+                        TokenRequestResult.SUCCESS
+                    } else {
+                        TokenRequestResult.REJECTED
+                    }
                 } else {
                     Log.e(TAG, "Token request failed: HTTP $responseCode")
-                    false
+                    when (responseCode) {
+                        HttpURLConnection.HTTP_BAD_REQUEST, HttpURLConnection.HTTP_UNAUTHORIZED ->
+                            TokenRequestResult.REJECTED
+                        else -> TokenRequestResult.FAILED
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Token request failed", e)
-                false
+                TokenRequestResult.FAILED
             }
         }
 
@@ -321,6 +324,5 @@ class Authenticator(
         val expiresIn = maxOf(0, (token.expiresIn.toIntOrNull() ?: 0) - 3600)
         val expiryMillis = System.currentTimeMillis() + (expiresIn * 1000L)
         tokenStore.saveTokenExpiryDate(expiryMillis)
-        _tokenExpiryDate.value = expiryMillis
     }
 }

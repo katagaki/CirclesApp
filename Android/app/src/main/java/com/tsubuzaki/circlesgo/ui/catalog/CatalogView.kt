@@ -37,8 +37,6 @@ import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.state.CatalogCache
 import com.tsubuzaki.circlesgo.state.CircleDisplayMode
 import com.tsubuzaki.circlesgo.state.FavoritesState
-import com.tsubuzaki.circlesgo.state.GridDisplayMode
-import com.tsubuzaki.circlesgo.state.ListDisplayMode
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
@@ -79,22 +77,20 @@ fun CatalogView(
         val catalogSelectionID = selections.catalogSelectionID
         if (catalogCache.invalidationID != catalogSelectionID) {
             reloadDisplayedCircles(catalogCache, selections, database)
+        } else {
+            catalogCache.setIsLoading(false)
         }
     }
 
     LaunchedEffect(searchTerm) {
         if (searchTerm.isNotEmpty()) {
-            scope.launch(Dispatchers.IO) {
+            val (circles, circleIDs) = withContext(Dispatchers.IO) {
                 val circleIDs = CatalogCache.searchCircles(searchTerm, database)
-                if (circleIDs != null) {
-                    val firstPageIDs = circleIDs.take(50)
-                    database.prefetchCircleImages(firstPageIDs)
-                    val circles = database.circles(firstPageIDs)
-                    catalogCache.setSearchedCircles(circles, circleIDs)
-                } else {
-                    catalogCache.setSearchedCircles(null, null)
-                }
+                val firstPageIDs = circleIDs?.take(50)
+                firstPageIDs?.let { database.prefetchCircleImages(it) }
+                firstPageIDs?.let { database.circles(it) } to circleIDs
             }
+            catalogCache.setSearchedCircles(circles, circleIDs)
         } else {
             catalogCache.setSearchedCircles(null, null)
         }
@@ -294,7 +290,7 @@ private suspend fun reloadDisplayedCircles(
     database: CatalogDatabase
 ) {
     catalogCache.setIsLoading(true)
-    catalogCache.invalidationID = selections.catalogSelectionID
+    val catalogSelectionID = selections.catalogSelectionID
 
     val selectedGenreIDs = selections.genres.value.let { genres ->
         if (genres.isEmpty()) null else genres.map { it.id }
@@ -319,5 +315,6 @@ private suspend fun reloadDisplayedCircles(
         database.circles(firstPageIDs)
     }
     catalogCache.setDisplayedCircles(circles, circleIDs)
+    catalogCache.invalidationID = catalogSelectionID
     catalogCache.setIsLoading(false)
 }

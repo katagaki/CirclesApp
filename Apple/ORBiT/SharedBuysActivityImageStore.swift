@@ -19,7 +19,7 @@ public enum SharedBuysActivityImageStore {
     static func save(_ image: Data, for key: String) -> Bool {
         if contains(key) { return true }
         guard let directory, let url = fileURL(for: key),
-              let thumbnail = thumbnail(of: image) else { return false }
+              let image = UIImage(data: image), let thumbnail = thumbnail(of: image) else { return false }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return (try? thumbnail.write(to: url, options: .atomic)) != nil
     }
@@ -39,8 +39,7 @@ public enum SharedBuysActivityImageStore {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private static func thumbnail(of data: Data) -> Data? {
-        guard let image = UIImage(data: data) else { return nil }
+    public static func thumbnail(of image: UIImage) -> Data? {
         let largestSide = max(image.size.width, image.size.height)
         guard largestSide > 0.0 else { return nil }
         let scale = min(1.0, 200.0 / largestSide)

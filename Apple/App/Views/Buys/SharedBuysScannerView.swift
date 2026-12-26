@@ -9,12 +9,13 @@ struct SharedBuysScannerView: View {
 
     let onScan: (URL) -> Void
 
-    @State private var isCameraDenied: Bool = false
+    @State private var isCameraAllowed: Bool? =
+        AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? true : nil
 
     var body: some View {
         NavigationStack {
             Group {
-                if isCameraDenied {
+                if isCameraAllowed == false {
                     ContentUnavailableView {
                         Label("Buys.Guest.Scan.NoCamera", systemImage: "video.slash")
                     } description: {
@@ -27,6 +28,8 @@ struct SharedBuysScannerView: View {
                         }
                         .buttonStyle(.borderedProminent)
                     }
+                } else if isScannerSupported, isCameraAllowed == nil {
+                    Color.clear
                 } else if isScannerAvailable {
                     scanner
                 } else {
@@ -48,12 +51,20 @@ struct SharedBuysScannerView: View {
             }
         }
         .task {
-            guard AVCaptureDevice.authorizationStatus(for: .video) != .authorized else { return }
-            isCameraDenied = !(await AVCaptureDevice.requestAccess(for: .video))
+            guard isCameraAllowed == nil else { return }
+            isCameraAllowed = await AVCaptureDevice.requestAccess(for: .video)
         }
     }
 
     // DataScannerViewController is unavailable on Mac Catalyst.
+    private var isScannerSupported: Bool {
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
+        DataScannerViewController.isSupported
+        #endif
+    }
+
     private var isScannerAvailable: Bool {
         #if targetEnvironment(macCatalyst)
         false

@@ -27,10 +27,6 @@ enum CircleFinder {
         text(of: await lines(in: imageData))
     }
 
-    static func text(in image: CGImage) async -> String? {
-        text(of: await lines(in: image))
-    }
-
     static func lines(in imageData: Data) async -> [RecognizedLine] {
         await lines { try await $0.perform(on: imageData) }
     }

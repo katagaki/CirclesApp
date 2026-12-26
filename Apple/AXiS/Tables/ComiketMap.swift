@@ -19,8 +19,6 @@ public final class ComiketMap: SQLiteable, Identifiable, Hashable {
     public var hdConfiguration: MapConfiguration
     public var rotation: Int
 
-    public var layouts: [ComiketLayout]?
-
     public required init(from row: Row) {
         let colEventNumber = Expression<Int>("comiketNo")
         let colID = Expression<Int>("id")

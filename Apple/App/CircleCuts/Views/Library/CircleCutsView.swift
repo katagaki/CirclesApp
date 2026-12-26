@@ -7,7 +7,6 @@ struct CircleCutsView: View {
 
     @State private var library = CutLibrary()
     @State private var path: [UUID] = []
-    @State private var importFailed = false
     @State private var isImporting: Bool = false
     @State private var pendingDelete: CutLibraryItem?
 
@@ -52,13 +51,11 @@ struct CircleCutsView: View {
                     try await library.importPackage(at: result.get())
                 } catch let error as CocoaError where error.code == .userCancelled {
                 } catch {
-                    importFailed = true
+                    library.failure = CutFailure(.importing, error: error)
                 }
             }
         }
-        .alert("Cuts.Projects.ImportFailed", isPresented: $importFailed) {
-            Button(role: .cancel) {}
-        }
+        .cutFailureAlert($library.failure)
         .confirmationDialog(
             "Cuts.Projects.DeleteConfirmation",
             isPresented: Binding(
@@ -93,11 +90,21 @@ struct CircleCutsView: View {
                         .contextMenu {
                             Button("Cuts.Projects.Duplicate", systemImage: "plus.square.on.square") {
                                 Task {
-                                    try? await library.duplicate(item)
+                                    do {
+                                        try await library.duplicate(item)
+                                    } catch {
+                                        library.failure = CutFailure(.duplicate, error: error)
+                                    }
                                 }
                             }
-                            ShareLink(item: item.url) {
-                                Label("Cuts.Projects.Share", systemImage: "square.and.arrow.up")
+                            Button("Cuts.Export.CutFile", systemImage: "square.and.arrow.up") {
+                                Task {
+                                    do {
+                                        CutShareSheet.present(try await library.exportPackage(id: item.id))
+                                    } catch {
+                                        library.failure = CutFailure(.export, error: error)
+                                    }
+                                }
                             }
                             Section {
                                 Button("Cuts.Common.Delete", systemImage: "trash", role: .destructive) {

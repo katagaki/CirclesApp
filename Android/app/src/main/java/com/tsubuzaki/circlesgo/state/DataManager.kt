@@ -17,6 +17,8 @@ import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.demo.DemoData
+import com.tsubuzaki.circlesgo.api.catalog.UserAPI
+import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -48,7 +50,6 @@ class DataManager(
     companion object {
         private const val TAG = "DataManager"
         private const val PREFS_NAME = "circles_prefs"
-        private const val DATABASE_INITIALIZED_KEY = "Database.Initialized"
         private const val CORPORATE_PROMPT_DISMISSED_PREFIX = "Corporate.DismissedDownloadPrompt."
     }
 
@@ -72,10 +73,6 @@ class DataManager(
             isReloading.value = value
         }
 
-    private var isDatabaseInitialized: Boolean
-        get() = prefs.getBoolean(DATABASE_INITIALIZED_KEY, false)
-        set(value) = prefs.edit { putBoolean(DATABASE_INITIALIZED_KEY, value) }
-
     private fun hasDismissedCorporatePrompt(eventNumber: Int): Boolean =
         prefs.getBoolean("$CORPORATE_PROMPT_DISMISSED_PREFIX$eventNumber", false)
 
@@ -84,7 +81,6 @@ class DataManager(
     }
 
     suspend fun reloadData(
-        forceDownload: Boolean = false,
         shouldResetSelections: Boolean = false
     ) {
         if (isReloadingData) return
@@ -97,9 +93,6 @@ class DataManager(
             events.displayCatalog()
             database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
             database.reset()
-            if (forceDownload) {
-                isDatabaseInitialized = false
-            }
             unifier.hide()
             unifier.clearSheetContent()
 
@@ -145,22 +138,28 @@ class DataManager(
             oasis.open()
             database.reset()
             unifier.clearSheetContent()
-            withContext(Dispatchers.IO) { database.delete(activeEvent) }
-
             val downloader = CatalogDatabaseDownloader(database)
             oasis.setHeaderText(context.getString(R.string.downloading))
             oasis.setBodyText(context.getString(R.string.downloading_text_database))
-            downloader.downloadTextDatabase(activeEvent, authToken) { oasis.setProgress(it) }
-            oasis.setBodyText(context.getString(R.string.downloading_image_database))
-            downloader.downloadImageDatabase(activeEvent, authToken) { oasis.setProgress(it) }
+            val isReplaced = downloader.replaceEventData(
+                activeEvent,
+                authToken,
+                updateTextProgress = { oasis.setProgress(it) },
+                updateImageProgress = {
+                    oasis.setBodyText(context.getString(R.string.downloading_image_database))
+                    oasis.setProgress(it)
+                }
+            )
 
-            if (!database.isDownloaded(activeEvent)) {
+            if (!isReplaced) {
+                if (database.isDownloaded(activeEvent)) loadDataFromDatabase(activeEvent, authToken)
                 finishReload(shouldResetSelections = false)
                 _isDataUpdateFailed.value = true
                 return
             }
 
             oasis.setBodyText(context.getString(R.string.downloading_corporate_database))
+            database.corporate.forgetUpdateDate(activeEvent.number)
             downloader.refreshCorporateDatabase(activeEvent, authToken) { oasis.setProgress(it) }
             oasis.setProgress(null)
 
@@ -368,10 +367,6 @@ class DataManager(
             oasis.setHeaderText(context.getString(R.string.loading))
         }
 
-        if (!isDatabaseInitialized) {
-            isDatabaseInitialized = true
-        }
-
         database.loadCommonImages()
         database.loadCircleImages()
     }
@@ -400,6 +395,7 @@ class DataManager(
             }
         }
         events.refresh(authToken)
+        UserAPI.info(authToken)?.let { SharedBuysHost.sessionOrNull()?.rememberIdentity(it.pid, it.nickname) }
         try {
             val (items, wcIDMappedItems) = favoritesAPI.all(authToken)
             favorites.setItems(items)

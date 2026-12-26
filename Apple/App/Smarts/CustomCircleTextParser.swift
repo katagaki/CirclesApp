@@ -1,7 +1,5 @@
 import Foundation
-#if canImport(FoundationModels)
 import FoundationModels
-#endif
 
 enum CustomCircleTextParser {
 
@@ -17,17 +15,14 @@ enum CustomCircleTextParser {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return Result() }
 
-        #if canImport(FoundationModels)
         if let aiResult = await parseWithAppleIntelligence(text: trimmed, event: event),
            aiResult.matchedSpace != nil {
             return aiResult
         }
-        #endif
 
         return parseWithRegex(text: trimmed, event: event)
     }
 
-    #if canImport(FoundationModels)
     @Generable
     struct GeneratedCircleInfo {
         @Guide(description: "The doujin circle name if present in the text, otherwise empty string.")
@@ -69,7 +64,7 @@ enum CustomCircleTextParser {
                 generating: GeneratedCircleInfo.self
             )
             let info = response.content
-            let normalizedBlock = normalizeHalfwidth(info.blockName)
+            let normalizedBlock = normalize(info.blockName)
             let match = matchSpace(blockName: normalizedBlock, spaceNumber: info.spaceNumber, in: event)
             let suffix = parseSuffix(info.spaceSuffix)
 
@@ -84,16 +79,15 @@ enum CustomCircleTextParser {
             return nil
         }
     }
-    #endif
 
     private static func parseWithRegex(text: String, event: CustomEvent) -> Result {
-        let normalized = normalizeHalfwidth(text)
+        let normalized = normalize(text)
         let blockSet = Set(event.maps.flatMap { $0.spaces.map(\.blockName) }.filter { $0 != "?" })
         let sortedBlocks = blockSet.sorted { $0.count > $1.count }
 
         // Pattern 1: Explicit known block name followed by optional separator and 1-3 digits + optional a/b
         for block in sortedBlocks {
-            let escaped = NSRegularExpression.escapedPattern(for: block)
+            let escaped = NSRegularExpression.escapedPattern(for: normalize(block))
             let pattern = "(?:^|[^A-Za-z0-9\\p{Hiragana}\\p{Katakana}])"
                 + escaped
                 + "(?:ブロック|ﾌﾞﾛｯｸ)?[\\s\\-−ー―‐・]*([0-9]{1,3})([abAB])?(?:$|[^0-9A-Za-z])"
@@ -162,12 +156,12 @@ enum CustomCircleTextParser {
         spaceNumber: Int,
         in event: CustomEvent
     ) -> (map: CustomMap, space: CustomMapSpace)? {
-        let cleanedBlock = blockName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedBlock = normalize(blockName).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanedBlock.isEmpty, spaceNumber > 0 else { return nil }
 
         for map in event.maps {
             if let exact = map.spaces.first(where: {
-                $0.blockName.caseInsensitiveCompare(cleanedBlock) == .orderedSame && $0.spaceNumber == spaceNumber
+                normalize($0.blockName).caseInsensitiveCompare(cleanedBlock) == .orderedSame && $0.spaceNumber == spaceNumber
             }) {
                 return (map, exact)
             }
@@ -175,8 +169,9 @@ enum CustomCircleTextParser {
         return nil
     }
 
-    private static func normalizeHalfwidth(_ string: String) -> String {
-        string.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? string
+    /// Half-width Latin letters and digits, and full-width kana.
+    private static func normalize(_ string: String) -> String {
+        string.precomposedStringWithCompatibilityMapping
     }
 
     private static func parseSuffix(_ raw: String) -> Int? {

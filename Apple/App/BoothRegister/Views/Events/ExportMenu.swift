@@ -11,7 +11,7 @@ struct ExportMenu: View {
                     Label("Register.Export.Excel", systemImage: "tablecells")
                 }
             }
-            if let day = currentDay ?? event.sortedDays.first,
+            if let day = currentDay ?? event.defaultDay,
                let url = try? EventExporter.csvFile(for: day, in: event) {
                 ShareLink(item: url) {
                     Label("Register.Export.CSV", systemImage: "doc.text")

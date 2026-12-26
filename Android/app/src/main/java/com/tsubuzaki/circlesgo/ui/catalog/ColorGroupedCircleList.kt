@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
@@ -29,16 +24,15 @@ fun ColorGroupedCircleList(
     favorites: FavoritesState,
     showSpaceName: Boolean = false,
     showDay: Boolean = false,
-    showsOverlayWhenEmpty: Boolean = true,
-    showUncoloredNotice: Boolean = false,
     onSelect: (ComiketCircle) -> Unit,
-    isPrivacyMode: Boolean = false
+    isPrivacyMode: Boolean = false,
+    showWebCuts: Boolean = false
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             for (color in WebCatalogColor.entries) {
                 val circles = groups[color.value.toString()] ?: continue
-                if (showUncoloredNotice && color == WebCatalogColor.UNCOLORED) {
+                if (color == WebCatalogColor.UNCOLORED) {
                     item(key = "uncolored_notice", contentType = "notice") {
                         WebCatalogFavoriteNotice()
                     }
@@ -59,7 +53,8 @@ fun ColorGroupedCircleList(
                                     showSpaceName = showSpaceName,
                                     showDay = showDay,
                                     onClick = { onSelect(circle) },
-                                    isPrivacyMode = isPrivacyMode
+                                    isPrivacyMode = isPrivacyMode,
+                                    showWebCuts = showWebCuts
                                 )
                             }
                             HorizontalDivider(
@@ -78,7 +73,8 @@ fun ColorGroupedCircleList(
                                     showSpaceName = showSpaceName,
                                     showDay = showDay,
                                     onClick = { onSelect(circle) },
-                                    isPrivacyMode = isPrivacyMode
+                                    isPrivacyMode = isPrivacyMode,
+                                    showWebCuts = showWebCuts
                                 )
                             }
                             HorizontalDivider(
@@ -89,20 +85,6 @@ fun ColorGroupedCircleList(
                         }
                     }
                 }
-            }
-        }
-
-        if (groups.isEmpty() && showsOverlayWhenEmpty) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.no_circles_found),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
             }
         }
     }

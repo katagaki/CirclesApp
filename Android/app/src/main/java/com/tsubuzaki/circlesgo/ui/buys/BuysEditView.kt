@@ -2,6 +2,8 @@ package com.tsubuzaki.circlesgo.ui.buys
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +73,7 @@ import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 object BuyImageEncoder {
@@ -90,11 +93,12 @@ object BuyImageEncoder {
         while (longest / (sample * 2) >= MAX_DIMENSION) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
-        val scale = minOf(1f, MAX_DIMENSION.toFloat() / maxOf(decoded.width, decoded.height))
+        val upright = upright(decoded, bytes)
+        val scale = minOf(1f, MAX_DIMENSION.toFloat() / maxOf(upright.width, upright.height))
         val resized = Bitmap.createScaledBitmap(
-            decoded,
-            (decoded.width * scale).toInt().coerceAtLeast(1),
-            (decoded.height * scale).toInt().coerceAtLeast(1),
+            upright,
+            (upright.width * scale).toInt().coerceAtLeast(1),
+            (upright.height * scale).toInt().coerceAtLeast(1),
             true
         )
         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -110,6 +114,31 @@ object BuyImageEncoder {
             }
         }
         return null
+    }
+
+    fun upright(bitmap: Bitmap, bytes: ByteArray): Bitmap {
+        val orientation = runCatching {
+            ExifInterface(ByteArrayInputStream(bytes))
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 }
 
@@ -211,7 +240,7 @@ fun BuysEditView(
     fun moveToShared(item: BuysCache.BuyItem) {
         val itemId = addShared(item.name, item.cost) ?: return
         if (item.status != BuysCache.STATUS_PENDING) session?.setStatus(itemId, circleId, item.status)
-        buysCache.image(item.id)?.let { applyPhoto(it, EditTarget.Shared(itemId)) }
+        buysCache.image(item.id)?.let { session?.attachImage(it, itemId, circleId) }
         buysCache.deleteItem(circleId, eventNumber, item.id)
     }
 

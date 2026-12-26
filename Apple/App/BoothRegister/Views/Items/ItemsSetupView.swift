@@ -81,6 +81,9 @@ struct ItemsSetupView: View {
         .onAppear {
             if selectedDayID == nil { selectedDayID = day.persistentModelID }
         }
+        .onChange(of: day.persistentModelID) { _, newValue in
+            selectedDayID = newValue
+        }
     }
 
     private var filteredItems: [InventoryItem] {
@@ -101,6 +104,10 @@ struct ItemsSetupView: View {
     }
 
     private func delete(_ item: InventoryItem) {
+        // ReservationLine.item has no inverse, so SwiftData leaves it dangling and reading it crashes.
+        for line in event.days.flatMap(\.reservations).flatMap(\.lines) where line.item?.id == item.id {
+            line.item = nil
+        }
         event.items.removeAll { $0.id == item.id }
         context.delete(item)
         try? context.save()

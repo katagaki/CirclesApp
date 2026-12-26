@@ -1,7 +1,5 @@
 package com.tsubuzaki.circlesgo.ui.guest
 
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -23,9 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
+import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
 import java.util.Locale
 
 @Composable
@@ -35,15 +33,7 @@ fun GuestMoreMenu(session: SharedBuysSession, onScan: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var isConfirmingExit by remember { mutableStateOf(false) }
 
-    fun open(url: String) {
-        val colorSchemeParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(primaryColor)
-            .build()
-        CustomTabsIntent.Builder()
-            .setDefaultColorSchemeParams(colorSchemeParams)
-            .build()
-            .launchUrl(context, url.toUri())
-    }
+    fun open(url: String) = openCustomTab(context, url, primaryColor)
 
     Box {
         IconButton(onClick = { expanded = true }) {

@@ -26,7 +26,6 @@ public class WebCatalog {
     public static func circle(with webCatalogID: Int, authToken: OpenIDToken) async -> UserCircleWithFavorite? {
         let request = urlRequestForWebCatalogAPI(
             endpoint: "GetCircle",
-            method: "GET",
             parameters: [
                 "wcid": String(webCatalogID)
             ],
@@ -41,7 +40,6 @@ public class WebCatalog {
 
     public static func urlRequestForWebCatalogAPI(
         endpoint: String,
-        method _: String = "POST",
         parameters: [String: String] = [:],
         authToken: OpenIDToken
     ) -> URLRequest {

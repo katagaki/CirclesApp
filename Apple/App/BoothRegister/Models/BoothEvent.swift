@@ -19,20 +19,23 @@ final class BoothEvent {
     @Relationship(deleteRule: .cascade, inverse: \InventoryItem.event)
     var items: [InventoryItem] = []
 
-    init(name: String, venue: String, booth: String, colorHex: String = "#FF5A4E", isPastEvent: Bool = false) {
+    init(name: String, venue: String, booth: String, colorHex: String = "#FF5A4E") {
         self.id = UUID()
         self.name = name
         self.venue = venue
         self.booth = booth
         self.colorHex = colorHex
         self.createdAt = Date()
-        self.isPastEvent = isPastEvent
     }
 
     var color: Color { Color(hex: colorHex) }
 
     var sortedDays: [BoothEventDay] {
         days.sorted { $0.date < $1.date }
+    }
+
+    var defaultDay: BoothEventDay? {
+        sortedDays.first { Calendar.current.isDateInToday($0.date) } ?? sortedDays.first
     }
 
     // Derived from the event's days; falls back to the manual flag when no days exist.

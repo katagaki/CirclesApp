@@ -46,7 +46,6 @@ public final class BuysDatabase: Sendable {
                     FOREIGN KEY (entryID) REFERENCES BuyEntries(id) ON DELETE CASCADE
                 )
                 """)
-            try database.run("PRAGMA foreign_keys = ON")
         } catch {
             debugPrint("BuysDatabase: Failed to create tables: \(error.localizedDescription)")
         }
@@ -59,33 +58,15 @@ public final class BuysDatabase: Sendable {
         guard let database = connection(for: eventNumber) else { return [] }
 
         let entriesTable = Table("BuyEntries")
-        let itemsTable = Table("BuyItems")
         let colID = Expression<Int>("id")
         let colCircleID = Expression<Int>("circleID")
-        let colItemID = Expression<String>("id")
-        let colEntryID = Expression<Int>("entryID")
-        let colName = Expression<String>("name")
-        let colCost = Expression<Int>("cost")
-        let colImageData = Expression<Data?>("imageData")
-        let colStatus = Expression<Int>("status")
-        let colSortOrder = Expression<Int>("sortOrder")
 
         do {
             var result: [BuyEntry] = []
             for entryRow in try database.prepare(entriesTable) {
                 let entryID = entryRow[colID]
                 let circleID = entryRow[colCircleID]
-                let query = itemsTable.filter(colEntryID == entryID).order(colSortOrder.asc)
-                let items: [BuyItem] = try database.prepare(query).map { row in
-                    BuyItem(
-                        id: row[colItemID],
-                        name: row[colName],
-                        cost: row[colCost],
-                        imageData: row[colImageData],
-                        status: BuyItemStatus(rawValue: row[colStatus]) ?? .pending,
-                        sortOrder: row[colSortOrder]
-                    )
-                }
+                let items = try items(forEntry: entryID, in: database)
                 result.append(BuyEntry(id: entryID, circleID: circleID, items: items))
             }
             return result
@@ -100,9 +81,24 @@ public final class BuysDatabase: Sendable {
         guard let database = connection(for: eventNumber) else { return nil }
 
         let entriesTable = Table("BuyEntries")
-        let itemsTable = Table("BuyItems")
         let colID = Expression<Int>("id")
         let colCircleID = Expression<Int>("circleID")
+
+        do {
+            guard let entryRow = try database.pluck(entriesTable.filter(colCircleID == circleID)) else {
+                return nil
+            }
+            let entryID = entryRow[colID]
+            let items = try items(forEntry: entryID, in: database)
+            return BuyEntry(id: entryID, circleID: circleID, items: items)
+        } catch {
+            debugPrint("BuysDatabase: Failed to fetch entry: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    private func items(forEntry entryID: Int, in database: Connection) throws -> [BuyItem] {
+        let itemsTable = Table("BuyItems")
         let colItemID = Expression<String>("id")
         let colEntryID = Expression<Int>("entryID")
         let colName = Expression<String>("name")
@@ -110,27 +106,16 @@ public final class BuysDatabase: Sendable {
         let colImageData = Expression<Data?>("imageData")
         let colStatus = Expression<Int>("status")
         let colSortOrder = Expression<Int>("sortOrder")
-
-        do {
-            guard let entryRow = try database.pluck(entriesTable.filter(colCircleID == circleID)) else {
-                return nil
-            }
-            let entryID = entryRow[colID]
-            let query = itemsTable.filter(colEntryID == entryID).order(colSortOrder.asc)
-            let items: [BuyItem] = try database.prepare(query).map { row in
-                BuyItem(
-                    id: row[colItemID],
-                    name: row[colName],
-                    cost: row[colCost],
-                    imageData: row[colImageData],
-                    status: BuyItemStatus(rawValue: row[colStatus]) ?? .pending,
-                    sortOrder: row[colSortOrder]
-                )
-            }
-            return BuyEntry(id: entryID, circleID: circleID, items: items)
-        } catch {
-            debugPrint("BuysDatabase: Failed to fetch entry: \(error.localizedDescription)")
-            return nil
+        let query = itemsTable.filter(colEntryID == entryID).order(colSortOrder.asc)
+        return try database.prepare(query).map { row in
+            BuyItem(
+                id: row[colItemID],
+                name: row[colName],
+                cost: row[colCost],
+                imageData: row[colImageData],
+                status: BuyItemStatus(rawValue: row[colStatus]) ?? .pending,
+                sortOrder: row[colSortOrder]
+            )
         }
     }
 
@@ -244,7 +229,7 @@ public final class BuysDatabase: Sendable {
         for index in fromOffsets.sorted().reversed() {
             items.remove(at: index)
         }
-        let insertAt = min(toOffset, items.count)
+        let insertAt = min(toOffset - fromOffsets.count(in: 0..<toOffset), items.count)
         items.insert(contentsOf: moving, at: insertAt)
         for (index, item) in items.enumerated() {
             var updated = item

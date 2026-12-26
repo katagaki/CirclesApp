@@ -3,6 +3,22 @@ nonisolated struct GridLabels {
     let values: [Int32]
     let count: Int
 
+    func measured(rows: Int, columns: Int) -> (area: [Int], touchesBorder: [Bool]) {
+        var area = [Int](repeating: 0, count: count + 1)
+        var touchesBorder = [Bool](repeating: false, count: count + 1)
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let label = Int(values[row * columns + column])
+                guard label > 0 else { continue }
+                area[label] += 1
+                if row == 0 || column == 0 || row == rows - 1 || column == columns - 1 {
+                    touchesBorder[label] = true
+                }
+            }
+        }
+        return (area, touchesBorder)
+    }
+
     /// Four-connected component labelling; labels start at 1 and 0 marks cells left out.
     static func label(_ mask: [Bool], rows: Int, columns: Int) -> GridLabels {
         var values = [Int32](repeating: 0, count: mask.count)

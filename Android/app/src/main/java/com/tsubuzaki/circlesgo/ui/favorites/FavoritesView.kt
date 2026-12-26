@@ -39,6 +39,8 @@ import com.tsubuzaki.circlesgo.ui.catalog.ColorGroupedCircleGrid
 import com.tsubuzaki.circlesgo.ui.catalog.ColorGroupedCircleList
 import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -75,7 +77,7 @@ fun FavoritesView(
 
     LaunchedEffect(favoriteItems, selectedDate) {
         val items = favoriteItems ?: return@LaunchedEffect
-        scope.launch(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             prepareCircles(items, favorites, filters, selections, database)
         }
     }
@@ -165,8 +167,6 @@ fun FavoritesView(
                         favorites = favorites,
                         showSpaceName = showSpaceName,
                         showDay = showDay,
-                        showsOverlayWhenEmpty = false,
-                        showUncoloredNotice = true,
                         onSelect = onSelect,
                         isPrivacyMode = isPrivacyMode,
                         showWebCuts = showWebCuts
@@ -179,10 +179,9 @@ fun FavoritesView(
                         favorites = favorites,
                         showSpaceName = showSpaceName,
                         showDay = showDay,
-                        showsOverlayWhenEmpty = false,
-                        showUncoloredNotice = true,
                         onSelect = onSelect,
-                        isPrivacyMode = isPrivacyMode
+                        isPrivacyMode = isPrivacyMode,
+                        showWebCuts = showWebCuts
                     )
                 } else {
                     val flatCircles = circles.values
@@ -196,7 +195,6 @@ fun FavoritesView(
                             favorites = favorites,
                             showSpaceName = showSpaceName,
                             showDay = showDay,
-                            showsOverlayWhenEmpty = false,
                             onSelect = onSelect,
                             isPrivacyMode = isPrivacyMode,
                             showWebCuts = showWebCuts
@@ -209,7 +207,6 @@ fun FavoritesView(
                             favorites = favorites,
                             showSpaceName = showSpaceName,
                             showDay = showDay,
-                            showsOverlayWhenEmpty = false,
                             onSelect = onSelect,
                             isPrivacyMode = isPrivacyMode,
                             showWebCuts = showWebCuts
@@ -248,6 +245,7 @@ private suspend fun prepareCircles(
         allCircleIDs.addAll(circles.map { it.id })
     }
     database.prefetchCircleImages(allCircleIDs)
+    currentCoroutineContext().ensureActive()
     filters.setMapIDsByBlockID(mapIDsByBlockID)
     filters.setHasUncoloredFavorites(hasUncoloredFavorites)
     favorites.setCircles(favoriteCircles)

@@ -15,8 +15,6 @@ class ImageCache {
     @ObservationIgnored var images: [Int: Data] = [:]
     var isLoaded: Bool = false
 
-    init() {}
-
     func loadFromDisk() async {
         guard !isLoaded else { return }
         guard let cacheURL = ImageCache.cacheURL else { return }
@@ -60,7 +58,8 @@ class ImageCache {
     static func download(id: Int, url: URL) async -> (UIImage?, Data?) {
         do {
             let request = URLRequest(url: url, timeoutInterval: circleMsAPITimeout)
-            let (data, _) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return (nil, nil) }
             var finalImage: UIImage?
             var finalData: Data?
             if let image = UIImage(data: data) {
@@ -80,17 +79,11 @@ class ImageCache {
                     finalData = nonWebpData
                 }
             }
-            if let finalImage {
-                return (finalImage, finalData)
-            } else {
-                let placeholderData = Data()
-                ImageCache.saveImage(placeholderData, named: String(id))
-                return (nil, data)
-            }
+            return (finalImage, finalData)
         } catch {
             debugPrint(error.localizedDescription)
         }
-    return (nil, nil)
+        return (nil, nil)
     }
 
     static func saveImage(_ imageData: Data, named imageFilename: String) {

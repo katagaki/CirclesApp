@@ -51,13 +51,6 @@ public struct TextObservation: Identifiable, Sendable {
     public let rect: CGRect
     public let source: TextSource
     public let confidence: Float
-
-    public init(text: String, rect: CGRect, source: TextSource, confidence: Float) {
-        self.text = text
-        self.rect = rect
-        self.source = source
-        self.confidence = confidence
-    }
 }
 
 public enum SpaceLayoutType: Int, Sendable {

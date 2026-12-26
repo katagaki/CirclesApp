@@ -29,9 +29,6 @@ class Mapper {
     private val _popoverData = MutableStateFlow<PopoverData?>(null)
     val popoverData: StateFlow<PopoverData?> = _popoverData
 
-    private val _popoverPosition = MutableStateFlow<PointF?>(null)
-    val popoverPosition: StateFlow<PointF?> = _popoverPosition
-
     private val _scrollToPosition = MutableStateFlow<PointF?>(null)
     val scrollToPosition: StateFlow<PointF?> = _scrollToPosition
 
@@ -51,7 +48,6 @@ class Mapper {
         val popover = _popoverData.value ?: return
         if (layouts[popover.layout] != popover.webCatalogIDs) {
             _popoverData.value = null
-            _popoverPosition.value = null
         }
     }
 
@@ -61,10 +57,6 @@ class Mapper {
 
     fun setPopoverData(data: PopoverData?) {
         _popoverData.value = data
-    }
-
-    fun setPopoverPosition(position: PointF?) {
-        _popoverPosition.value = position
     }
 
     fun setScrollToPosition(position: PointF?) {

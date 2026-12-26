@@ -18,6 +18,10 @@ final class CustomEventStore {
         let supportsSubspaces: Bool
     }
 
+    enum StorageFailure {
+        case unreadable, notSaved
+    }
+
     private struct Manifest: Codable {
         var events: [CustomEvent]
         var activeEventID: UUID?
@@ -28,9 +32,10 @@ final class CustomEventStore {
     var activeEventID: UUID?
     private(set) var revision: Int = 0
     var loadedRevision: Int = 0
-    @ObservationIgnored var pendingMapID: Int?
+    var storageFailure: StorageFailure?
 
     @ObservationIgnored private var nextEventNumber: Int = 100_001
+    @ObservationIgnored private var isManifestLocked = false
 
     private static let baseEventNumber = 100_001
 
@@ -109,9 +114,8 @@ final class CustomEventStore {
         return String(localized: "Shared.\(dayID)th.Day")
     }
 
-    func selectEvent(_ eventID: UUID, mapID: Int? = nil) {
+    func selectEvent(_ eventID: UUID) {
         guard events.contains(where: { $0.id == eventID }) else { return }
-        pendingMapID = mapID
         activeEventID = eventID
         saveManifest()
         revision += 1
@@ -471,8 +475,19 @@ final class CustomEventStore {
     }
 
     private func loadManifest() {
-        guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else {
+        let data: Data
+        do {
+            data = try Data(contentsOf: manifestURL)
+        } catch CocoaError.fileReadNoSuchFile {
+            return
+        } catch {
+            isManifestLocked = true
+            reportUnreadableManifest()
+            return
+        }
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else {
+            setManifestAside()
+            reportUnreadableManifest()
             return
         }
         events = manifest.events.map { event in
@@ -485,14 +500,44 @@ final class CustomEventStore {
         nextEventNumber = max(manifest.nextEventNumber, Self.baseEventNumber)
     }
 
+    func reloadIfLocked() {
+        guard isManifestLocked else { return }
+        isManifestLocked = false
+        storageFailure = nil
+        loadManifest()
+        revision += 1
+    }
+
+    private func setManifestAside() {
+        let name = "custom_events_unreadable_\(Int(Date.now.timeIntervalSince1970)).json"
+        do {
+            try FileManager.default.moveItem(at: manifestURL, to: rootURL.appending(path: name))
+        } catch {
+            isManifestLocked = true
+        }
+    }
+
+    private func reportUnreadableManifest() {
+        storageFailure = .unreadable
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: databasesURL.path(percentEncoded: false))) ?? []
+        let usedNumbers = files.compactMap { $0.wholeMatch(of: /custom_(\d+)\.db/).flatMap { Int($0.1) } }
+        nextEventNumber = max(nextEventNumber, (usedNumbers.max() ?? 0) + 1)
+    }
+
     private func saveManifest() {
+        guard !isManifestLocked else {
+            storageFailure = .notSaved
+            return
+        }
         let manifest = Manifest(
             events: events,
             activeEventID: activeEventID,
             nextEventNumber: nextEventNumber
         )
-        if let data = try? JSONEncoder().encode(manifest) {
-            try? data.write(to: manifestURL, options: .atomic)
+        do {
+            try JSONEncoder().encode(manifest).write(to: manifestURL, options: .atomic)
+        } catch {
+            storageFailure = .notSaved
         }
     }
 

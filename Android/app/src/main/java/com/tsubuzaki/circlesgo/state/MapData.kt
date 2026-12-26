@@ -14,9 +14,6 @@ data class PopoverData(
 
     val ids: List<Int>
         get() = webCatalogIDs
-
-    val layoutId: String
-        get() = "Layout.${layout.blockID}.${layout.spaceNumber}"
 }
 
 data class HighlightData(

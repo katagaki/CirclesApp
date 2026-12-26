@@ -9,7 +9,6 @@ final class CartStore {
 
     var subtotal: Int { lines.reduce(0) { $0 + $1.subtotal } }
     var count: Int { lines.reduce(0) { $0 + $1.qty } }
-    var distinctCount: Int { lines.count }
     var isEmpty: Bool { lines.isEmpty }
 
     func qty(for item: InventoryItem) -> Int {

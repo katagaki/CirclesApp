@@ -45,10 +45,17 @@ public enum VectorPDFDetector {
             "PDF text tokens: \(textObservations.count)"
         ]
 
+        let turns = (page.rotation / 90 % 4 + 4) % 4
+        let size = CGSize(width: pixelWidth, height: pixelHeight)
         return Output(
-            renderedImage: rendered,
-            candidateRects: combined,
-            textObservations: textObservations,
+            renderedImage: turns == 0 ? rendered : rotated(rendered, clockwiseTurns: turns) ?? rendered,
+            candidateRects: combined.map { rotated($0, in: size, clockwiseTurns: turns) },
+            textObservations: textObservations.map {
+                TextObservation(
+                    text: $0.text, rect: rotated($0.rect, in: size, clockwiseTurns: turns),
+                    source: $0.source, confidence: $0.confidence
+                )
+            },
             diagnostics: diagnostics
         )
     }

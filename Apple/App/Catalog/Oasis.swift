@@ -4,8 +4,6 @@ import SwiftUI
 @Observable
 class Oasis {
 
-    var isProgressDeterminate: Bool = false
-
     var isShowing: Bool = false
     var headerText: String?
     var bodyText: String?

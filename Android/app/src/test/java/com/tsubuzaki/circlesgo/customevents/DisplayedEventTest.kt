@@ -32,7 +32,7 @@ class DisplayedEventTest {
 
         fun counts() = listOf(
             buys.entry(firstID, events.displayedEventNumber)?.items.orEmpty().size,
-            visits.getVisits(events.displayedEventNumber, firstID).size,
+            visits.all().count { it.eventNumber == events.displayedEventNumber && it.circleID == firstID },
             attachments.attachments(events.displayedEventNumber, firstID).size
         )
 

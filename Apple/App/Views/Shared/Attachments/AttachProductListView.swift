@@ -143,7 +143,8 @@ struct AttachProductListView: View {
                 .frame(maxWidth: .infinity)
         }
         .disabled(isSaving)
-        .modifier(SaveButtonStyle())
+        .buttonStyle(.glassProminent)
+        .clipShape(Capsule())
         .padding(.horizontal, 20.0)
         .padding(.bottom, 8.0)
     }
@@ -199,13 +200,5 @@ struct AttachProductListView: View {
         )
 
         dismiss()
-    }
-}
-
-struct SaveButtonStyle: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .buttonStyle(.glassProminent)
-            .clipShape(Capsule())
     }
 }

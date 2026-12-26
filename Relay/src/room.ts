@@ -13,7 +13,6 @@ import {
   sha256,
   tag,
   timingSafeEqual,
-  toBytes,
 } from "./proto";
 
 export const MAX_FRAME_BYTES = 4096;
@@ -27,7 +26,6 @@ export const MAX_STORED_RECORDS = MAX_DEVICES * MAX_RECORDS_PER_DEVICE;
 export const HELLO_SKEW_SECONDS = 300;
 export const ROOM_TTL_MS = 48 * 60 * 60 * 1000;
 export const PUSH_COALESCE_MS = 10_000;
-export const MAX_TOKEN_LENGTH = 512;
 export const MAX_IMAGE_BYTES = 1024 * 1024;
 export const MAX_IMAGES_PER_DEVICE = 100;
 export const IMAGE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -525,13 +523,13 @@ export class Room extends DurableObject<PushEnv & AttestEnv> {
   private authKey(): Uint8Array | null {
     if (!this.hasTables()) return null;
     const row = this.sql.exec("SELECT auth_key FROM room WHERE id = 1").toArray()[0];
-    return row ? toBytes(row.auth_key as ArrayBuffer) : null;
+    return row ? new Uint8Array(row.auth_key as ArrayBuffer) : null;
   }
 
   private deviceKey(device: string): Uint8Array | null {
     if (!this.hasTables()) return null;
     const row = this.sql.exec("SELECT auth_key FROM devices WHERE device = ?", device).toArray()[0];
-    return row ? toBytes(row.auth_key as ArrayBuffer) : null;
+    return row ? new Uint8Array(row.auth_key as ArrayBuffer) : null;
   }
 
   private holds(device: string, seq: number): boolean {
@@ -570,8 +568,8 @@ export class Room extends DurableObject<PushEnv & AttestEnv> {
       out.push({
         d: device,
         n: seq,
-        b: b64urlEncode(toBytes(row.blob as ArrayBuffer)),
-        a: b64urlEncode(toBytes(row.tag as ArrayBuffer)),
+        b: b64urlEncode(new Uint8Array(row.blob as ArrayBuffer)),
+        a: b64urlEncode(new Uint8Array(row.tag as ArrayBuffer)),
       });
     }
     return out;

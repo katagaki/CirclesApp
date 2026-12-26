@@ -7,25 +7,19 @@ extension CircleEntity {
     /// would leave nothing on screen at all.
     enum NothingFound: String, CaseIterable, Sendable {
         case unreadableImage
-        case noCatalog
         case noText
-        case noCircles
 
         var message: String {
             switch self {
             case .unreadableImage: String(localized: "Intents.NothingFound.UnreadableImage")
-            case .noCatalog: String(localized: "Intents.NothingFound.NoCatalog")
             case .noText: String(localized: "Intents.NothingFound.NoText")
-            case .noCircles: String(localized: "Intents.NothingFound.NoCircles")
             }
         }
 
         var systemImage: String {
             switch self {
             case .unreadableImage: "exclamationmark.triangle"
-            case .noCatalog: "arrow.down.circle"
             case .noText: "text.viewfinder"
-            case .noCircles: "magnifyingglass"
             }
         }
     }

@@ -47,8 +47,7 @@ public enum SpaceDetectionEngine {
                     diagnostics.append("Vector PDF yielded < 8 rects; falling back to raster cell detection")
                     let rasterOut = RasterDetector.analyze(
                         image: pdfOut.renderedImage,
-                        config: config,
-                        skipOCR: true
+                        config: config
                     )
                     rawRects = rasterOut.candidateRects
                     diagnostics.append(contentsOf: rasterOut.diagnostics)
@@ -60,7 +59,7 @@ public enum SpaceDetectionEngine {
         if image == nil {
             guard let loaded = loadImage(url: url, config: config) else { return nil }
             image = loaded
-            let rasterOut = RasterDetector.analyze(image: loaded, config: config, skipOCR: true)
+            let rasterOut = RasterDetector.analyze(image: loaded, config: config)
             rawRects = rasterOut.candidateRects
             diagnostics.append(contentsOf: rasterOut.diagnostics)
             modeUsed = .raster
@@ -69,55 +68,13 @@ public enum SpaceDetectionEngine {
 
         guard let finalImage = image else { return nil }
 
-        let (modalSize, filteredRects) = filterByModalCellSize(rects: rawRects, config: config)
-        diagnostics.append(
-            String(format: "Modal cell: %.1fx%.1f px -> %d cells kept (from %d)", modalSize.width, modalSize.height, filteredRects.count, rawRects.count)
-        )
-
-        var cells = filteredRects.enumerated().map { DetectedCell(id: $0.offset, rect: $0.element) }
-        var islands = groupIntoIslands(cells: &cells, modalSize: modalSize)
-        diagnostics.append("Islands grouped: \(islands.count)")
-
-        if config.useVisionOCR && !cells.isEmpty && !needsCroppedOCR {
-            let numericInCell = countNumericTokensInCells(texts: texts, cells: cells)
-            if numericInCell < max(3, cells.count / 10) {
-                needsCroppedOCR = true
-            }
-        }
-
-        if needsCroppedOCR && !cells.isEmpty {
-            if let ml = MLGlyphRecognizer.loadDefault() {
-                let mlStart = CFAbsoluteTimeGetCurrent()
-                let mlTokens = ml.recognize(
-                    in: finalImage,
-                    cells: cells,
-                    islands: islands,
-                    modalSize: modalSize
-                )
-                let mlMs = (CFAbsoluteTimeGetCurrent() - mlStart) * 1000.0
-                texts.append(contentsOf: mlTokens)
-                let numToks = mlTokens.filter { Int($0.text) != nil }.count
-                let blkToks = mlTokens.count - numToks
-                diagnostics.append(String(format: "ML CNN tokens: %d numbers, %d block labels (%.0f ms)", numToks, blkToks, mlMs))
-            } else {
-                let ocr = RasterDetector.recognizeCroppedRegions(
-                    in: finalImage,
-                    cells: cells,
-                    islands: islands,
-                    modalSize: modalSize
-                )
-                texts.append(contentsOf: ocr)
-                diagnostics.append("Cropped Vision OCR tokens: \(ocr.count)")
-            }
-        }
-
-        assignOrientations(cells: &cells, islands: islands, modalSize: modalSize, convention: config.abConvention)
-        assignBlocksAndNumbers(
-            cells: &cells,
-            islands: &islands,
-            texts: texts,
-            modalSize: modalSize,
-            chainCollinear: config.chainCollinearIslands
+        let (modalSize, cells, islands) = numberedCells(
+            in: finalImage,
+            rects: rawRects,
+            texts: &texts,
+            needsCroppedOCR: needsCroppedOCR,
+            config: config,
+            diagnostics: &diagnostics
         )
 
         let verifiedCount = cells.filter { $0.confidence == .verified }.count
@@ -149,40 +106,18 @@ public enum SpaceDetectionEngine {
     ) -> (DetectionResult, CGImage) {
         let start = CFAbsoluteTimeGetCurrent()
         var diagnostics: [String] = []
-        let rasterOut = RasterDetector.analyze(image: cgImage, config: config, skipOCR: true)
+        let rasterOut = RasterDetector.analyze(image: cgImage, config: config)
         let rawRects = rasterOut.candidateRects
         diagnostics.append(contentsOf: rasterOut.diagnostics)
 
-        let (modalSize, filteredRects) = filterByModalCellSize(rects: rawRects, config: config)
-        var cells = filteredRects.enumerated().map { DetectedCell(id: $0.offset, rect: $0.element) }
-        var islands = groupIntoIslands(cells: &cells, modalSize: modalSize)
         var texts: [TextObservation] = []
-
-        if config.useVisionOCR && !cells.isEmpty {
-            if let ml = MLGlyphRecognizer.loadDefault() {
-                texts.append(contentsOf: ml.recognize(
-                    in: cgImage,
-                    cells: cells,
-                    islands: islands,
-                    modalSize: modalSize
-                ))
-            } else {
-                texts.append(contentsOf: RasterDetector.recognizeCroppedRegions(
-                    in: cgImage,
-                    cells: cells,
-                    islands: islands,
-                    modalSize: modalSize
-                ))
-            }
-        }
-
-        assignOrientations(cells: &cells, islands: islands, modalSize: modalSize, convention: config.abConvention)
-        assignBlocksAndNumbers(
-            cells: &cells,
-            islands: &islands,
-            texts: texts,
-            modalSize: modalSize,
-            chainCollinear: config.chainCollinearIslands
+        let (modalSize, cells, islands) = numberedCells(
+            in: cgImage,
+            rects: rawRects,
+            texts: &texts,
+            needsCroppedOCR: config.useVisionOCR,
+            config: config,
+            diagnostics: &diagnostics
         )
 
         let elapsed = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
@@ -201,6 +136,69 @@ public enum SpaceDetectionEngine {
             elapsedMs: elapsed
         )
         return (result, cgImage)
+    }
+
+    private static func numberedCells(
+        in image: CGImage,
+        rects: [CGRect],
+        texts: inout [TextObservation],
+        needsCroppedOCR: Bool,
+        config: DetectionConfig,
+        diagnostics: inout [String]
+    ) -> (modalSize: CGSize, cells: [DetectedCell], islands: [DetectedIsland]) {
+        var needsCroppedOCR = needsCroppedOCR
+        let (modalSize, filteredRects) = filterByModalCellSize(rects: rects, config: config)
+        diagnostics.append(
+            String(format: "Modal cell: %.1fx%.1f px -> %d cells kept (from %d)",
+                   modalSize.width, modalSize.height, filteredRects.count, rects.count)
+        )
+
+        var cells = filteredRects.enumerated().map { DetectedCell(id: $0.offset, rect: $0.element) }
+        var islands = groupIntoIslands(cells: &cells, modalSize: modalSize)
+        diagnostics.append("Islands grouped: \(islands.count)")
+
+        if config.useVisionOCR && !cells.isEmpty && !needsCroppedOCR {
+            let numericInCell = countNumericTokensInCells(texts: texts, cells: cells)
+            if numericInCell < max(3, cells.count / 10) {
+                needsCroppedOCR = true
+            }
+        }
+
+        if needsCroppedOCR && !cells.isEmpty {
+            if let ml = MLGlyphRecognizer.loadDefault() {
+                let mlStart = CFAbsoluteTimeGetCurrent()
+                let mlTokens = ml.recognize(
+                    in: image,
+                    cells: cells,
+                    islands: islands,
+                    modalSize: modalSize
+                )
+                let mlMs = (CFAbsoluteTimeGetCurrent() - mlStart) * 1000.0
+                texts.append(contentsOf: mlTokens)
+                let numToks = mlTokens.filter { Int($0.text) != nil }.count
+                let blkToks = mlTokens.count - numToks
+                diagnostics.append(String(format: "ML CNN tokens: %d numbers, %d block labels (%.0f ms)", numToks, blkToks, mlMs))
+            } else {
+                let ocr = RasterDetector.recognizeCroppedRegions(
+                    in: image,
+                    cells: cells,
+                    islands: islands,
+                    modalSize: modalSize
+                )
+                texts.append(contentsOf: ocr)
+                diagnostics.append("Cropped Vision OCR tokens: \(ocr.count)")
+            }
+        }
+
+        assignOrientations(cells: &cells, islands: islands, modalSize: modalSize, convention: config.abConvention)
+        assignBlocksAndNumbers(
+            cells: &cells,
+            islands: &islands,
+            texts: texts,
+            modalSize: modalSize,
+            chainCollinear: config.chainCollinearIslands
+        )
+        return (modalSize, cells, islands)
     }
 
     private static func loadImage(url: URL, config: DetectionConfig) -> CGImage? {

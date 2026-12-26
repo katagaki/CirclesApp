@@ -22,7 +22,7 @@ struct NaviStepToolbar: ToolbarContent {
         ToolbarSpacer(.fixed, placement: .bottomBar)
         ToolbarItemGroup(placement: .bottomBar) {
             Button("Route.Previous", systemImage: "chevron.backward") {
-                navigator.previous()
+                navigator.previous(database: database)
             }
             .disabled(!navigator.isFinished && (!isOnStep || navigator.stepIndex == 0))
             Button(

@@ -12,7 +12,6 @@ struct CirclesApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
-    @State var orientation = Orientation()
     @State var authenticator: Authenticator
     @State var catalogCache = CatalogCache()
     @State var favorites = Favorites()
@@ -76,9 +75,6 @@ struct CirclesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // Guest Mode is a different app, not a mode of this one: no catalog, so no
-            // map, no browsing and no favourites. Chosen before UnifiedView is built so
-            // the login sheet it carries never gets a chance to appear over the top.
             Group {
                 if Self.isSharedBuysDebugRoot {
                     SharedBuysDebugView()
@@ -87,7 +83,6 @@ struct CirclesApp: App {
                 }
             }
             .onAppear {
-                orientation.update()
                 navigator.connectActivityButtons(database: database)
                 sharedBuys.connectActivityButtons()
                 sharedBuys.restoreAsync()
@@ -141,12 +136,8 @@ struct CirclesApp: App {
                     await favorites.loadCorporateFavorites(eventNumber: planner.activeEventNumber)
                 }
             }
-            .onRotate { newOrientation in
-                orientation.update(to: newOrientation)
-            }
         }
         .modelContainer(sharedModelContainer)
-        .environment(orientation)
         .environment(authenticator)
         .environment(catalogCache)
         .environment(favorites)
@@ -165,6 +156,7 @@ struct CirclesApp: App {
         .environment(circleTools)
         .environment(customEvents)
         .onChange(of: scenePhase) { _, newValue in
+            if newValue == .active { customEvents.reloadIfLocked() }
             if !hasAppLaunchedForTheFirstTime {
                 hasAppLaunchedForTheFirstTime = true
             } else {

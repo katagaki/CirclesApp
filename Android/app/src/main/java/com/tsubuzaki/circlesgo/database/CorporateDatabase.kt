@@ -47,6 +47,10 @@ class CorporateDatabase(private val dataStoreDir: () -> File) {
         updateDateFile(eventNumber).writeText(value)
     }
 
+    fun forgetUpdateDate(eventNumber: Int) {
+        updateDateFile(eventNumber).delete()
+    }
+
     @Synchronized
     private fun connection(): SQLiteDatabase? {
         val file = databaseFile ?: return null
@@ -92,7 +96,7 @@ class CorporateDatabase(private val dataStoreDir: () -> File) {
     fun delete(eventNumber: Int) {
         val target = file(eventNumber)
         if (databaseFile == target) reset()
-        updateDateFile(eventNumber).delete()
+        forgetUpdateDate(eventNumber)
         if (!target.delete() && target.exists()) {
             Log.w(TAG, "Failed to delete corporate database for event $eventNumber")
         }

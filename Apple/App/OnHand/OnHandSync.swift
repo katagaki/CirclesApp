@@ -6,7 +6,6 @@ final class OnHandSync: NSObject, WCSessionDelegate, @unchecked Sendable {
     static let shared = OnHandSync()
 
     @MainActor var onIntentReceived: ((OnHandIntent) -> Void)?
-    @MainActor private var lastSentPayload: OnHandPayload?
     @MainActor private var lastSentAssetsVersion: String?
 
     private override init() {
@@ -38,12 +37,10 @@ final class OnHandSync: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     @MainActor
     func send(_ payload: OnHandPayload) {
-        guard lastSentPayload != payload else { return }
         guard let activeSession, activeSession.activationState == .activated else { return }
         guard let data = try? JSONEncoder().encode(payload) else { return }
         do {
             try activeSession.updateApplicationContext([OnHandMessage.payload: data])
-            lastSentPayload = payload
         } catch {
             debugPrint("OnHandSync: Failed to send payload: \(error.localizedDescription)")
         }

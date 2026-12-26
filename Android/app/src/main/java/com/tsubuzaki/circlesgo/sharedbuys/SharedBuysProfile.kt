@@ -18,13 +18,7 @@ object SharedBuysProfile {
     const val FRAME_HEADER_LENGTH = 4
     const val DEFAULT_ATT_MTU = 23
 
-    /**
-     * The body a chunk may carry over a link with the given ATT MTU.
-     *
-     * Never larger than MAX_PAYLOAD_PER_CHUNK, and never smaller than one byte, so a
-     * miserly link produces many small chunks instead of silent truncation. Three bytes
-     * of the MTU belong to the ATT write header.
-     */
+    /** Three bytes of the MTU belong to the ATT write header. */
     fun payloadLimit(mtu: Int): Int =
         maxOf(1, minOf(MAX_PAYLOAD_PER_CHUNK, mtu - 3 - FRAME_HEADER_LENGTH))
 
@@ -41,21 +35,9 @@ object SharedBuysProfile {
     fun acceptedTags(sessionKey: ByteArray, window: Long = window()): List<ByteArray> =
         listOf(window - 1, window, window + 1).map { sessionTag(sessionKey, it) }
 
-    /**
-     * The bytes a peer needs before it is worth connecting: the rolling tag that scopes
-     * the advertisement to this room, and the digest of what the sender holds.
-     *
-     * Without the tag every nearby CiRCLES user connects and then fails the handshake,
-     * which at a venue is a stream of connections that can only fail. The tag rotates
-     * with the 15 minute window, so it scopes discovery without making a device
-     * trackable across the day.
-     */
+    /** The rolling tag scopes discovery to this room without making a device trackable. */
     fun advertisement(sessionKey: ByteArray, digest: ByteArray): ByteArray =
         (sessionTag(sessionKey) + digest.copyOf(4)).copyOf(ADVERTISEMENT_LENGTH)
-
-    /** iOS cannot advertise service data, so it carries the same bytes as a local name. */
-    fun localName(sessionKey: ByteArray, digest: ByteArray): String =
-        advertisement(sessionKey, digest).toHex()
 
     /** Reads the advertisement out of whichever field the peer's platform could use. */
     fun advertisement(serviceData: ByteArray?, localName: String?): ByteArray? {
@@ -68,16 +50,7 @@ object SharedBuysProfile {
     fun digest(advertisement: ByteArray): ByteArray = advertisement.copyOfRange(2, advertisement.size)
 }
 
-/**
- * Proves both ends of a link hold the room key, over fresh nonces.
- *
- * The old handshake was the advertisement's two tag bytes, which every scanner in range
- * can read, so anyone could replay them and be taken for a member. Now the central sends
- * a random challenge, the peripheral answers with its own nonce and a MAC over both, and
- * the central confirms with a MAC under a different label, so neither answer can be
- * reflected back as the other. Every frame fits the 20 bytes a link at the default MTU
- * carries.
- */
+/** Mutual proof of the room key. The two MAC labels differ so an answer cannot be reflected. */
 object SharedBuysHandshake {
 
     const val CHALLENGE_MAGIC: Byte = 0x03
@@ -161,14 +134,7 @@ object SharedBuysDigest {
 
 object SharedBuysFraming {
 
-    /**
-     * Splits a payload into chunks that fit limit bytes of body each.
-     *
-     * limit comes from what the link actually negotiated, not from a constant: on a
-     * connection stuck at the 23 byte default MTU, a 160 byte chunk was truncated to 20
-     * bytes on the wire, the 4 byte header still parsed, reassembly "succeeded", and the
-     * result was corrupt ciphertext with nothing to point at.
-     */
+    /** limit is the size the link negotiated; anything larger is silently truncated. */
     fun chunks(
         payload: ByteArray,
         messageId: Byte,
@@ -176,9 +142,7 @@ object SharedBuysFraming {
     ): List<ByteArray> {
         if (payload.isEmpty() || limit <= 0) return emptyList()
         val slices = payload.toList().chunked(limit)
-        // The chunk index and count are single bytes, so a message needing more than 255
-        // chunks cannot be described by this header at all. Sending it anyway wrapped
-        // the index and spliced unrelated chunks together on the far side.
+        // The chunk index and count are single bytes.
         if (slices.size > 255) return emptyList()
         val count = slices.size.toByte()
         return slices.mapIndexed { index, slice ->
@@ -192,14 +156,7 @@ object SharedBuysFraming {
         }
     }
 
-    /**
-     * Partial messages, held until every chunk of one arrives.
-     *
-     * The message id is a byte, so it wraps every 256 sends and a partial message can
-     * meet a later, unrelated one under the same id. Buffers are therefore bounded and
-     * expiring: a partial that never completes cannot survive to corrupt a reuse of its
-     * id, and a peer that walks out of range mid-message cannot leak memory.
-     */
+    /** Bounded and expiring, since message ids wrap at 256. */
     class Reassembler {
         private class Partial(val count: Int) {
             val parts = mutableMapOf<Int, ByteArray>()

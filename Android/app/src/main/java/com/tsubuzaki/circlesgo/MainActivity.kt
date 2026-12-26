@@ -58,6 +58,7 @@ import com.tsubuzaki.circlesgo.state.VisitsState
 import com.tsubuzaki.circlesgo.ui.login.LoginView
 import com.tsubuzaki.circlesgo.ui.theme.CirclesGoTheme
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysHost
+import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysLiveUpdateService
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import com.tsubuzaki.circlesgo.ui.guest.GuestView
 import com.tsubuzaki.circlesgo.ui.shared.CorporateDownloadDialog
@@ -122,7 +123,9 @@ class MainActivity : ComponentActivity() {
         sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 
-        if (hasDeepLink) handleDeepLink(intent)
+        val isRedelivered = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (hasDeepLink && !isRedelivered) handleDeepLink(intent)
 
         enableEdgeToEdge()
 
@@ -160,10 +163,7 @@ class MainActivity : ComponentActivity() {
                         val isReady by auth.isReady.collectAsState()
                         val token by auth.token.collectAsState()
 
-                        // Guest Mode is a different app, not a mode of this one: no
-                        // catalog, so no map, no browsing and no favourites. Checked
-                        // before the login branch so a guest is never shown a sign-in
-                        // screen they have no account for.
+                        // Checked before the login branch, since a guest has no account to sign in with.
                         if (buys != null && buys.isGuest) {
                             GuestView(session = buys)
                         } else if (isDemoActive) {
@@ -223,6 +223,7 @@ class MainActivity : ComponentActivity() {
                                     buysCache.clearAll()
                                     visitsState.clearAll()
                                     attachmentsCache.clearAll()
+                                    corporate.clearAll()
                                     favorites.reset()
                                     selections.resetSelections()
                                     events.reset()
@@ -318,13 +319,14 @@ class MainActivity : ComponentActivity() {
                                 attachmentsCache = attachmentsCache,
                                 onLogout = {
                                     hasTriggeredInitialLoad = false
-                                    // Wipe all local data, caches, and preferences
                                     database.delete()
                                     webCutImageCache.clear()
                                     favoritesCache.clear()
                                     buysCache.clearAll()
                                     visitsState.clearAll()
                                     attachmentsCache.clearAll()
+                                    corporate.clearAll()
+                                    buys?.forgetIdentity()
                                     favorites.reset()
                                     selections.wipeAll()
                                     events.reset()
@@ -393,7 +395,7 @@ class MainActivity : ComponentActivity() {
                 return
             }
             if (uri.scheme == "circles-app" && session != null) {
-                when (uri.host) {
+                when (uri.host.takeIf { BuildConfig.DEBUG || it == SharedBuysSession.JOIN_HOST }) {
                     "buys-selftest" -> {
                         session.runSelfTest()
                         session.isDebugVisible = true
@@ -458,14 +460,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         sharedBuys?.resume()
+        if (sharedBuys?.isActive == true) SharedBuysLiveUpdateService.start(this)
         requestNotificationPermission()
     }
 
-    /**
-     * Asked for while a session is running, which is the only time the Live Update has
-     * anything to show. Without it the foreground service still runs and still syncs —
-     * the ongoing notification is simply not drawn.
-     */
+    /** Only asked during a session, which is the only time the Live Update shows. */
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (sharedBuys?.isActive != true) return
@@ -476,11 +475,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        // The radio and the socket are worth releasing while the app is away; the log
-        // itself is already persisted, so onResume brings the room back.
-        // A running session keeps its socket: the foreground service behind the Live
-        // Update is what the relay's push wakes, and it has nothing to wake into if the
-        // transports were torn down on the way out.
+        // An active session keeps its socket, which the relay's push needs.
         val buys = sharedBuys
         if (isFinishing && buys?.isActive != true) buys?.pause()
     }
@@ -492,16 +487,14 @@ class MainActivity : ComponentActivity() {
         deviceId: Int
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults, deviceId)
-        // Without this the user granted the Bluetooth permissions and nothing happened:
-        // startBluetooth() had already bailed and was never called again.
+        // startBluetooth() bails without the permissions, so retry after the grant.
         if (requestCode == BLUETOOTH_PERMISSION_REQUEST) sharedBuys?.startBluetooth()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         authenticator?.teardownReachability()
-        // The session outlives the activity now, so only an idle one is released here;
-        // there is one per process, so a rotation no longer leaks a Ktor client either.
+        // The session outlives the activity, so only an idle one is released.
         val buys = sharedBuys
         if (buys?.isActive != true) buys?.close()
     }

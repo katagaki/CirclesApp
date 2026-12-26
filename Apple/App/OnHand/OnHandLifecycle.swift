@@ -126,7 +126,6 @@ struct OnHandLifecycle: ViewModifier {
                 generatedAt: .now,
                 days: [],
                 favorites: [],
-                isCustomEvent: true,
                 guide: nil
             )
             lastBuiltPayload = empty
@@ -219,7 +218,7 @@ struct OnHandLifecycle: ViewModifier {
         case .guideNext:
             navigator.skip()
         case .guidePrevious:
-            navigator.previous()
+            navigator.previous(database: database)
         case .guideMarkVisited:
             navigator.markVisitedAndContinue()
             await pushPayload()

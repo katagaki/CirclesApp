@@ -15,8 +15,6 @@ public final class ComiketBlock: SQLiteable, Identifiable, Hashable {
     public var name: String
     public var areaID: Int
 
-    public var circles: [ComiketCircle]?
-
     public required init(from row: Row) {
         let colEventNumber = Expression<Int>("comiketNo")
         let colID = Expression<Int>("id")

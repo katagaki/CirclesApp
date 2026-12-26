@@ -54,8 +54,6 @@ struct MyAccountActionsSection: View {
         dictionary.keys.forEach { key in
             UserDefaults.standard.removeObject(forKey: key)
         }
-        UserDefaults.standard.synchronize()
-        imageCache.clear()
         database.reset()
         unifier.close()
         authenticator.resetAuthentication()

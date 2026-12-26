@@ -4,8 +4,6 @@ struct MapPopover<Content: View>: View {
 
     @Environment(Mapper.self) var mapper
 
-    let edgePadding: CGFloat = 16.0
-
     var sourceRect: CGRect
     var isDismissing: Bool
     var height: CGFloat?

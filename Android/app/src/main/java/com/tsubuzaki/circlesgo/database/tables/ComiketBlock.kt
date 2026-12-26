@@ -7,7 +7,6 @@ data class ComiketBlock(
     val id: Int,
     val name: String,
     val areaID: Int,
-    var circles: List<ComiketCircle>? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

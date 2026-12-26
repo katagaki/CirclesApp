@@ -21,10 +21,8 @@ class UserSelections {
             if dateValue != value {
                 dateValue = value
                 defaults.set(value?.id, forKey: selectedDateKey)
-                genresValue = []
-                defaults.set([], forKey: selectedGenresKey)
-                blocksValue = []
-                defaults.set([], forKey: selectedBlocksKey)
+                genres = []
+                blocks = []
             }
         }
     }
@@ -46,10 +44,8 @@ class UserSelections {
             if mapValue != value {
                 mapValue = value
                 defaults.set(value?.id, forKey: selectedMapKey)
-                genresValue = []
-                defaults.set([], forKey: selectedGenresKey)
-                blocksValue = []
-                defaults.set([], forKey: selectedBlocksKey)
+                genres = []
+                blocks = []
             }
         }
     }
@@ -70,12 +66,10 @@ class UserSelections {
         }
     }
 
-    @MainActor
     init() {
         defaults = UserDefaults.standard
     }
 
-    @MainActor
     func reloadData(database: Database) {
         let dateID = defaults.object(forKey: selectedDateKey) as? Int ?? 0
         let mapID = defaults.object(forKey: selectedMapKey) as? Int ?? 0
@@ -89,12 +83,10 @@ class UserSelections {
         genresValue = Set(database.genres().filter({ genreIDs.contains($0.id) }))
     }
 
-    @MainActor
     func fetchDefaultDateSelection(database: Database) -> ComiketDate? {
         return database.dates().first
     }
 
-    @MainActor
     func fetchDefaultMapSelection(database: Database) -> ComiketMap? {
         return database.maps().first
     }
@@ -114,10 +106,8 @@ class UserSelections {
         defaults.set(0, forKey: selectedMapKey)
         isCorporate = false
 
-        genresValue = []
-        defaults.set([], forKey: selectedGenresKey)
-        blocksValue = []
-        defaults.set([], forKey: selectedBlocksKey)
+        genres = []
+        blocks = []
     }
 
 }

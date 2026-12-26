@@ -77,11 +77,9 @@ struct MapVisitedLayer: View {
         let circleIDs = validVisits.map { $0.circleID }
 
         if circleIDs.isEmpty {
-            await MainActor.run {
-                withAnimation {
-                    self.favoritePath = Path()
-                    self.plainPath = Path()
-                }
+            withAnimation {
+                self.favoritePath = Path()
+                self.plainPath = Path()
             }
             return
         }
@@ -100,18 +98,7 @@ struct MapVisitedLayer: View {
         var newPlainPath = Path()
 
         for (layout, layoutWCIDs) in mapper.layouts {
-            let sortedIDs = layoutWCIDs.sorted {
-                let lhsSuffix = spaceNumberSuffixes[$0] ?? 0
-                let rhsSuffix = spaceNumberSuffixes[$1] ?? 0
-                return lhsSuffix < rhsSuffix
-            }
-            let orderedIDs: [Int]
-            switch layout.layoutType {
-            case .aOnBottom, .aOnRight:
-                orderedIDs = sortedIDs.reversed()
-            default:
-                orderedIDs = sortedIDs
-            }
+            let orderedIDs = layout.ordered(layoutWCIDs, suffixes: spaceNumberSuffixes)
 
             let count = orderedIDs.count
             guard count > 0 else { continue }
@@ -120,8 +107,8 @@ struct MapVisitedLayer: View {
                 let cellSize = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
                     ?? customSpaceSize
                     ?? CGSize(width: CGFloat(spaceSize), height: CGFloat(spaceSize))
-                let rect = getGenericRect(layout: layout, index: index, total: count, cellSize: cellSize)
-                let checkmark = checkmarkPath(in: rect)
+                let rect = layout.rect(index: index, total: count, cellSize: cellSize)
+                let checkmark = Path(checkmarkIn: rect)
                 if favoriteWCIDSet.contains(id) {
                     newFavoritePath.addPath(checkmark)
                 } else {
@@ -132,53 +119,9 @@ struct MapVisitedLayer: View {
 
         let finalFavoritePath = newFavoritePath
         let finalPlainPath = newPlainPath
-        await MainActor.run {
-            withAnimation(.smooth.speed(2.0)) {
-                self.favoritePath = finalFavoritePath
-                self.plainPath = finalPlainPath
-            }
+        withAnimation(.smooth.speed(2.0)) {
+            self.favoritePath = finalFavoritePath
+            self.plainPath = finalPlainPath
         }
-    }
-
-    func getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int, cellSize: CGSize) -> CGRect {
-        let rectWidth: CGFloat
-        let rectHeight: CGFloat
-
-        switch layout.layoutType {
-        case .aOnLeft, .aOnRight, .unknown:
-            rectWidth = cellSize.width / CGFloat(total)
-            rectHeight = cellSize.height
-        case .aOnTop, .aOnBottom:
-            rectWidth = cellSize.width
-            rectHeight = cellSize.height / CGFloat(total)
-        }
-
-        let baseX = CGFloat(layout.positionX)
-        let baseY = CGFloat(layout.positionY)
-        let idx = CGFloat(index)
-
-        if layout.layoutType == .aOnLeft || layout.layoutType == .aOnRight || layout.layoutType == .unknown {
-            return CGRect(x: baseX + idx * rectWidth, y: baseY, width: rectWidth, height: rectHeight)
-        } else {
-            return CGRect(x: baseX, y: baseY + idx * rectHeight, width: rectWidth, height: rectHeight)
-        }
-    }
-
-    func checkmarkPath(in rect: CGRect) -> Path {
-        var path = Path()
-
-        let sideLength = min(rect.width, rect.height)
-        let xOffset = rect.minX + (rect.width - sideLength) / 2
-        let yOffset = rect.minY + (rect.height - sideLength) / 2
-        let square = CGRect(x: xOffset, y: yOffset, width: sideLength, height: sideLength)
-
-        let start = CGPoint(x: square.minX + square.width * 0.20, y: square.minY + square.height * 0.50)
-        let mid = CGPoint(x: square.minX + square.width * 0.45, y: square.minY + square.height * 0.80)
-        let end = CGPoint(x: square.minX + square.width * 0.80, y: square.minY + square.height * 0.20)
-        path.move(to: start)
-        path.addLine(to: mid)
-        path.addLine(to: end)
-
-        return path
     }
 }

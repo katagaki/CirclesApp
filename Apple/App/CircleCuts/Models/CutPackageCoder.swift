@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension UTType {
-    static let circleCut = UTType(importedAs: "com.tsubuzaki.kamicut.cut")
+    static let circleCut = UTType(exportedAs: "com.tsubuzaki.kamicut.cut")
 }
 
 enum CutPackageCoder {
@@ -59,6 +59,8 @@ enum CutPackageCoder {
         doc.layers = layers
         doc.spaceNumber = meta.spaceNumber
         doc.exportSettings = meta.exportSettings
+        let isBackgroundUnreadable = backgroundImage == nil && elementsDir?.fileWrappers?["background.json"] != nil
+        doc.hasUnreadableLayers = isBackgroundUnreadable || layers.count < manifest.layers.count
         return doc
     }
 
@@ -132,6 +134,7 @@ enum CutPackageCoder {
         to packageURL: URL,
         createdAt: Date
     ) throws -> CutMeta {
+        guard !document.hasUnreadableLayers else { throw CutPackageError.unreadableLayers }
         let fileManager = FileManager.default
         let assetsDir = packageURL.appendingPathComponent("Assets", isDirectory: true)
         let elementsDir = packageURL.appendingPathComponent("Elements", isDirectory: true)
@@ -236,6 +239,25 @@ enum CutPackageCoder {
             options: .atomic
         )
         return meta
+    }
+
+    nonisolated static func exportFilename(for circleName: String) -> String {
+        let name = circleName
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+            .prefix(60)
+        return name.isEmpty ? "CircleCut" : String(name)
+    }
+
+    nonisolated static func exportCopy(of packageURL: URL, in directory: URL) throws -> URL {
+        guard try !document(at: packageURL).hasUnreadableLayers else { throw CutPackageError.unreadableLayers }
+        let folder = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let filename = exportFilename(for: try meta(at: packageURL).circleName)
+        let copyURL = folder.appendingPathComponent("\(filename).cut", isDirectory: true)
+        try FileManager.default.copyItem(at: packageURL, to: copyURL)
+        return copyURL
     }
 
     private nonisolated static func removeStaleFiles(

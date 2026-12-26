@@ -5,7 +5,6 @@ import AXiS
 struct CatalogToolbar: ToolbarContent {
 
     @Environment(Database.self) var database
-    @Environment(CatalogCache.self) var catalogCache
     @Environment(UserSelections.self) var selections
 
     @State var genres: [ComiketGenre] = []
@@ -230,12 +229,10 @@ struct CatalogToolbar: ToolbarContent {
                     onDay: dayID,
                     database: database
                 )
-                await MainActor.run {
-                    withAnimation(.smooth.speed(2.0)) {
-                        selectableGenres = genres
-                            .filter({ genreIDs.contains($0.id) })
-                            .sorted(by: {$0.name < $1.name})
-                    }
+                withAnimation(.smooth.speed(2.0)) {
+                    selectableGenres = genres
+                        .filter({ genreIDs.contains($0.id) })
+                        .sorted(by: {$0.name < $1.name})
                 }
             }
         } else {
@@ -255,12 +252,10 @@ struct CatalogToolbar: ToolbarContent {
                 let blockIDs = await CatalogCache.fetchBlockIDs(
                     inMap: mapID, onDay: dayID, withGenreIDs: selectedGenreIDs, database: database
                 )
-                await MainActor.run {
-                    withAnimation(.smooth.speed(2.0)) {
-                        selectableBlocks = blocks
-                            .filter({ blockIDs.contains($0.id) })
-                            .sorted(by: {$0.name < $1.name})
-                    }
+                withAnimation(.smooth.speed(2.0)) {
+                    selectableBlocks = blocks
+                        .filter({ blockIDs.contains($0.id) })
+                        .sorted(by: {$0.name < $1.name})
                 }
             }
         } else {

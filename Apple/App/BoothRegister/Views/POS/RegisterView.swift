@@ -61,7 +61,7 @@ struct RegisterView: View {
             PaymentSheet(cart: cart, event: event, day: day) { showPayment = false }
         }
         .sheet(isPresented: $showEdit) {
-            OshinagakiEditView(event: event, day: day)
+            OshinagakiEditView(event: event)
         }
         .alert(
             "Register.POS.OOS.Title \(oosItem?.name ?? "")",

@@ -48,6 +48,13 @@ struct BackupLifecycleModifier: ViewModifier {
             } message: {
                 Text("Alerts.Backup.Restore.Message")
             }
+            .alert("Alerts.Backup.RestoreFailed.Title", isPresented: $backupManager.isRestoreFailureShowing) {
+                Button("Shared.OK", role: .cancel) {
+                    unifier.show()
+                }
+            } message: {
+                Text("Alerts.Backup.RestoreFailed.Message")
+            }
     }
 
     func presentRestorePrompt() {
@@ -95,10 +102,14 @@ struct BackupLifecycleModifier: ViewModifier {
             Task {
                 await oasis.setHeaderText("Shared.LoadingHeader.Restore")
                 await oasis.setBodyText("Loading.Restore")
-                await backupManager.restore(pid: pid)
+                let isRestored = await backupManager.restore(pid: pid)
                 planner.participation = planner.participationUserDefault
                 oasis.close()
-                unifier.show()
+                if isRestored {
+                    unifier.show()
+                } else {
+                    backupManager.isRestoreFailureShowing = true
+                }
             }
         }
     }

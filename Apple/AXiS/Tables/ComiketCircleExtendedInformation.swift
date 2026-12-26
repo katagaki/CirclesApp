@@ -9,8 +9,6 @@ public final class ComiketCircleExtendedInformation: SQLiteable {
     public var pixivURL: URL?
     public var circleMsPortalURL: URL?
 
-    public var circle: ComiketCircle?
-
     public required init(from row: Row) {
         let table = Table("ComiketCircleExtend")
 
@@ -36,9 +34,5 @@ public final class ComiketCircleExtendedInformation: SQLiteable {
         if let circleMsPortalURL = URL(string: row[colCircleMsPortalURL]) {
             self.circleMsPortalURL = circleMsPortalURL
         }
-    }
-
-    public func hasAccessibleURLs() -> Bool {
-        return twitterURL != nil || pixivURL != nil || circleMsPortalURL != nil
     }
 }

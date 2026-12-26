@@ -11,7 +11,7 @@ public extension SharedBuysSession {
         let next = pending.first { $0.id == activityItemID } ?? pending.first
         let circle = next.flatMap { relayedCircles[$0.circleID] }
         return SharedBuysAttributes.ContentState(
-            nextItemName: next?.name ?? "担当分はすべて完了しました",
+            nextItemName: next?.name ?? String(localized: "Buys.Activity.AllDone"),
             nextItemDetail: next.map { "¥\($0.cost.formatted(.number))" } ?? "",
             circleName: circle?.name,
             circleSpace: circle?.space,
@@ -59,14 +59,7 @@ public extension SharedBuysSession {
         activity as? Activity<SharedBuysAttributes>
     }
 
-    /// Re-attaches to an activity that outlived the process, and ends any that no longer
-    /// belongs to this session.
-    ///
-    /// An activity is addressable only through the in-memory `activity` handle, so one
-    /// left over from a room joined on a previous launch — or from a session the app no
-    /// longer holds a snapshot of — can never be reached by `endActivity()`. This is the
-    /// only place the Lock Screen is reconciled against the session from scratch, so it
-    /// runs on every restore, including the one that finds no room to come back to.
+    /// Runs on every restore, since a stray from an earlier launch is unreachable otherwise.
     public func adoptActivity() {
         let strays = Activity<SharedBuysAttributes>.activities
             .filter { $0.attributes.roomID != roomID }
@@ -84,12 +77,7 @@ public extension SharedBuysSession {
         updateActivity()
     }
 
-    /// Starts an activity, but only for a session that has something to put in it.
-    ///
-    /// Entering a room is not the trigger: a room is created and joined empty, and the
-    /// list is shared per member, so a room full of someone else's items warrants
-    /// nothing here either. `updateActivity()` calls this once the first item lands on
-    /// this member.
+    /// Starts only once this member has an item.
     public func startActivity() {
         let state = activityState
         guard isActive, state.assignedCount > 0 else { return }
@@ -109,10 +97,7 @@ public extension SharedBuysSession {
         }
     }
 
-    /// Reconciles the activity with the session: one exists exactly while this member is
-    /// carrying something. Called after every change, local or ingested, so the activity
-    /// appears with the first item assigned here and goes away with the last one —
-    /// unassigned, removed, or the whole room left.
+    /// An activity exists exactly while this member has something assigned.
     public func updateActivity() {
         let state = activityState
         guard isActive, state.assignedCount > 0 else {
@@ -155,10 +140,7 @@ public extension SharedBuysSession {
 #else
 import Foundation
 
-/// The Mac harness and Mac Catalyst have no usable ActivityKit (the harness stands in
-/// for a second iOS device, §15).
-/// The session drives the activity from half a dozen places; stubs keep those call
-/// sites identical rather than scattering `#if os(iOS)` through the sync engine.
+/// Stubs, since Mac Catalyst has no usable ActivityKit.
 @MainActor
 public extension SharedBuysSession {
     var activityCount: Int { 0 }

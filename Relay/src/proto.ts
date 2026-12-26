@@ -23,12 +23,6 @@ export function b64urlDecode(value: unknown): Uint8Array | null {
   return out;
 }
 
-export function toBytes(value: ArrayBuffer | ArrayBufferView | Uint8Array): Uint8Array {
-  if (value instanceof Uint8Array) return value;
-  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-  return new Uint8Array(value);
-}
-
 export function concat(...parts: Uint8Array[]): Uint8Array {
   const total = parts.reduce((n, p) => n + p.length, 0);
   const out = new Uint8Array(total);

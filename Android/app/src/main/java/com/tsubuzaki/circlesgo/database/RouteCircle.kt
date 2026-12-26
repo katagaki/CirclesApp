@@ -1,5 +1,7 @@
 package com.tsubuzaki.circlesgo.database
 
+import com.tsubuzaki.circlesgo.database.tables.combinedSpaceNumber
+
 data class RouteCircle(
     val circleID: Int,
     val webCatalogID: Int,
@@ -9,13 +11,5 @@ data class RouteCircle(
     val spaceNumberSuffix: Int
 ) {
     val spaceName: String
-        get() {
-            val suffix = when (spaceNumberSuffix) {
-                0 -> "a"
-                1 -> "b"
-                2 -> "c"
-                else -> ""
-            }
-            return "$blockName${"%02d".format(spaceNumber)}$suffix"
-        }
+        get() = "$blockName${combinedSpaceNumber(spaceNumber, spaceNumberSuffix)}"
 }

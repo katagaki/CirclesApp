@@ -27,6 +27,11 @@ struct MapFilterLayer: View {
         }
         .frame(width: mapper.canvasSize.width, height: mapper.canvasSize.height)
         .allowsHitTesting(false)
+        .onAppear {
+            Task.detached {
+                await reloadFilterOverlay()
+            }
+        }
         .onChange(of: mapper.layouts) {
             Task.detached {
                 await reloadFilterOverlay()
@@ -41,10 +46,8 @@ struct MapFilterLayer: View {
 
     func reloadFilterOverlay() async {
         guard isFilterActive else {
-            await MainActor.run {
-                withAnimation(.smooth.speed(2.0)) {
-                    self.dimPath = Path()
-                }
+            withAnimation(.smooth.speed(2.0)) {
+                self.dimPath = Path()
             }
             return
         }
@@ -71,18 +74,7 @@ struct MapFilterLayer: View {
         var newPath = Path()
 
         for (layout, layoutWCIDs) in mapper.layouts {
-            let sortedIDs = layoutWCIDs.sorted {
-                let lhsSuffix = spaceNumberSuffixes[$0] ?? 0
-                let rhsSuffix = spaceNumberSuffixes[$1] ?? 0
-                return lhsSuffix < rhsSuffix
-            }
-            let orderedIDs: [Int]
-            switch layout.layoutType {
-            case .aOnBottom, .aOnRight:
-                orderedIDs = sortedIDs.reversed()
-            default:
-                orderedIDs = sortedIDs
-            }
+            let orderedIDs = layout.ordered(layoutWCIDs, suffixes: spaceNumberSuffixes)
 
             let count = orderedIDs.count
             guard count > 0 else { continue }
@@ -94,10 +86,8 @@ struct MapFilterLayer: View {
         }
 
         let finalPath = newPath
-        await MainActor.run {
-            withAnimation(.smooth.speed(2.0)) {
-                self.dimPath = finalPath
-            }
+        withAnimation(.smooth.speed(2.0)) {
+            self.dimPath = finalPath
         }
     }
 

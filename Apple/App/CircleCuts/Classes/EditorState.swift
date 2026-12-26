@@ -108,8 +108,6 @@ final class EditorState {
         let element = ImageElement(imageData: data, isBackground: false)
         document.layers.append(.image(element))
         selectedImageID = element.id
-        selectedTextID = nil
-        selectedShapeID = nil
     }
 
     func addTextElement() -> UUID {
@@ -118,8 +116,6 @@ final class EditorState {
         element.position = CGPoint(x: 0.5, y: 0.5)
         document.layers.append(.text(element))
         selectedTextID = element.id
-        selectedImageID = nil
-        selectedShapeID = nil
         return element.id
     }
 
@@ -132,8 +128,6 @@ final class EditorState {
         element.size = CGSize(width: normalizedW, height: normalizedH)
         document.layers.append(.shape(element))
         selectedShapeID = element.id
-        selectedImageID = nil
-        selectedTextID = nil
         return element.id
     }
 
@@ -169,9 +163,6 @@ final class EditorState {
 
     func selectLayer(id: UUID) {
         guard let layer = document.layers.first(where: { $0.id == id }) else { return }
-        selectedImageID = nil
-        selectedTextID = nil
-        selectedShapeID = nil
         switch layer {
         case .image:
             selectedImageID = id

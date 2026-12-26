@@ -15,12 +15,7 @@ data class ComiketLayout(
     val hallID: Int,
     val width: Int? = null,
     val height: Int? = null,
-    var map: ComiketMap? = null,
-    var circles: List<ComiketCircle>? = null
 ) {
-    val mergedID: String
-        get() = "$blockID|$spaceNumber"
-
     companion object {
         const val TABLE_NAME = "ComiketLayoutWC"
 

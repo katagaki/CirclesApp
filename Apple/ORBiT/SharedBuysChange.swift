@@ -9,14 +9,7 @@ public enum SharedBuyKind: Int, Codable, Sendable {
     case memberJoined = 5
     case renameItem = 6
 
-    /// Circle name and space, relayed once per circle so a member without the
-    /// catalog database can still read the list.
-    ///
-    /// A guest joins by scanning a code and never downloads the catalog, so
-    /// `database.circles(_:)` returns nothing and every section header would read
-    /// "Unknown circle 12345". The contributor who first adds an item from a circle
-    /// carries that circle's name and space into the log alongside it, so the guest
-    /// reads the header off the log instead. Sent once per circle per room.
+    /// Circle name and space, sent once per circle for members without the catalog.
     case circleInfo = 7
 
     /// This device's P-256 agreement key, which the room owner seals a new key to.
@@ -28,12 +21,7 @@ public enum SharedBuyKind: Int, Codable, Sendable {
     /// The item's photo, as the relay's image ID in `text`. The bytes live in R2.
     case setImage = 10
 
-    /// Whether this kind is carried over the peer-to-peer Bluetooth path.
-    ///
-    /// Bluetooth frames are chunked at 160 bytes and reassembled by hand, so the
-    /// transport is only dependable for small, self-contained payloads. Item names,
-    /// costs and images travel over the relay exclusively; on-site we only exchange
-    /// status flips, which is what makes the list useful while walking a venue.
+    /// Bluetooth only carries small payloads, so only status flips travel over it.
     public var travelsOverBluetooth: Bool {
         switch self {
         case .setStatus: true
@@ -55,11 +43,7 @@ public enum SharedBuyStatus: Int, Codable, Sendable {
         }
     }
 
-    /// The next status in the cycle, starting from a raw value this build may not know.
-    ///
-    /// Mirrors Android's `SharedBuyStatus.next`, where anything unrecognised cycles to
-    /// pending. Coercing the unknown value to pending first and then advancing would
-    /// land on bought instead, and the two platforms would disagree after one tap.
+    /// Mirrors Android's `SharedBuyStatus.next`, where anything unrecognised cycles to pending.
     public static func next(after rawStatus: Int) -> SharedBuyStatus {
         SharedBuyStatus(rawValue: rawStatus)?.next ?? .pending
     }
@@ -68,14 +52,7 @@ public enum SharedBuyStatus: Int, Codable, Sendable {
 public struct SharedBuyPayload: Codable, Sendable {
     public var actor: Int
 
-    /// The change kind exactly as it arrived on the wire.
-    ///
-    /// Decoding this as a closed enum made any kind this build does not know a hard
-    /// decode failure: the change was dropped, never reached the log or the version
-    /// vector, and was re-requested on every `want` forever — while Android, which
-    /// stores the raw int, kept it. The two devices then disagreed permanently. A kind
-    /// we cannot interpret is now folded as a no-op instead, so a future change kind
-    /// costs an old build a missing feature rather than a divergent list.
+    /// Raw, so an unknown kind folds as a no-op instead of failing to decode.
     public var rawKind: Int
 
     public var itemID: String
@@ -83,21 +60,10 @@ public struct SharedBuyPayload: Codable, Sendable {
     public var text: String?
     public var value: Int?
 
-    /// The circle's space, as `spaceName()` renders it. Only `circleInfo` sets it.
-    ///
-    /// A separate field rather than a delimiter inside `text`: a circle name is
-    /// user-supplied and may contain anything, so any separator would eventually be
-    /// part of a name. Optional, so it costs nothing on the other six kinds — both
-    /// platforms omit nil rather than encoding null.
+    /// Only `circleInfo` sets it. A separate field, since a circle name may contain any delimiter.
     public var space: String?
 
-    /// The Lamport clock the change was written at, which is what orders the fold.
-    ///
-    /// Bumping `seq` to act as the clock left holes in each device's own numbering, so
-    /// the gapless prefix the relay and Bluetooth sync by stopped at the first jump and
-    /// every reconnect fetched almost the whole room again. `seq` now counts only this
-    /// device's changes. Absent on changes written before the split, which order by
-    /// `seq` as they always did.
+    /// Lamport clock that orders the fold. Absent on older changes, which order by `seq`.
     public var clock: Int?
 
     /// The author's Ed25519 public key, base64url. Only `memberJoined` carries it.
@@ -111,7 +77,6 @@ public struct SharedBuyPayload: Codable, Sendable {
     /// whose devices stay unsigned for the life of the room.
     public var signature: String?
 
-    /// The kind, when it is one this build understands.
     public var kind: SharedBuyKind? { SharedBuyKind(rawValue: rawKind) }
 
     public init(

@@ -28,7 +28,6 @@ export function cborArray(items: number[][]): number[] {
   return out;
 }
 
-/** Re-encodes a WebCrypto P-256 signature as the DER that App Attest carries. */
 export function derSignature(raw: Uint8Array): Uint8Array {
   const integer = (bytes: Uint8Array): number[] => {
     const value = [...bytes];
@@ -75,7 +74,6 @@ export const APP_EXTENSIONS = cborMap([
   ["apple_validation_category_01", cborBytes(new Uint8Array([1, 0, 0, 0]))],
 ]);
 
-/** Builds the assertion CBOR a device sends once it is already enrolled. */
 export async function assertion(
   keys: AssertionKeys,
   rpIdHash: Uint8Array,

@@ -15,8 +15,3 @@ enum class ListDisplayMode(val value: Int) {
     REGULAR(1),
     COMPACT(2)
 }
-
-enum class MapAutoScrollType(val value: Int) {
-    NONE(0),
-    POPOVER(1)
-}

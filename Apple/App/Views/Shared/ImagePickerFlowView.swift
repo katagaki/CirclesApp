@@ -1,27 +1,9 @@
 import PhotosUI
 import SwiftUI
 
-struct ImagePickerFlowView: View {
+struct ImagePickerFlowView: UIViewControllerRepresentable {
 
     let onComplete: (UIImage) -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        PhotoPickerRepresentable(
-            onPick: { image in
-                onComplete(image)
-            },
-            onCancel: {
-                onCancel()
-            }
-        )
-        .ignoresSafeArea()
-    }
-}
-
-struct PhotoPickerRepresentable: UIViewControllerRepresentable {
-
-    let onPick: (UIImage) -> Void
     let onCancel: () -> Void
 
     func makeUIViewController(context: Context) -> PHPickerViewController {
@@ -36,7 +18,7 @@ struct PhotoPickerRepresentable: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick, onCancel: onCancel)
+        Coordinator(onPick: onComplete, onCancel: onCancel)
     }
 
     class Coordinator: NSObject, PHPickerViewControllerDelegate {

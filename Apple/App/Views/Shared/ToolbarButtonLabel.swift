@@ -8,41 +8,18 @@ enum ToolbarButtonLabelImageType {
 struct ToolbarButtonLabel: View {
     let text: LocalizedStringKey
     let image: ToolbarButtonLabelImageType
-    let forceLabelStyle: Bool
 
-    init(
-        _ text: LocalizedStringKey, image: ToolbarButtonLabelImageType,
-        forceLabelStyle: Bool = false
-    ) {
+    init(_ text: LocalizedStringKey, image: ToolbarButtonLabelImageType) {
         self.text = text
         self.image = image
-        self.forceLabelStyle = forceLabelStyle
     }
 
     var body: some View {
-        if !forceLabelStyle {
-            switch image {
-            case .system(let imageName):
-                Label(text, systemImage: imageName)
-            case .asset(let imageName):
-                Label(text, image: imageName)
-            }
-        } else {
-            HStack(spacing: 8.0) {
-                switch image {
-                case .system(let imageName):
-                    Image(systemName: imageName)
-                        .font(.subheadline)
-                case .asset(let imageName):
-                    Image(imageName)
-                        .font(.subheadline)
-                }
-                Text(text)
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .truncationMode(.middle)
-            }
-            .padding(.horizontal, 8.0)
+        switch image {
+        case .system(let imageName):
+            Label(text, systemImage: imageName)
+        case .asset(let imageName):
+            Label(text, image: imageName)
         }
     }
 }

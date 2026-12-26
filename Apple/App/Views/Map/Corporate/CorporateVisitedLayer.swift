@@ -45,7 +45,7 @@ struct CorporateVisitedLayer: View {
         var favoritePath = Path()
         var plainPath = Path()
         for (boothID, rect) in rectsByBooth {
-            let checkmark = checkmarkPath(in: rect)
+            let checkmark = Path(checkmarkIn: rect, maximumSide: 48.0)
             if favorites.corporateItems[boothID] != nil {
                 favoritePath.addPath(checkmark)
             } else {
@@ -70,21 +70,5 @@ struct CorporateVisitedLayer: View {
         }
         .frame(width: mapper.canvasSize.width, height: mapper.canvasSize.height)
         .allowsHitTesting(false)
-    }
-
-    func checkmarkPath(in rect: CGRect) -> Path {
-        var path = Path()
-        let sideLength = min(min(rect.width, rect.height), 48.0)
-        let xOffset = rect.minX + (rect.width - sideLength) / 2
-        let yOffset = rect.minY + (rect.height - sideLength) / 2
-        let square = CGRect(x: xOffset, y: yOffset, width: sideLength, height: sideLength)
-
-        let start = CGPoint(x: square.minX + square.width * 0.20, y: square.minY + square.height * 0.50)
-        let mid = CGPoint(x: square.minX + square.width * 0.45, y: square.minY + square.height * 0.80)
-        let end = CGPoint(x: square.minX + square.width * 0.80, y: square.minY + square.height * 0.20)
-        path.move(to: start)
-        path.addLine(to: mid)
-        path.addLine(to: end)
-        return path
     }
 }

@@ -24,10 +24,7 @@ struct PastEventRow: View {
     }
 
     private var dateText: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy年M月"
-        formatter.locale = Locale(identifier: "ja_JP")
         let day = event.sortedDays.first?.date ?? Date()
-        return "\(formatter.string(from: day)) · 完了"
+        return "\(day.formatted(.dateTime.year().month())) · \(String(localized: "Register.Events.Completed"))"
     }
 }

@@ -373,7 +373,6 @@ struct SharedBuySigners: Sendable {
 
 enum SharedBuysError: Error {
     case malformed
-    case badJoinURL
 }
 
 extension Data {

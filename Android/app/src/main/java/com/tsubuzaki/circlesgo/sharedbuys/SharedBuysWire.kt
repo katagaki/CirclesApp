@@ -7,13 +7,7 @@ sealed interface SharedBuysFrame {
     data class Want(val vector: Map<String, Long>) : SharedBuysFrame
 }
 
-/**
- * The binary frame both apps speak over Bluetooth.
- *
- * `version ‖ type ‖ count`, then a body per type. Records carry the same sealed blob
- * the relay stores, so `(device, seq)` dedup stays transport-agnostic. JSON cost 163
- * bytes for a single status flip — two chunks — where this costs 97.
- */
+/** Frame layout: version ‖ type ‖ count, then a body per type. */
 object SharedBuysWire {
 
     const val VERSION: Byte = 0x01
@@ -27,12 +21,7 @@ object SharedBuysWire {
     fun changeFrames(records: List<RelayRecord>): List<ByteArray> =
         pack(records.mapNotNull { body(it) }, CHANGES_TYPE)
 
-    /**
-     * Frames holding the version vector, packed so each one still fits a single chunk.
-     *
-     * An empty vector is still one frame, count 0, meaning "send me everything": packing
-     * nothing produced no frame at all, and a peer holding nothing never asked.
-     */
+    /** An empty vector is still one frame, meaning send everything. */
     fun wantFrames(vector: Map<String, Long>): List<ByteArray> {
         val bodies = vector.entries.sortedBy { it.key }.mapNotNull { entry ->
             val device = runCatching { entry.key.fromHex() }.getOrNull()
@@ -62,10 +51,7 @@ object SharedBuysWire {
             .array()
     }.getOrNull()
 
-    /**
-     * A record spanning more than one chunk still gets its own frame: the chunk layer
-     * splits it, rather than the body being silently dropped.
-     */
+    /** An oversize record gets its own frame, which the chunk layer splits. */
     private fun pack(bodies: List<ByteArray>, type: Byte): List<ByteArray> {
         val limit = SharedBuysProfile.MAX_PAYLOAD_PER_CHUNK - HEADER_LENGTH
         val frames = mutableListOf<ByteArray>()

@@ -68,7 +68,7 @@ extension Database {
         if isActiveEvent {
             corporateDatabase = nil
         }
-        guard let zippedURL, let unzippedURL = unzip(zippedURL) else { return false }
+        guard let zippedURL, let unzippedURL = await unzip(zippedURL) else { return false }
         if unzippedURL.lastPathComponent != destinationURL.lastPathComponent {
             try? FileManager.default.removeItem(at: destinationURL)
             guard (try? FileManager.default.moveItem(at: unzippedURL, to: destinationURL)) != nil else {

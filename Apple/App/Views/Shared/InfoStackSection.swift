@@ -5,14 +5,7 @@ struct InfoStackSection: View {
     let title: String
     let contents: String
     let canTranslate: Bool
-    let showContextMenu: Bool
-
-    init(title: String, contents: String, canTranslate: Bool, showContextMenu: Bool = true) {
-        self.title = title
-        self.contents = contents
-        self.canTranslate = canTranslate
-        self.showContextMenu = showContextMenu
-    }
+    var showContextMenu: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4.0) {

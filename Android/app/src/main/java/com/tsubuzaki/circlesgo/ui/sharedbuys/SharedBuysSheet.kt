@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -62,9 +61,7 @@ fun SharedBuysSheet(session: SharedBuysSession, onDismiss: () -> Unit) {
                     MemberInitial(
                         nickname = member.value,
                         size = 30,
-                        isMine = member.key == session.actorPid
                     )
-                    Modifier.size(10.dp)
                     Text(
                         text = "  ${member.value}",
                         style = MaterialTheme.typography.bodyMedium,

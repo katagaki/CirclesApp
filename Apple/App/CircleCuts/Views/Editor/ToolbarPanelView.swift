@@ -8,6 +8,7 @@ struct ToolbarPanelView: View {
 
     @State private var overlayPickerItem: PhotosPickerItem?
     @State private var showPhotoPicker: Bool = false
+    @State private var imageLoadFailed: Bool = false
 
     private let buttonSize: CGFloat = 52
 
@@ -75,13 +76,20 @@ struct ToolbarPanelView: View {
         .onChange(of: overlayPickerItem) { _, item in
             Task { await loadOverlayImage(item: item) }
         }
+        .alert("Cuts.Image.LoadFailed", isPresented: $imageLoadFailed) {
+            Button(role: .close) {}
+        } message: {
+            Text("Cuts.Image.LoadFailed.Message")
+        }
     }
 
     private func loadOverlayImage(item: PhotosPickerItem?) async {
         guard let item else { return }
         defer { overlayPickerItem = nil }
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data) else { return }
-        await editor.addOverlayImage(image)
+        do {
+            await editor.addOverlayImage(try await item.loadImage())
+        } catch {
+            imageLoadFailed = true
+        }
     }
 }

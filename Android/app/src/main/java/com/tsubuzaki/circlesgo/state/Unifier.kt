@@ -12,9 +12,6 @@ class Unifier {
     private val _isPresenting = MutableStateFlow(false)
     val isPresenting: StateFlow<Boolean> = _isPresenting
 
-    private val _sidebarPosition = MutableStateFlow(SidebarPosition.LEADING)
-    val sidebarPosition: StateFlow<SidebarPosition> = _sidebarPosition
-
     private val _currentPath = MutableStateFlow<UnifiedPath?>(UnifiedPath.CIRCLES)
     val currentPath: StateFlow<UnifiedPath?> = _currentPath
 
@@ -24,14 +21,8 @@ class Unifier {
     private val _panelStack = MutableStateFlow<List<PanelDestination>>(listOf(PanelDestination.Tabs))
     val panelStack: StateFlow<List<PanelDestination>> = _panelStack
 
-    private val _isMyComiketPresenting = MutableStateFlow(false)
-    val isMyComiketPresenting: StateFlow<Boolean> = _isMyComiketPresenting
-
     private val _isGoingToSignOut = MutableStateFlow(false)
     val isGoingToSignOut: StateFlow<Boolean> = _isGoingToSignOut
-
-    private val _selectedCircle = MutableStateFlow<ComiketCircle?>(null)
-    val selectedCircle: StateFlow<ComiketCircle?> = _selectedCircle
 
     private val _isSearchActive = MutableStateFlow(false)
     val isSearchActive: StateFlow<Boolean> = _isSearchActive
@@ -148,33 +139,16 @@ class Unifier {
         }
         val stack = _panelStack.value
         if (stack.size > 1) {
-            val popped = stack.last()
             _panelStack.value = stack.dropLast(1)
-            if (popped is PanelDestination.CircleDetail && _panelStack.value.none { it is PanelDestination.CircleDetail }) {
-                clearCircleDetail()
-            }
-            if (popped is PanelDestination.CorporateDetail && _panelStack.value.none { it is PanelDestination.CorporateDetail }) {
-                _selectedBooth.value = null
-            }
         }
-    }
-
-    fun setIsMyComiketPresenting(value: Boolean) {
-        _isMyComiketPresenting.value = value
     }
 
     fun setIsGoingToSignOut(value: Boolean) {
         _isGoingToSignOut.value = value
     }
 
-    // Ordered circle IDs constraining previous/next navigation in the
-    // detail view (e.g. within a favorite color group); null = id ± 1
-    private val _detailNavigationIDs = MutableStateFlow<List<Int>?>(null)
-    val detailNavigationIDs: StateFlow<List<Int>?> = _detailNavigationIDs
-
+    /** navigationIDs limits previous and next to those circles; null means id ± 1. */
     fun showCircleDetail(circle: ComiketCircle, navigationIDs: List<Int>? = null) {
-        _selectedCircle.value = circle
-        _detailNavigationIDs.value = navigationIDs
         val destination = PanelDestination.CircleDetail(circle, navigationIDs)
         val stack = _panelStack.value
         if (stack.lastOrNull() is PanelDestination.CircleDetail) {
@@ -186,11 +160,7 @@ class Unifier {
         append(UnifiedPath.CIRCLE_DETAIL)
     }
 
-    private val _selectedBooth = MutableStateFlow<CorporateBooth?>(null)
-    val selectedBooth: StateFlow<CorporateBooth?> = _selectedBooth
-
     fun showCorporateDetail(booth: CorporateBooth) {
-        _selectedBooth.value = booth
         val destination = PanelDestination.CorporateDetail(booth)
         val stack = _panelStack.value
         if (stack.lastOrNull() is PanelDestination.CorporateDetail) {
@@ -202,32 +172,12 @@ class Unifier {
         append(UnifiedPath.CORPORATE_DETAIL)
     }
 
-    fun clearCircleDetail() {
-        _selectedCircle.value = null
-        _detailNavigationIDs.value = null
-    }
-
     fun clearSheetContent() {
         _sheetPath.value = emptyList()
         _panelStack.value = listOf(PanelDestination.Tabs)
-        _selectedCircle.value = null
-        _detailNavigationIDs.value = null
-        _selectedBooth.value = null
     }
 
     fun setIsSearchActive(value: Boolean) {
         _isSearchActive.value = value
-    }
-
-    fun hasSheetContent(): Boolean {
-        return _sheetPath.value.isNotEmpty()
-    }
-
-    fun toggleSidebarPosition() {
-        _sidebarPosition.value = if (_sidebarPosition.value == SidebarPosition.LEADING) {
-            SidebarPosition.TRAILING
-        } else {
-            SidebarPosition.LEADING
-        }
     }
 }

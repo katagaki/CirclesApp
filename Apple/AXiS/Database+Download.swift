@@ -78,7 +78,7 @@ extension Database {
         await updateProgress(nil)
 
         if let databaseZippedURL {
-            return unzip(databaseZippedURL)
+            return await unzip(databaseZippedURL)
         }
 
         return nil
@@ -155,9 +155,16 @@ extension Database {
         return nil
     }
 
-    public func unzip(_ url: URL?) -> URL? {
+    public func unzip(_ url: URL?) async -> URL? {
         guard let url, let dataStoreURL else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            Self.unzipLock.withLock { Self.unzip(url, into: dataStoreURL) }
+        }.value
+    }
 
+    private nonisolated static let unzipLock = NSLock()
+
+    private nonisolated static func unzip(_ url: URL, into dataStoreURL: URL) -> URL? {
         removeStagingDirectories(in: dataStoreURL)
 
         let stagingURL = dataStoreURL.appending(path: "\(Database.stagingDirectoryPrefix)\(UUID().uuidString)")
@@ -183,7 +190,7 @@ extension Database {
         }
     }
 
-    private func removeStagingDirectories(in dataStoreURL: URL) {
+    private nonisolated static func removeStagingDirectories(in dataStoreURL: URL) {
         let contents = (try? FileManager.default.contentsOfDirectory(
             at: dataStoreURL, includingPropertiesForKeys: nil
         )) ?? []
@@ -221,9 +228,28 @@ extension Database {
 
     private nonisolated static func buildImageIndexes(atPath path: String) -> Bool {
         guard let database = try? Connection(path, readonly: false) else { return false }
-        try? database.execute("CREATE INDEX IF NOT EXISTS idx_circleimage_id ON ComiketCircleImage(id)")
-        try? database.execute("CREATE INDEX IF NOT EXISTS idx_commonimage_name ON ComiketCommonImage(name)")
-        return true
+        return build([
+            "CREATE INDEX IF NOT EXISTS idx_circleimage_id ON ComiketCircleImage(id)",
+            "CREATE INDEX IF NOT EXISTS idx_commonimage_name ON ComiketCommonImage(name)"
+        ], in: database)
+    }
+
+    private nonisolated static func build(_ statements: [String], in database: Connection) -> Bool {
+        var isBuilt = true
+        for statement in statements {
+            do {
+                try database.execute(statement)
+            } catch {
+                isBuilt = isBuilt && isPermanent(error)
+            }
+        }
+        return isBuilt
+    }
+
+    /// A missing table never gets better, while a full disk or a locked file may.
+    private nonisolated static func isPermanent(_ error: any Error) -> Bool {
+        guard case SQLite.Result.error(_, let code) = error else { return false }
+        return code == 1
     }
 
     private nonisolated static func buildIndexes(atPath path: String) -> Bool {
@@ -238,21 +264,17 @@ extension Database {
             "CREATE INDEX IF NOT EXISTS idx_mapping_block ON ComiketMappingWC(blockId)",
             "CREATE INDEX IF NOT EXISTS idx_layout_map ON ComiketLayoutWC(mapId)"
         ]
-        for statement in indexStatements {
-            try? database.execute(statement)
-        }
-
-        Self.buildSearchIndex(in: database)
-        return true
+        let isIndexed = build(indexStatements, in: database)
+        return buildSearchIndex(in: database) && isIndexed
     }
 
-    private nonisolated static func buildSearchIndex(in database: Connection) {
+    private nonisolated static func buildSearchIndex(in database: Connection) -> Bool {
         let sourceCount = Self.rowCount(in: database, of: "ComiketCircleWC")
         if Self.tableExists("CircleSearchFTS", in: database) {
             // A table left empty by an interrupted build silently breaks search,
             // since ftsSearch then returns [] instead of falling back to LIKE.
             if Self.rowCount(in: database, of: "CircleSearchFTS") == sourceCount {
-                return
+                return true
             }
             try? database.execute("DROP TABLE IF EXISTS CircleSearchFTS")
         }
@@ -273,8 +295,10 @@ extension Database {
                     """
                 )
             }
+            return true
         } catch {
             try? database.execute("DROP TABLE IF EXISTS CircleSearchFTS")
+            return isPermanent(error)
         }
     }
 

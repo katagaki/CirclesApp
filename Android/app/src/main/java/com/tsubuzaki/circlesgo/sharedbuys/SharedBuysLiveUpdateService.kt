@@ -14,14 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.tsubuzaki.circlesgo.MainActivity
 import com.tsubuzaki.circlesgo.R
 
-/**
- * The Live Update: an ongoing notification that follows the shared list for as long as
- * the session runs, and goes away with it.
- *
- * It is a foreground service because the session outlives the activity — a push can
- * arrive with the app swiped away, and the sync that answers it needs a socket the
- * platform will not kill mid-catch-up.
- */
+/** A foreground service so a push can sync after the app is swiped away. */
 class SharedBuysLiveUpdateService : Service() {
 
     private var session: SharedBuysSession? = null
@@ -30,13 +23,19 @@ class SharedBuysLiveUpdateService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val current = session ?: SharedBuysHost.session(this).also { session = it }
-        startForeground(NOTIFICATION_ID, notification(this, current))
-        if (!current.isActive) {
+        val isForeground = runCatching {
+            startForeground(NOTIFICATION_ID, notification(this, current))
+        }.isSuccess
+        if (!isForeground || !current.isActive) {
             stopSelf()
             return START_NOT_STICKY
         }
         current.onChanged = { refresh() }
         return START_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
     }
 
     override fun onDestroy() {

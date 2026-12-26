@@ -54,6 +54,7 @@ final class BackupManager {
 
     var restorablePID: Int?
     var isRestorePromptShowing: Bool = false
+    var isRestoreFailureShowing: Bool = false
 
     var contents: BackupContents?
     var remoteSnapshot: BackupSnapshot?
@@ -138,6 +139,7 @@ final class BackupManager {
 
     func backupIfNeeded(force: Bool = false) async {
         guard isEnabled, let pid, !isBackingUp, !isRestoring else { return }
+        guard force || hasCheckedForRestore(pid: pid) else { return }
         if !force, let lastBackupDate, lastBackupDate.addingTimeInterval(3600.0) > .now { return }
         await backup(pid: pid)
     }
@@ -177,8 +179,8 @@ final class BackupManager {
 
     // MARK: - Restore
 
-    func restore(pid: Int) async {
-        guard !isRestoring else { return }
+    func restore(pid: Int) async -> Bool {
+        guard !isRestoring else { return true }
         isRestoring = true
         defer {
             isRestoring = false
@@ -187,14 +189,19 @@ final class BackupManager {
 
         let payload = await Task.detached { () -> BackupPayload? in
             let store = BackupStore.shared
-            guard let payload = try? store.read(for: pid) else { return nil }
-            store.restoreDatabases(for: pid)
-            return payload
+            do {
+                let payload = try store.read(for: pid)
+                try store.restoreDatabases(for: pid)
+                return payload
+            } catch {
+                debugPrint("BackupManager: Restore failed: \(error.localizedDescription)")
+                return nil
+            }
         }.value
 
         guard let payload else {
-            markRestoreChecked(pid: pid)
-            return
+            UserDefaults.standard.removeObject(forKey: restoreCheckKey(for: pid))
+            return false
         }
 
         applySettings(payload.settings)
@@ -206,6 +213,7 @@ final class BackupManager {
 
         lastBackupDate = payload.date
         markRestoreChecked(pid: pid)
+        return true
     }
 
     // MARK: - Settings serialization

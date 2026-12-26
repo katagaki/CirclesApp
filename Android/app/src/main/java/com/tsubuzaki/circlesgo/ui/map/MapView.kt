@@ -30,7 +30,6 @@ import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
 import com.tsubuzaki.circlesgo.state.ComiketHall
 import com.tsubuzaki.circlesgo.state.Events
 import com.tsubuzaki.circlesgo.state.FavoritesState
-import com.tsubuzaki.circlesgo.state.MapAutoScrollType
 import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.UserSelections
@@ -48,9 +47,8 @@ fun MapView(
     favorites: FavoritesState,
     useHighResolutionMaps: Boolean = true,
     showGenreOverlay: Boolean = false,
-    scrollType: MapAutoScrollType = MapAutoScrollType.NONE,
-    visitsState: VisitsState? = null,
-    events: Events? = null,
+    visitsState: VisitsState,
+    events: Events,
     topInset: Dp = 0.dp,
     onCircleTapped: (ComiketCircle) -> Unit = {}
 ) {
@@ -59,7 +57,6 @@ fun MapView(
     val layouts by mapper.layouts.collectAsState()
     val popoverData by mapper.popoverData.collectAsState()
     val highlightTarget by mapper.highlightTarget.collectAsState()
-    val popoverPosition by mapper.popoverPosition.collectAsState()
     val scrollToPosition by mapper.scrollToPosition.collectAsState()
     val canvasWidth by mapper.canvasWidth.collectAsState()
     val canvasHeight by mapper.canvasHeight.collectAsState()
@@ -116,21 +113,20 @@ fun MapView(
 
     LaunchedEffect(selectedDate, selectedMap) {
         mapper.setPopoverData(null)
-        mapper.setPopoverPosition(null)
     }
 
     LaunchedEffect(selectedDate, selectedMap) {
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
         navigator?.enterMap("${date.id}-${map.id}")
-        navigator?.loadHalls(map.id, ComiketHall.fromValue(map.filename), date.id)
+        navigator?.loadHalls(map.id)
     }
 
     LaunchedEffect(layouts) {
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
         val hall = ComiketHall.fromValue(map.filename) ?: return@LaunchedEffect
-        val eventNumber = events?.displayedEventNumber ?: return@LaunchedEffect
+        val eventNumber = events.displayedEventNumber
         navigator?.resume(eventNumber, map.id, map.name, hall, date.id, layouts)
     }
 
@@ -199,12 +195,6 @@ fun MapView(
         }
     }
 
-    LaunchedEffect(popoverPosition) {
-        if (scrollType == MapAutoScrollType.POPOVER) {
-            popoverPosition?.let { mapper.setScrollToPosition(it) }
-        }
-    }
-
     val currentMapImage = mapImage
     if (currentMapImage != null) {
         Box(
@@ -263,7 +253,6 @@ fun MapView(
 
                         MapPopoverLayer(
                             popoverData = data.copy(sourceRect = projectedRect),
-                            zoomScale = 1.0f,
                             canvasWidth = viewportSize.width,
                             canvasHeight = viewportSize.height,
                             mapper = mapper,
@@ -313,22 +302,20 @@ fun MapView(
                         database = database
                     )
 
-                    if (visitsState != null && events != null) {
-                        val visits by visitsState.visits.collectAsState()
-                        MapVisitedLayer(
-                            layouts = layouts,
-                            visits = visits,
-                            favoriteItems = favoriteItems ?: emptyMap(),
-                            eventNumber = events.displayedEventNumber,
-                            spaceSize = spaceSize,
-                            canvasWidth = canvasWidth,
-                            canvasHeight = canvasHeight,
-                            database = database,
-                            darkenInDarkMode = darkenMapInDarkMode,
-                            excludedWebCatalogIDs = navigator?.route?.stops?.map { it.id }?.toSet()
-                                ?: emptySet()
-                        )
-                    }
+                    val visits by visitsState.visits.collectAsState()
+                    MapVisitedLayer(
+                        layouts = layouts,
+                        visits = visits,
+                        favoriteItems = favoriteItems ?: emptyMap(),
+                        eventNumber = events.displayedEventNumber,
+                        spaceSize = spaceSize,
+                        canvasWidth = canvasWidth,
+                        canvasHeight = canvasHeight,
+                        database = database,
+                        darkenInDarkMode = darkenMapInDarkMode,
+                        excludedWebCatalogIDs = navigator?.route?.stops?.map { it.id }?.toSet()
+                            ?: emptySet()
+                    )
 
                     if (navigator != null) {
                         MapRouteLayer(navigator, spaceSize, canvasWidth, canvasHeight)

@@ -12,9 +12,7 @@ struct MyView: View {
     @State var events: [ComiketEvent] = []
 
     @State var userInfo: UserInfo.Response?
-    @State var userEvents: [UserCircle.Response.Circle] = []
 
-    @State var eventData: WebCatalogEvent.Response?
     @State var eventDates: [Int: Date]?
     @State var eventCoverImage: UIImage?
     @State var eventTitle: String?
@@ -26,9 +24,7 @@ struct MyView: View {
     @State var participationForNotifier: String?
 
     @State var isInitialLoadCompleted: Bool = false
-    @State var isDeletingAccount: Bool = false
 
-    @AppStorage(wrappedValue: false, "Database.Initialized") var isDatabaseInitialized: Bool
     @AppStorage("My.LastKnownNickname") var lastKnownNickname: String?
     @AppStorage(wrappedValue: 0, "My.LastKnownPID") var lastKnownPID: Int
 
@@ -111,27 +107,23 @@ struct MyView: View {
         }
     }
 
-    func reloadDataInBackground(forceReload: Bool = false) {
+    func reloadDataInBackground() {
         if authenticator.effectiveOnlineState == .offline {
             Task {
                 await reloadLocalData()
             }
             return
         }
-        if let token = authenticator.token, !token.accessToken.isEmpty,
-           forceReload || userInfo == nil || userEvents.isEmpty || eventData == nil || eventDates == nil {
-            Task.detached {
+        if let token = authenticator.token, !token.accessToken.isEmpty {
+            Task {
                 await reloadData(using: token)
-                await MainActor.run {
-                     withAnimation(.smooth.speed(2.0)) {
-                         events = database.events()
-                         eventTitle = events.first(where: {
-                             $0.eventNumber == planner.activeEventNumber
-                         })?.name
-                         isInitialLoadCompleted = true
-                     }
-                }
-
+                 withAnimation(.smooth.speed(2.0)) {
+                     events = database.events()
+                     eventTitle = events.first(where: {
+                         $0.eventNumber == planner.activeEventNumber
+                     })?.name
+                     isInitialLoadCompleted = true
+                 }
             }
         }
     }
@@ -156,20 +148,17 @@ struct MyView: View {
     func refreshUserInfo() async {
         guard let token = authenticator.token, !token.accessToken.isEmpty else { return }
         let userInfo = await User.info(authToken: token)
-        await MainActor.run {
-            if let userInfo {
-                lastKnownNickname = userInfo.nickname
-                lastKnownPID = userInfo.pid
-                withAnimation(.smooth.speed(2.0)) {
-                    self.userInfo = userInfo
-                }
+        if let userInfo {
+            lastKnownNickname = userInfo.nickname
+            lastKnownPID = userInfo.pid
+            withAnimation(.smooth.speed(2.0)) {
+                self.userInfo = userInfo
             }
         }
     }
 
     func reloadData(using token: OpenIDToken) async {
         let userInfo = await User.info(authToken: token)
-        let userEvents = await User.events(authToken: token)
 
         var eventDates: [Int: Date]?
 
@@ -178,20 +167,16 @@ struct MyView: View {
             eventDates = await actor.dates(for: eventNumber)
         }
 
-        await MainActor.run {
+        if let userInfo {
+            lastKnownNickname = userInfo.nickname
+            lastKnownPID = userInfo.pid
+        }
+        withAnimation(.smooth.speed(2.0)) {
             if let userInfo {
-                lastKnownNickname = userInfo.nickname
-                lastKnownPID = userInfo.pid
+                self.userInfo = userInfo
             }
-            withAnimation(.smooth.speed(2.0)) {
-                if let userInfo {
-                    self.userInfo = userInfo
-                }
-                self.userEvents = userEvents
-                self.eventData = eventData
-                self.eventDates = eventDates
-                self.eventCoverImage = database.coverImage()
-            }
+            self.eventDates = eventDates
+            self.eventCoverImage = database.coverImage()
         }
     }
 }

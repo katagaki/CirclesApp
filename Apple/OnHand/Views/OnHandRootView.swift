@@ -19,8 +19,6 @@ struct OnHandRootView: View {
 
 struct WaitingForPhoneView: View {
 
-    @Environment(OnHandStore.self) var store
-
     var body: some View {
         ContentUnavailableView {
             Label("OnHand.NoFavorites", systemImage: "iphone.gen3.radiowaves.left.and.right")

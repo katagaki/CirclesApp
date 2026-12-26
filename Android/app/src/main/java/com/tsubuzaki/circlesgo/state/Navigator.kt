@@ -138,8 +138,6 @@ class Navigator(
 
     val isActive: Boolean get() = route != null || isPlanning || isTrapped
 
-    val isCorporateGuide: Boolean get() = guideContext?.isCorporate == true
-
     val currentStep: RouteStep?
         get() = route?.steps?.getOrNull(stepIndex)
 
@@ -245,20 +243,12 @@ class Navigator(
 
     // Long Press
 
-    /**
-     * Holds a long-pressed spot, in the map's display coordinates, until the visitor says
-     * whether they are standing there or the way is closed there.
-     */
     fun hold(x: Float, y: Float, spaceSize: Int) {
         val scale = PLANNING_SPACE_SIZE / spaceSize
         selectedClosureID = null
         pendingPoint = RoutePoint(x * scale, y * scale)
     }
 
-    /**
-     * The aisle a closure at the long-pressed spot would seal, drawn before the visitor
-     * chooses to close it, so they can see which way it runs.
-     */
     val pendingClosureLine: Pair<RoutePoint, RoutePoint>?
         get() {
             val point = pendingPoint ?: return null
@@ -291,13 +281,14 @@ class Navigator(
      * boundary is taken as the middle of the overlap.
      */
     val hallBoundaries: List<Double>
-        get() = halls.zipWithNext { left, right -> (left.rect.maxX + right.rect.minX) / 2.0 }
+        get() = if (guideContext?.isCorporate == true || walkableMapKey?.startsWith(CORPORATE_MAP_KEY_PREFIX) == true) {
+            emptyList()
+        } else {
+            halls.zipWithNext { left, right -> (left.rect.maxX + right.rect.minX) / 2.0 }
+        }
 
-    /**
-     * Loads the halls of the open map, so their boundaries can be closed off before a
-     * route has been planned on it.
-     */
-    fun loadHalls(mapID: Int, hall: ComiketHall?, day: Int?) {
+    /** Runs before planning, so hall boundaries can be closed without a route. */
+    fun loadHalls(mapID: Int) {
         hallsJob?.cancel()
         hallsJob = scope.launch {
             val fetcher = DataFetcher(database.getTextDatabase())
@@ -305,10 +296,7 @@ class Navigator(
         }
     }
 
-    /**
-     * Loads the corporate floor plan as a walkable map, so closures and the origin pin work
-     * before a route has been planned on it.
-     */
+    /** Runs before planning, so closures and the origin pin work without a route. */
     fun loadCorporateMap(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
         hallsJob?.cancel()
         hallsJob = scope.launch {
@@ -354,10 +342,6 @@ class Navigator(
 
     // Closures
 
-    /**
-     * The way ahead is closed: seals off the aisle the current step turns into, or the
-     * stretch it walks if it ends at a stop, and plans again from where the step began.
-     */
     fun reportBlocked() {
         val route = route ?: return
         val step = currentStep ?: return
@@ -409,6 +393,7 @@ class Navigator(
         walkableMapKey = null
         pendingPoint = null
         selectedClosureID = null
+        origin = null
     }
 
     /**
@@ -519,10 +504,6 @@ class Navigator(
         ).save(context)
     }
 
-    /**
-     * Picks up the session left when the app last closed, once the map it was on is open
-     * again with its layouts loaded.
-     */
     fun resume(
         eventNumber: Int, mapID: Int, mapName: String, hall: ComiketHall, day: Int,
         layouts: Map<LayoutCatalogMapping, List<Int>>
@@ -539,18 +520,7 @@ class Navigator(
             visitedCircleIDs = session.visitedCircleIDs,
             colorPriority = session.colorPriority?.map { WebCatalogColor.fromValue(it) }
         )
-        remainingStopIDs = session.remainingStopIDs
-        closures = session.closures.filter { it.isActive }
-        origin = session.origin
-        val saved = session.route
-        if (saved == null || session.isTrapped || saved.steps.isEmpty()) {
-            plan()
-            return
-        }
-        route = saved
-        stepIndex = session.stepIndex.coerceIn(0, saved.steps.size - 1)
-        skippedSpaces = session.skippedSpaces
-        isFinished = session.isFinished
+        restore(session)
     }
 
     /** Picks up a corporate session left when the app last closed, once the booth map is open. */
@@ -567,6 +537,10 @@ class Navigator(
             corporateFloor = floor,
             corporateBooths = booths
         )
+        restore(session)
+    }
+
+    private fun restore(session: GuideSession) {
         remainingStopIDs = session.remainingStopIDs
         closures = session.closures.filter { it.isActive }
         origin = session.origin
@@ -766,9 +740,11 @@ class Navigator(
 
         const val CORPORATE_MAP_ID: Int = -1
 
+        private const val CORPORATE_MAP_KEY_PREFIX = "corporate-"
+
         private fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
 
-        private fun corporateMapKey(eventNumber: Int): String = "corporate-$eventNumber"
+        private fun corporateMapKey(eventNumber: Int): String = "$CORPORATE_MAP_KEY_PREFIX$eventNumber"
 
         private val LayoutCatalogMapping.opensSideways: Boolean
             get() = layoutType != LayoutType.A_ON_TOP && layoutType != LayoutType.A_ON_BOTTOM

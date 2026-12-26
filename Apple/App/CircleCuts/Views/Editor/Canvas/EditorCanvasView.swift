@@ -8,7 +8,6 @@ struct EditorCanvasView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // Canvas background
             canvasBackground
 
             // Background image (image area only, unless bleed)
@@ -77,13 +76,10 @@ struct EditorCanvasView: View {
                 .zIndex(isSelected ? 1 : 0)
             }
 
-            // Text area
             textAreaOverlay
 
-            // Checkbox area
             checkboxAreaOverlay
 
-            // Border
             canvasBorder
 
             // Space number (topmost layer)
@@ -141,31 +137,7 @@ struct EditorCanvasView: View {
     private var textAreaOverlay: some View {
         let template = editor.document.template
         guard template.textAreaEnabled else { return AnyView(EmptyView()) }
-        let border = template.outerBorderThickness
-        let textH = template.textAreaHeight
-        let textY: CGFloat
-        let textX: CGFloat
-        let textW: CGFloat
-        if template.textAreaPosition == .top {
-            textY = border
-            if template.checkboxAreaEnabled {
-                let boxTotalW = border + template.checkboxAreaSize.width
-                textX = boxTotalW
-                textW = canvasSize.width - boxTotalW - border
-            } else {
-                textX = border
-                textW = canvasSize.width - border * 2
-            }
-        } else if !template.textAreaHasTopBorder {
-            // Text area sits outside the outer border (e.g. Manga Report)
-            textY = canvasSize.height - textH
-            textX = 0
-            textW = canvasSize.width
-        } else {
-            textY = canvasSize.height - border - textH
-            textX = border
-            textW = canvasSize.width - border * 2
-        }
+        let rect = textAreaRect
         return AnyView(
             ZStack(alignment: .center) {
                 if !template.textAreaTransparent {
@@ -178,8 +150,8 @@ struct EditorCanvasView: View {
                         .strokeBorder(template.innerBorderColor.color, lineWidth: template.textAreaBorderThickness)
                 }
             }
-            .frame(width: textW, height: textH)
-            .offset(x: textX, y: textY)
+            .frame(width: rect.width, height: rect.height)
+            .offset(x: rect.minX, y: rect.minY)
         )
     }
 
@@ -215,7 +187,7 @@ struct EditorCanvasView: View {
         let spaceNum = editor.spaceNumber
         guard !spaceNum.text.isEmpty else { return AnyView(EmptyView()) }
 
-        let font = Font.custom(spaceNum.fontName, size: spaceNum.fontSize)
+        let font = Font.custom(spaceNum.fontName, fixedSize: spaceNum.fontSize)
         let color = spaceNum.color.color
 
         switch spaceNum.position {
@@ -325,10 +297,6 @@ extension EditorCanvasView {
     var imageAreaHeight: CGFloat {
         let template = editor.document.template
         let border = template.outerBorderThickness
-        if template.textAreaEnabled && !template.textAreaHasTopBorder && template.textAreaPosition == .bottom {
-            // Text area is outside the outer border
-            return canvasSize.height - template.textAreaHeight - border * 2
-        }
         let textH = template.textAreaEnabled ? template.textAreaHeight : 0
         return canvasSize.height - border * 2 - textH
     }

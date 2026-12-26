@@ -34,9 +34,14 @@ class AttachmentsCache(context: Context) {
         _version.value += 1
     }
 
-    fun load(file: File): Bitmap? {
+    /** Decodes a photo sampled down to at most twice [maxDimension] pixels on its long edge. */
+    fun load(file: File, maxDimension: Int = 512): Bitmap? {
         return try {
-            BitmapFactory.decodeFile(file.path)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDimension) sample *= 2
+            BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         } catch (e: Exception) {
             null
         }
@@ -46,9 +51,11 @@ class AttachmentsCache(context: Context) {
         val directory = dir(eventNumber, circleID)
         directory.mkdirs()
         val file = File(directory, "${System.currentTimeMillis()}-${UUID.randomUUID()}.jpg")
-        file.outputStream().use { stream ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream)
-        }
+        runCatching {
+            file.outputStream().use { stream ->
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream))
+            }
+        }.onFailure { file.delete() }.getOrThrow()
         _version.value += 1
     }
 

@@ -10,6 +10,5 @@ nonisolated struct EditorDocument: Sendable {
     var layers: [CanvasLayer] = []
     var spaceNumber: SpaceNumberInfo = SpaceNumberInfo()
     var exportSettings: ExportSettings = ExportSettings()
-
-    init() {}
+    var hasUnreadableLayers: Bool = false
 }

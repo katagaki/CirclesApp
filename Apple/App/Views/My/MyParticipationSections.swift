@@ -90,9 +90,7 @@ struct MyParticipationSections: View {
 
     func isNotificationPossible(_ date: Date) -> Bool {
         var calendar = Calendar.current
-        let dateFormatter = DateFormatter()
         calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        dateFormatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
 
         var components = calendar.dateComponents([.year, .month, .day], from: Date.now)
         components.hour = 17
@@ -131,6 +129,18 @@ struct MyParticipationSections: View {
         }
     }
 
+    private static var tokyo: TimeZone? { TimeZone(identifier: "Asia/Tokyo") }
+
+    /// The given time at the venue, on the day `date` falls on in the device's own time zone.
+    private func tokyoDate(on date: Date, hour: Int, minute: Int) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        var components = calendar.dateComponents([.year, .month, .day], from: date)
+        components.hour = hour
+        components.minute = minute
+        calendar.timeZone = Self.tokyo ?? .current
+        return calendar.date(from: components)
+    }
+
     func addToCalendar(dayID: Int) async {
         if let eventTitle, let eventDates, let date = eventDates[dayID],
            let participationInfo = planner.participationInfo(for: dayID),
@@ -150,47 +160,29 @@ struct MyParticipationSections: View {
                         event.title = "\(eventTitle) (\(nthDay))"
                     }
 
+                    let start = NotificationItem.entryTime(for: participationInfo)
+                    event.startDate = start.flatMap { tokyoDate(on: date, hour: $0.hour, minute: $0.minute) }
+
                     var eventNotes: String = ""
                     switch participationInfo {
-                    case "Early":
-                        event.startDate = Calendar.current.date(
-                            bySettingHour: 10, minute: 30, second: 0, of: date
-                        )
-                        eventNotes += String(localized: "Ticket.Early")
-                    case "ChangingRoom":
-                        event.startDate = Calendar.current.date(
-                            bySettingHour: 11, minute: 0, second: 0, of: date
-                        )
-                        eventNotes += String(localized: "Ticket.ChangingRoom")
-                    case "AM":
-                        event.startDate = Calendar.current.date(
-                            bySettingHour: 11, minute: 0, second: 0, of: date
-                        )
-                        eventNotes += String(localized: "Ticket.AM")
-                    case "PM":
-                        event.startDate = Calendar.current.date(
-                            bySettingHour: 12, minute: 30, second: 0, of: date
-                        )
-                        eventNotes += String(localized: "Ticket.PM")
-                    case "Circle":
-                        event.startDate = Calendar.current.date(
-                            bySettingHour: 8, minute: 0, second: 0, of: date
-                        )
-                        eventNotes += String(localized: "Ticket.Circle")
+                    case "Early": eventNotes += String(localized: "Ticket.Early")
+                    case "ChangingRoom": eventNotes += String(localized: "Ticket.ChangingRoom")
+                    case "AM": eventNotes += String(localized: "Ticket.AM")
+                    case "PM": eventNotes += String(localized: "Ticket.PM")
+                    case "Circle": eventNotes += String(localized: "Ticket.Circle")
                     default: break
                     }
                     eventNotes += "\n\nhttps://www.comiket.co.jp/"
                     event.notes = eventNotes
 
-                    event.endDate = Calendar.current.date(
-                        bySettingHour: 17, minute: 0, second: 0, of: date
-                    )
+                    event.endDate = tokyoDate(on: date, hour: 17, minute: 0)
+                    event.timeZone = Self.tokyo
 
                     event.url = URL(string: "circles-app://")
                     event.calendar = eventStore.defaultCalendarForNewEvents
                     try eventStore.save(event, span: .thisEvent)
                     try eventStore.commit()
-                    openURL(URL(string: "calshow:\(date.timeIntervalSinceReferenceDate)")!)
+                    openURL(URL(string: "calshow:\((event.startDate ?? date).timeIntervalSinceReferenceDate)")!)
                 }
             } catch {
                 debugPrint(error.localizedDescription)

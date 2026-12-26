@@ -23,8 +23,6 @@ class FavoritesState {
     private val _circles = MutableStateFlow<Map<String, List<ComiketCircle>>?>(null)
     val circles: StateFlow<Map<String, List<ComiketCircle>>?> = _circles
 
-    var invalidationID: String = ""
-
     fun setItems(items: List<UserFavorites.Response.FavoriteItem>) {
         _items.value = items
     }
@@ -41,11 +39,6 @@ class FavoritesState {
         _items.value = null
         _wcIDMappedItems.value = null
         _circles.value = null
-        invalidationID = ""
-    }
-
-    fun contains(webCatalogID: Int): Boolean {
-        return _items.value?.any { it.circle.webCatalogID == webCatalogID } == true
     }
 
     companion object {

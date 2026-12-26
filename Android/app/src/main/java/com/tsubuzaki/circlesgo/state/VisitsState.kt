@@ -29,16 +29,10 @@ class VisitsState(private val cache: VisitEntryCache) {
     fun toggleVisit(circleID: Int, eventNumber: Int) {
         if (isVisited(circleID, eventNumber)) {
             cache.delete(eventNumber, circleID)
+            reload()
         } else {
-            cache.insert(
-                VisitEntryCache.VisitEntry(
-                    eventNumber = eventNumber,
-                    circleID = circleID,
-                    visitDate = System.currentTimeMillis()
-                )
-            )
+            markVisited(circleID, eventNumber)
         }
-        reload()
     }
 
     fun markVisited(circleID: Int, eventNumber: Int) {

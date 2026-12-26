@@ -108,7 +108,7 @@ struct IPadRegisterView: View {
             Text("Register.Oshinagaki.Clear.Confirm.Message")
         }
         .fullScreenCover(isPresented: $showEdit) {
-            OshinagakiEditView(event: event, day: day)
+            OshinagakiEditView(event: event)
         }
         .sheet(isPresented: $showPayment) {
             PaymentSheet(cart: cart, event: event, day: day) { showPayment = false }
@@ -232,10 +232,8 @@ struct IPadRegisterView: View {
         guard let item else { return }
         defer { photosPick = nil }
         if let data = try? await item.loadTransferable(type: Data.self) {
-            await MainActor.run {
-                event.oshinagakiImage = data
-                try? context.save()
-            }
+            event.oshinagakiImage = data
+            try? context.save()
         }
     }
 

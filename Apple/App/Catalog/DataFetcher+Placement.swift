@@ -166,6 +166,7 @@ struct CircleSummary: Sendable, Hashable {
         let suffix = switch spaceNumberSuffix {
         case 0: "a"
         case 1: "b"
+        case 2: "c"
         default: ""
         }
         return "\(blockName)\(String(format: "%02d", spaceNumber))\(suffix)"

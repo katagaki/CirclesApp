@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 import AXiS
 
@@ -47,7 +46,6 @@ struct UnifiedControl: View {
                     }
             }
         }
-        .opacity(unifier.presentedControlMenu == nil ? 1.0 : 0.0)
     }
 
     // The control is hidden while a menu is open, so keep the anchor from drifting.

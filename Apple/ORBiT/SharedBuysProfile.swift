@@ -43,13 +43,7 @@ enum SharedBuysProfile {
 
     // MARK: Advertisement
 
-    /// The bytes a peer needs before it is worth connecting: the rolling tag that scopes
-    /// the advertisement to this room, and the digest of what the sender holds.
-    ///
-    /// Without the tag every nearby CiRCLES user connects and then fails the handshake,
-    /// which at a venue is a stream of connections that can only fail. The tag rotates
-    /// with the 15 minute window, so it scopes discovery without making a device
-    /// trackable across the day.
+    /// The rolling tag scopes discovery to this room without making a device trackable.
     static func advertisement(sessionKey: Data, digest: Data, at date: Date = .now) -> Data {
         var value = sessionTag(sessionKey: sessionKey, at: date)
         value.append(digest.prefix(4))
@@ -77,14 +71,7 @@ enum SharedBuysProfile {
     }
 }
 
-/// Proves both ends of a link hold the room key, over fresh nonces.
-///
-/// The old handshake was the advertisement's two tag bytes, which every scanner in range
-/// can read, so anyone could replay them and be taken for a member. Now the central
-/// sends a random challenge, the peripheral answers with its own nonce and a MAC over
-/// both, and the central confirms with a MAC under a different label, so neither answer
-/// can be reflected back as the other. Every frame fits the 20 bytes a link at the
-/// default MTU carries.
+/// Mutual proof of the room key. The two MAC labels differ so an answer cannot be reflected.
 enum SharedBuysHandshake {
 
     static let challengeMagic: UInt8 = 0x03
@@ -175,12 +162,7 @@ enum SharedBuysDigest {
     }
 }
 
-/// Picks a member's avatar colour from their nickname.
-///
-/// `hashValue` is seeded per process, so the same member drew a different colour on every
-/// phone and after every relaunch, which is exactly what an identity cue must not do.
-/// This is Java's `String.hashCode` — 31·h + code unit over UTF-16, wrapping at 32 bits —
-/// so iOS and Android land on the same index for the same nickname.
+/// Java's `String.hashCode`, so Android picks the same colour.
 public enum SharedBuysPalette {
 
     public static func index(for nickname: String, count: Int) -> Int {
@@ -193,12 +175,7 @@ public enum SharedBuysPalette {
 
 enum SharedBuysFraming {
 
-    /// Splits a payload into chunks that fit `limit` bytes of body each.
-    ///
-    /// `limit` comes from what the link actually negotiated, not from a constant: on a
-    /// connection stuck at the 23 byte default MTU, a 160 byte chunk was truncated to 20
-    /// bytes on the wire, the 4 byte header still parsed, reassembly "succeeded", and
-    /// the result was corrupt ciphertext with nothing to point at.
+    /// `limit` is the size the link negotiated; anything larger is silently truncated.
     static func chunks(of payload: Data, messageID: UInt8, limit: Int = SharedBuysProfile.maxPayloadPerChunk) -> [Data] {
         guard !payload.isEmpty, limit > 0 else { return [] }
         var slices: [Data] = []
@@ -208,9 +185,7 @@ enum SharedBuysFraming {
             slices.append(payload[index..<end])
             index = end
         }
-        // The chunk index and count are single bytes, so a message that needs more than
-        // 255 chunks cannot be described by this header at all. Sending it anyway
-        // overflowed the index and trapped on the 256th chunk.
+        // The chunk index and count are single bytes.
         guard slices.count <= 255 else { return [] }
         let count = UInt8(slices.count)
         return slices.enumerated().map { offset, slice in

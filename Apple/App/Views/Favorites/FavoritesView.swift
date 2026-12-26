@@ -23,8 +23,6 @@ struct FavoritesView: View {
     @State var listDisplayModeState: ListDisplayMode = .regular
     @State var gridColumnsState: Int = GridDisplayMode.medium.columns
 
-    @State var gridID = UUID()
-
     @AppStorage(wrappedValue: true, "Customization.DoubleTapToVisit") var isDoubleTapToVisitEnabled: Bool
 
     @Namespace var namespace
@@ -51,8 +49,8 @@ struct FavoritesView: View {
                     onSelect: { circle in
                         unifier.append(.namespacedCircleDetail(
                             circle: circle,
-                            previousCircle: { previousCircle(for: $0) },
-                            nextCircle: { nextCircle(for: $0) },
+                            previousCircle: { adjacentCircle(to: $0, offset: -1) },
+                            nextCircle: { adjacentCircle(to: $0, offset: 1) },
                             namespace: namespace
                         ))
                     },
@@ -62,7 +60,6 @@ struct FavoritesView: View {
                     },
                     onDoubleTapCorporate: doubleTapCorporateAction
                 )
-                .id(gridID)
             } else {
                 ProgressView("Favorites.Loading")
                     .frame(maxHeight: .infinity)
@@ -177,42 +174,15 @@ struct FavoritesView: View {
     }
 
     func mapIDsByBlockID() async -> [Int: Int] {
-        if !filters.mapIDsByBlockID.isEmpty {
-            return filters.mapIDsByBlockID
-        }
         let actor = DataFetcher(database: await database.newReadOnlyTextConnection())
         return await actor.mapIDsByBlockID()
     }
 
-    func previousCircle(for circle: ComiketCircle) -> ComiketCircle? {
-        if let favoriteCircles = favorites.circles {
-            let colors = WebCatalogColor.allCases.map({String($0.rawValue)})
-            for colorIndex in 0..<colors.count {
-                if let circles = favoriteCircles[colors[colorIndex]],
-                   let index = circles.firstIndex(of: circle) {
-                    if index > 0 {
-                        return circles[index - 1]
-                    } else {
-                        return nil
-                    }
-                }
-            }
-        }
-        return nil
-    }
-
-    func nextCircle(for circle: ComiketCircle) -> ComiketCircle? {
-        if let favoriteCircles = favorites.circles {
-            let colors = WebCatalogColor.allCases.map({String($0.rawValue)})
-            for colorIndex in 0..<colors.count {
-                if let circles = favoriteCircles[colors[colorIndex]],
-                   let index = circles.firstIndex(of: circle) {
-                    if index < circles.count - 1 {
-                        return circles[index + 1]
-                    } else {
-                        return nil
-                    }
-                }
+    func adjacentCircle(to circle: ComiketCircle, offset: Int) -> ComiketCircle? {
+        for color in WebCatalogColor.allCases {
+            if let circles = favorites.circles?[String(color.rawValue)],
+               let index = circles.firstIndex(of: circle) {
+                return circles.indices.contains(index + offset) ? circles[index + offset] : nil
             }
         }
         return nil
@@ -235,23 +205,13 @@ struct FavoritesView: View {
     var doubleTapCorporateAction: ((CorporateBooth) -> Void)? {
         if isDoubleTapToVisitEnabled {
             return { booth in
-                let boothID = booth.id
-                let eventNumber = planner.activeEventNumber
-                Task.detached {
-                    let actor = VisitActor(modelContainer: sharedModelContainer)
-                    await actor.toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
-                }
+                VisitActor.toggleInBackground(boothID: booth.id, eventNumber: planner.activeEventNumber)
             }
         }
         return nil
     }
 
     func toggleVisitState(circle: ComiketCircle) {
-        let circleID = circle.id
-        let eventNumber = planner.activeEventNumber
-        Task.detached {
-            let actor = VisitActor(modelContainer: sharedModelContainer)
-            await actor.toggleVisit(circleID: circleID, eventNumber: eventNumber)
-        }
+        VisitActor.toggleInBackground(circleID: circle.id, eventNumber: planner.activeEventNumber)
     }
 }

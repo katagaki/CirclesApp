@@ -62,9 +62,15 @@ actor SharedBuysAttestation {
             }
             return SharedBuysEvidence(keyID: key, assertion: assertion.base64URL)
         }
-        guard let object = try? await service.attestKey(key, clientDataHash: hash) else { return nil }
-        isEnrolled = true
-        return SharedBuysEvidence(keyID: key, attestation: object.base64URL)
+        do {
+            let object = try await service.attestKey(key, clientDataHash: hash)
+            isEnrolled = true
+            return SharedBuysEvidence(keyID: key, attestation: object.base64URL)
+        } catch {
+            // Apple asks for the same key again when only its server was unavailable.
+            if (error as? DCError)?.code != .serverUnavailable { invalidate() }
+            return nil
+        }
     }
 
     /// Drops the old key so the next connection can enroll with a fresh attestation.
@@ -74,11 +80,6 @@ actor SharedBuysAttestation {
     /// A bad or stale hello (HTTP 401) says nothing about the key, and dropping it there
     /// would burn a fresh attestation — which Apple rate-limits — on every retry.
     func invalidate() {
-        reset()
-    }
-
-    /// Drops the key as well, for when the key itself is what the relay rejected.
-    func reset() {
         isEnrolled = false
         keyID = nil
     }

@@ -13,13 +13,10 @@ struct MapPopoverDetail: View {
     @Environment(Events.self) var planner
     @Environment(UserSelections.self) var selections
 
-    @Environment(\.modelContext) var modelContext
-
     @State var selection: PopoverData?
 
     @State var circles: [ComiketCircle]?
 
-    @AppStorage(wrappedValue: false, "Customization.ShowWebCut") var showWebCut: Bool
     @AppStorage(wrappedValue: true, "Customization.DoubleTapToVisit") var isDoubleTapToVisitEnabled: Bool
 
     @Namespace var popoverNamespace
@@ -96,12 +93,10 @@ struct MapPopoverDetail: View {
                                 .contentShape(.rect)
                                 .onFastDoubleTap(doubleTap: {
                                     if isDoubleTapToVisitEnabled {
-                                        let circleID = circle.id
-                                        let eventNumber = planner.activeEventNumber
-                                        Task.detached {
-                                            let actor = VisitActor(modelContainer: sharedModelContainer)
-                                            await actor.toggleVisit(circleID: circleID, eventNumber: eventNumber)
-                                        }
+                                        VisitActor.toggleInBackground(
+                                            circleID: circle.id,
+                                            eventNumber: planner.activeEventNumber
+                                        )
                                     }
                                 }, singleTap: {
                                     if unifier.isMinimized {

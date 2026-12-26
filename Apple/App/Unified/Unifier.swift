@@ -195,12 +195,6 @@ class Unifier {
     }
 
     @MainActor
-    func collapse() {
-        guard displayMode == .sheet else { return }
-        selectedDetent = compactDetent
-    }
-
-    @MainActor
     func expand() {
         guard displayMode == .sheet, isMinimized else { return }
         selectedDetent = .height(360)
@@ -277,10 +271,5 @@ class Unifier {
                 current = .circles
             }
         }
-    }
-
-    @MainActor
-    func updateWindowSize(_ size: CGSize) {
-        windowSize = size
     }
 }

@@ -1,7 +1,13 @@
 package com.tsubuzaki.circlesgo.ui.circledetail
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -60,10 +67,22 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
+import com.tsubuzaki.circlesgo.ui.buys.BuyImageEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private fun decodeUpright(context: Context, uri: Uri): Bitmap {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, _, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    }
+    val bytes = checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
+    val bitmap = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+    return BuyImageEncoder.upright(bitmap, bytes)
+}
 
 @Composable
 fun CircleDetailAttachmentsSection(
@@ -95,13 +114,10 @@ fun CircleDetailAttachmentsSection(
     ) { uri ->
         if (uri != null) {
             try {
-                val source = ImageDecoder.createSource(context.contentResolver, uri)
-                val bitmap = ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
-                attachmentsCache.add(eventNumber, circleID, bitmap)
+                attachmentsCache.add(eventNumber, circleID, decodeUpright(context, uri))
             } catch (e: Exception) {
-                // Ignore unreadable images
+                Log.w("Attachments", "Failed to import image", e)
+                Toast.makeText(context, R.string.attachments_add_failed, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -180,7 +196,9 @@ fun CircleDetailAttachmentsSection(
     }
 
     viewerFile?.let { file ->
-        val bitmap = thumbnails[file.path]
+        val bitmap by produceState(thumbnails[file.path], file) {
+            value = withContext(Dispatchers.IO) { attachmentsCache.load(file, maxDimension = 2048) } ?: value
+        }
         Dialog(
             onDismissRequest = { viewerFile = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -191,12 +209,12 @@ fun CircleDetailAttachmentsSection(
                     .clickable { viewerFile = null },
                 contentAlignment = Alignment.Center
             ) {
-                if (bitmap != null) {
+                bitmap?.let { shown ->
                     val scope = rememberCoroutineScope()
                     val zoomScale = remember { Animatable(1f) }
                     val panOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
                     Image(
-                        bitmap = bitmap.asImageBitmap(),
+                        bitmap = shown.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier

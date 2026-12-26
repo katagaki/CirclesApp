@@ -131,7 +131,7 @@ struct BuysEditView: View {
             )
         }
         .fullScreenCover(item: Binding(
-            get: { cropImage.map { BuysCropItem(image: $0) } },
+            get: { cropImage.map { ExpandedBuyImage(image: $0) } },
             set: { if $0 == nil { cropImage = nil } }
         )) { cropItem in
             ImageCropView(
@@ -371,9 +371,16 @@ struct BuysEditView: View {
         if item.status != .pending {
             sharedBuys.setStatus(itemID: itemID, circleID: circleID, to: item.status.rawValue)
         }
-        if let data = item.imageData { applyPhoto(data, to: .shared(itemID)) }
-        BuysDatabase.shared.deleteItem(id: item.id, eventNumber: eventNumber)
-        reload()
+        guard let data = item.imageData else {
+            BuysDatabase.shared.deleteItem(id: item.id, eventNumber: eventNumber)
+            reload()
+            return
+        }
+        Task {
+            guard await sharePhoto(data, to: itemID) else { return }
+            BuysDatabase.shared.deleteItem(id: item.id, eventNumber: eventNumber)
+            reload()
+        }
     }
 
     /// A copy, not a move: removing something from a group list is what Delete is for.
@@ -397,6 +404,16 @@ struct BuysEditView: View {
         }
     }
 
+    @discardableResult
+    func sharePhoto(_ data: Data, to itemID: String) async -> Bool {
+        let encoded = await Task.detached(priority: .userInitiated) {
+            SharedBuyImageEncoder.webp(from: data)
+        }.value
+        guard let encoded else { return false }
+        sharedBuys.attachImage(encoded, to: itemID, circleID: circleID)
+        return true
+    }
+
     func applyPhoto(_ data: Data, to target: BuysEditTarget) {
         switch target {
         case .personal(let id):
@@ -405,14 +422,7 @@ struct BuysEditView: View {
             BuysDatabase.shared.updateItem(item, eventNumber: eventNumber)
             reload()
         case .shared(let id):
-            let session = sharedBuys
-            let circleID = circleID
-            Task {
-                let encoded = await Task.detached(priority: .userInitiated) {
-                    SharedBuyImageEncoder.webp(from: data)
-                }.value
-                if let encoded { session.attachImage(encoded, to: id, circleID: circleID) }
-            }
+            Task { await sharePhoto(data, to: id) }
         case .newPersonal, .newShared:
             break
         }
@@ -469,7 +479,10 @@ struct BuysEditPresenter: ViewModifier {
     @Environment(Unifier.self) var unifier
     @Environment(Events.self) var planner
 
-    let circle: ComiketCircle
+    var circle: ComiketCircle?
+    let circleID: Int
+    let circleName: String
+    let circleSpace: String?
     @Binding var isEditing: Bool
     @Binding var assigningItem: SharedBuyItem?
 
@@ -483,9 +496,9 @@ struct BuysEditPresenter: ViewModifier {
             .navigationDestination(isPresented: $isEditing) {
                 BuysEditView(
                     circle: circle,
-                    circleID: circle.id,
-                    circleName: circle.circleName,
-                    circleSpace: circle.spaceName(),
+                    circleID: circleID,
+                    circleName: circleName,
+                    circleSpace: circleSpace,
                     eventNumber: planner.activeEventNumber
                 )
                 .opacity(unifier.isMinimized ? 0.0 : 1.0)

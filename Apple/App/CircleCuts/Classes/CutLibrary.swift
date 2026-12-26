@@ -6,6 +6,7 @@ import Observation
 final class CutLibrary {
 
     var items: [CutLibraryItem] = []
+    var failure: CutFailure?
 
     private let fileManager = FileManager.default
     private var deletedIDs = Set<UUID>()
@@ -16,11 +17,16 @@ final class CutLibrary {
         return root.appendingPathComponent("CircleCuts", isDirectory: true)
     }
 
+    private var exportsDirectory: URL {
+        fileManager.temporaryDirectory.appendingPathComponent("CutExports", isDirectory: true)
+    }
+
     func item(id: UUID) -> CutLibraryItem? {
         items.first { $0.id == id }
     }
 
     func reload() {
+        try? fileManager.removeItem(at: exportsDirectory)
         let urls = (try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         items = urls
             .filter { $0.pathExtension == "cut" }
@@ -67,7 +73,8 @@ final class CutLibrary {
         }
 
         let meta = try await task.value
-        guard !deletedIDs.contains(cutID), activeSaveTasks[cutID] == completion else { return }
+        guard !deletedIDs.contains(cutID) else { return }
+        if let current = item(id: cutID), current.updatedAt > meta.updatedAt { return }
         let updatedItem = CutLibraryItem(
             id: meta.id,
             url: url,
@@ -92,6 +99,22 @@ final class CutLibrary {
             document.circleName = String(localized: "Cuts.Projects.DuplicateSuffix \(document.circleName)")
         }
         try await save(document, createdAt: Date())
+    }
+
+    func exportPackage(id: UUID) async throws -> URL {
+        guard let url = item(id: id)?.url else { throw CocoaError(.fileNoSuchFile) }
+        let previousTask = activeSaveTasks[id]
+        let directory = exportsDirectory
+        let task = Task.detached(priority: .userInitiated) {
+            await previousTask?.value
+            return try CutPackageCoder.exportCopy(of: url, in: directory)
+        }
+        let completion = Task { _ = try? await task.value }
+        activeSaveTasks[id] = completion
+        defer {
+            if activeSaveTasks[id] == completion { activeSaveTasks[id] = nil }
+        }
+        return try await task.value
     }
 
     func delete(_ item: CutLibraryItem) {

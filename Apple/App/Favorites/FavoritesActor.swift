@@ -233,6 +233,8 @@ actor FavoritesActor {
                 queryItems.append(URLQueryItem(name: key, value: value))
             }
             endpointComponents.queryItems = queryItems
+            endpointComponents.percentEncodedQuery = endpointComponents.percentEncodedQuery?
+                .replacingOccurrences(of: "+", with: "%2B")
         }
 
         if let endpoint = endpointComponents.url {

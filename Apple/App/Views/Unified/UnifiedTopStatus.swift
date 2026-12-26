@@ -22,7 +22,7 @@ struct UnifiedTopStatus: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8.0) {
-            UnifiedOfflineStatus()
+            UnifiedOfflineStatus(isVisible: isVisible)
             if !unifier.isOfflineStatusExpanded {
                 Spacer(minLength: 0.0)
             }

@@ -20,17 +20,15 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     // Canvas size in pixels
     var canvasSize: CGSize
 
-    // Borders
     var outerBorderThickness: CGFloat
-    var outerBorderColor: CodableColor
+    var outerBorderColor: CodableColor = CodableColor(color: UIColor.black)
     var innerBorderThickness: CGFloat
-    var innerBorderColor: CodableColor
+    var innerBorderColor: CodableColor = CodableColor(color: UIColor.black)
 
     // Checkbox area (space number area)
     var checkboxAreaEnabled: Bool
     var checkboxAreaSize: CGSize
 
-    // Text area
     var textAreaEnabled: Bool
     var textAreaHeight: CGFloat
     var textAreaPosition: TextAreaPosition
@@ -38,46 +36,7 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     var textAreaBorderThickness: CGFloat
     var textAreaHasTopBorder: Bool
 
-    // Header font name
     var headerFontName: String
-
-    init(
-        id: UUID = UUID(),
-        name: String,
-        displayName: String,
-        canvasSize: CGSize,
-        outerBorderThickness: CGFloat,
-        outerBorderColor: CodableColor = CodableColor(color: UIColor.black),
-        innerBorderThickness: CGFloat,
-        innerBorderColor: CodableColor = CodableColor(color: UIColor.black),
-        checkboxAreaEnabled: Bool,
-        checkboxAreaSize: CGSize,
-        textAreaEnabled: Bool,
-        textAreaHeight: CGFloat,
-        textAreaPosition: TextAreaPosition,
-        textAreaTransparent: Bool,
-        textAreaBorderThickness: CGFloat,
-        textAreaHasTopBorder: Bool,
-        headerFontName: String
-    ) {
-        self.id = id
-        self.name = name
-        self.displayName = displayName
-        self.canvasSize = canvasSize
-        self.outerBorderThickness = outerBorderThickness
-        self.outerBorderColor = outerBorderColor
-        self.innerBorderThickness = innerBorderThickness
-        self.innerBorderColor = innerBorderColor
-        self.checkboxAreaEnabled = checkboxAreaEnabled
-        self.checkboxAreaSize = checkboxAreaSize
-        self.textAreaEnabled = textAreaEnabled
-        self.textAreaHeight = textAreaHeight
-        self.textAreaPosition = textAreaPosition
-        self.textAreaTransparent = textAreaTransparent
-        self.textAreaBorderThickness = textAreaBorderThickness
-        self.textAreaHasTopBorder = textAreaHasTopBorder
-        self.headerFontName = headerFontName
-    }
 
     var localizedDisplayName: String {
         switch name {
@@ -89,7 +48,9 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
         default: return displayName
         }
     }
+}
 
+nonisolated extension CircleCutTemplate {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)

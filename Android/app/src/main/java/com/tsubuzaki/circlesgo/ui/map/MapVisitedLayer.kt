@@ -25,7 +25,6 @@ import com.tsubuzaki.circlesgo.data.local.VisitEntryCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.DataFetcher
 import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
-import com.tsubuzaki.circlesgo.database.types.LayoutType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -66,11 +65,7 @@ fun MapVisitedLayer(
             val favoriteResult = mutableListOf<RectF>()
             val plainResult = mutableListOf<RectF>()
             for ((layout, ids) in layouts) {
-                val sortedIDs = ids.sortedBy { suffixes[it] ?: 0 }
-                val orderedIDs = when (layout.layoutType) {
-                    LayoutType.A_ON_BOTTOM, LayoutType.A_ON_RIGHT -> sortedIDs.reversed()
-                    else -> sortedIDs
-                }
+                val orderedIDs = orderedBySpace(ids, layout, suffixes)
                 val count = orderedIDs.size
                 if (count == 0) continue
                 for ((index, id) in orderedIDs.withIndex()) {

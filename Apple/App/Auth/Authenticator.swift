@@ -12,7 +12,6 @@ class Authenticator {
     @ObservationIgnored let keychainAuthTokenKey: String = "CircleMsAuthToken"
     @ObservationIgnored let keychainClientKey: String = "OpenIDClientConfig"
     @ObservationIgnored let tokenExpiryDateKey: String = "Auth.TokenExpiryDate"
-    @ObservationIgnored let hasAuthenticatedOnceKey: String = "Auth.HasAuthenticatedOnce"
     @ObservationIgnored let lastSuccessfulAuthDateKey: String = "Auth.LastSuccessfulAuthDate"
     @ObservationIgnored let useWithoutAccountKey: String = "Auth.UseWithoutAccount"
     @ObservationIgnored let databaseInitializedKey: String = "Database.Initialized"
@@ -165,15 +164,6 @@ class Authenticator {
         }
     }
 
-    private func restoreClientFromKeychain() -> OpenIDClient? {
-        if let string = try? keychain.get(keychainClientKey),
-           let data = string.data(using: .utf8),
-           let client = try? JSONDecoder().decode(OpenIDClient.self, from: data) {
-            return client
-        }
-        return nil
-    }
-
     func setupReachability() {
         guard !hasStartedReachability else { return }
         hasStartedReachability = true
@@ -257,7 +247,6 @@ class Authenticator {
         if let storedToken, let storedExpiry, storedExpiry > .now {
             self.token = storedToken
             self.tokenExpiryDate = storedExpiry
-            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
             if UserDefaults.standard.object(forKey: lastSuccessfulAuthDateKey) == nil {
                 UserDefaults.standard.set(Date.now, forKey: lastSuccessfulAuthDateKey)
             }
@@ -269,7 +258,6 @@ class Authenticator {
             // and attempt to renew it rather than wiping credentials and forcing re-login.
             self.token = storedToken
             self.tokenExpiryDate = storedExpiry ?? .distantPast
-            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
             if isConnected {
                 Task { await refreshAuthenticationToken() }
             }
@@ -315,12 +303,9 @@ class Authenticator {
     func restoreAuthenticationFromKeychainAndDefaults() -> Bool {
         if let tokenExpiryDate = UserDefaults.standard.object(forKey: tokenExpiryDateKey) as? Date,
            tokenExpiryDate > .now,
-           let tokenInKeychain = try? keychain.get(keychainAuthTokenKey),
-           let tokenData = tokenInKeychain.data(using: .utf8),
-           let token = try? JSONDecoder().decode(OpenIDToken.self, from: tokenData) {
+           let token = loadStoredToken() {
             self.token = token
             self.tokenExpiryDate = tokenExpiryDate
-            UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
             return true
         }
         return false
@@ -416,13 +401,13 @@ class Authenticator {
         }
     }
 
-    func refreshAuthenticationToken() async {
+    func refreshAuthenticationToken(isBackground: Bool = false) async {
         if let activeRefreshTask {
             await activeRefreshTask.value
             return
         }
         let task = Task { @MainActor in
-            await performTokenRefresh(isBackground: false)
+            await performTokenRefresh(isBackground: isBackground)
         }
         activeRefreshTask = task
         await task.value
@@ -431,16 +416,7 @@ class Authenticator {
 
     func refreshAuthenticationTokenInBackground() async {
         guard !isOfflineModeActive && !isUsingWithoutAccount else { return }
-        if let activeRefreshTask {
-            await activeRefreshTask.value
-            return
-        }
-        let task = Task { @MainActor in
-            await performTokenRefresh(isBackground: true)
-        }
-        activeRefreshTask = task
-        await task.value
-        activeRefreshTask = nil
+        await refreshAuthenticationToken(isBackground: true)
     }
 
     private func performTokenRefresh(isBackground: Bool) async {
@@ -509,7 +485,6 @@ class Authenticator {
            let tokenString = String(data: tokenEncoded, encoding: .utf8) {
             try? keychain.set(tokenString, key: keychainAuthTokenKey)
         }
-        UserDefaults.standard.set(true, forKey: hasAuthenticatedOnceKey)
         UserDefaults.standard.set(Date.now, forKey: lastSuccessfulAuthDateKey)
         return true
     }

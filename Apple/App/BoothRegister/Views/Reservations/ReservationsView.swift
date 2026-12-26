@@ -14,14 +14,6 @@ struct ReservationsView: View {
 
     enum PickupFilter: Hashable, CaseIterable {
         case pending, done, all
-
-        var labelKey: LocalizedStringKey {
-            switch self {
-            case .pending: "Register.Reservations.Filter.Pending"
-            case .done:    "Register.Reservations.Filter.Done"
-            case .all:     "Register.Reservations.Filter.All"
-            }
-        }
     }
 
     var body: some View {
@@ -114,10 +106,6 @@ struct ReservationsView: View {
             Label("Register.Reservations.Add", systemImage: "plus")
         }
     }
-
-    private var allCount: Int { day.reservations.count }
-    private var pendingCount: Int { day.reservations.filter { !$0.pickedUp }.count }
-    private var pickedCount: Int { day.reservations.filter { $0.pickedUp }.count }
 
     private var filtered: [Reservation] {
         let sorted = day.reservations.sorted { $0.createdAt < $1.createdAt }

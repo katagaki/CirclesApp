@@ -1,4 +1,4 @@
-package com.tsubuzaki.circlesgo.ui.corporatedetail
+package com.tsubuzaki.circlesgo.ui.shared
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun CorporateDetailSection(
+fun InfoSection(
     title: String,
     content: String,
     modifier: Modifier = Modifier

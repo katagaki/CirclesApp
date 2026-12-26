@@ -20,7 +20,6 @@ struct MapView: View {
     @State private var loadedMapID: String?
 
     @AppStorage(wrappedValue: 1.0, "Map.ZoomScale") var zoomScale: Double
-    @AppStorage(wrappedValue: 3, "Map.ZoomDivisor") var zoomDivisor: Int
     @AppStorage(wrappedValue: false, "Map.ShowsGenreOverlays") var showGenreOverlay: Bool
     @AppStorage(wrappedValue: true, "Customization.UseHighResolutionMaps") var useHighResolutionMaps: Bool
     @AppStorage(wrappedValue: .popover, "Map.ScrollType") var scrollType: MapAutoScrollType
@@ -120,8 +119,7 @@ struct MapView: View {
             }
             loadedMapID = newID
             if let map = selections.map {
-                navigator.loadHalls(inMap: map.id, hall: ComiketHall(rawValue: map.filename),
-                                       day: selections.date?.id, database: database)
+                navigator.loadHalls(inMap: map.id, database: database)
             }
             reloadAll(requestID: newID)
         }

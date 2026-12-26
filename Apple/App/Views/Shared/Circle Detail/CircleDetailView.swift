@@ -14,7 +14,6 @@ struct CircleDetailView: View {
     @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
     @Environment(Database.self) var database
-    @Environment(Events.self) var planner
     @Environment(Mapper.self) var mapper
     @Environment(Unifier.self) var unifier
     @Environment(SharedBuysSession.self) var sharedBuys
@@ -47,8 +46,8 @@ struct CircleDetailView: View {
     @Namespace var namespace
 
     var visibleSections: [CircleDetailSection] {
-        let order = decodeSectionOrder(sectionOrderStorage)
-        let hidden = Set(decodeHiddenSections(hiddenSectionsStorage))
+        let order = CircleDetailSection.decodeOrder(sectionOrderStorage)
+        let hidden = Set(CircleDetailSection.decodeHidden(hiddenSectionsStorage))
         return order.filter { !hidden.contains($0) }
     }
 
@@ -56,7 +55,7 @@ struct CircleDetailView: View {
         List {
             Section {
                 CircleDetailHero(
-                    circle: $circle, extendedInformation: $extendedInformation,
+                    circle: $circle,
                     favoriteMemo: $favoriteMemo,
                     namespace: namespace
                 )
@@ -90,15 +89,19 @@ struct CircleDetailView: View {
                     isAddingAttachment = false
                 }
             )
+            .ignoresSafeArea()
         }
         .fullScreenCover(item: Binding(
-            get: { buysViewerImage.map { BuyImageViewerItem(image: $0) } },
+            get: { buysViewerImage.map { ExpandedBuyImage(image: $0) } },
             set: { if $0 == nil { buysViewerImage = nil } }
         )) { item in
             BuyItemImageViewer(image: item.image)
         }
         .modifier(BuysEditPresenter(
             circle: circle,
+            circleID: circle.id,
+            circleName: circle.circleName,
+            circleSpace: circle.spaceName(),
             isEditing: $isEditingBuys,
             assigningItem: $sharedAssigningItem
         ))
@@ -223,7 +226,7 @@ struct CircleDetailView: View {
         case .buys:
             if sharedBuys.isFeatureEnabled {
                 CircleDetailBuysSection(
-                    circle: circle,
+                    entryID: circle.id,
                     buysViewerImage: $buysViewerImage,
                     isEditingBuys: $isEditingBuys,
                     sharedAssigningItem: $sharedAssigningItem
@@ -234,26 +237,6 @@ struct CircleDetailView: View {
 }
 
 extension CircleDetailView {
-
-    func decodeSectionOrder(_ string: String) -> [CircleDetailSection] {
-        guard !string.isEmpty, let data = string.data(using: .utf8),
-              let rawValues = try? JSONDecoder().decode([Int].self, from: data) else {
-            return CircleDetailSection.defaultOrder
-        }
-        var sections = rawValues.compactMap { CircleDetailSection(rawValue: $0) }
-        for section in CircleDetailSection.allCases where !sections.contains(section) {
-            sections.append(section)
-        }
-        return sections
-    }
-
-    func decodeHiddenSections(_ string: String) -> [CircleDetailSection] {
-        guard !string.isEmpty, let data = string.data(using: .utf8),
-              let rawValues = try? JSONDecoder().decode([Int].self, from: data) else {
-            return []
-        }
-        return rawValues.compactMap { CircleDetailSection(rawValue: $0) }
-    }
 
     func prepareCircle() async {
         if let extendedInformation = circle.extendedInformation {
@@ -313,9 +296,6 @@ extension CircleDetailView {
         if let previousCircle {
             if let circle = previousCircle(circle) {
                 self.circle = circle
-                Task {
-                    await prepareCircle()
-                }
             } else {
                 isFirstCircleAlertShowing = true
             }
@@ -331,9 +311,6 @@ extension CircleDetailView {
         if let nextCircle {
             if let circle = nextCircle(circle) {
                 self.circle = circle
-                Task {
-                    await prepareCircle()
-                }
             } else {
                 isLastCircleAlertShowing = true
             }
@@ -349,9 +326,6 @@ extension CircleDetailView {
         let circles = database.circles([id])
         if circles.count == 1 {
             self.circle = circles.first ?? self.circle
-            Task {
-                await prepareCircle()
-            }
             return true
         } else {
             return false
@@ -364,9 +338,4 @@ extension CircleDetailView {
         }
         mapper.highlightTarget = circle
     }
-}
-
-struct BuysCropItem: Identifiable {
-    let id = UUID()
-    let image: UIImage
 }

@@ -2,6 +2,22 @@ package com.tsubuzaki.circlesgo.wayfinding
 
 class GridLabels(val values: IntArray, val count: Int) {
 
+    fun measured(rows: Int, columns: Int): Pair<IntArray, BooleanArray> {
+        val area = IntArray(count + 1)
+        val touchesBorder = BooleanArray(count + 1)
+        for (row in 0 until rows) {
+            for (column in 0 until columns) {
+                val label = values[row * columns + column]
+                if (label <= 0) continue
+                area[label] += 1
+                if (row == 0 || column == 0 || row == rows - 1 || column == columns - 1) {
+                    touchesBorder[label] = true
+                }
+            }
+        }
+        return area to touchesBorder
+    }
+
     companion object {
 
         /** Four-connected component labelling; labels start at 1 and 0 marks cells left out. */

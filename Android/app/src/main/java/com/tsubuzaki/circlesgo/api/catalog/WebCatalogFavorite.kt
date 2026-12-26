@@ -13,11 +13,4 @@ data class WebCatalogFavorite(
     @SerialName("update_date") val updateDate: String
 ) {
     fun webCatalogColor(): WebCatalogColor = WebCatalogColor.fromValue(color)
-
-    @Serializable
-    data class Request(
-        @SerialName("wcid") val webCatalogID: Int,
-        val color: Int,
-        val memo: String
-    )
 }
