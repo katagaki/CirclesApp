@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.TableRows
 import androidx.compose.material3.Icon
@@ -26,7 +27,8 @@ import com.tsubuzaki.circlesgo.state.UserSelections
 fun FavoritesToolbar(
     database: CatalogDatabase,
     filters: FavoritesFilters,
-    selections: UserSelections
+    selections: UserSelections,
+    onAddCircleClick: (() -> Unit)? = null
 ) {
     val displayMode by selections.favoritesDisplayMode.collectAsState()
 
@@ -39,6 +41,14 @@ fun FavoritesToolbar(
         FavoritesColorFilterButton(filters = filters, selections = selections)
         FavoritesHallFilterButton(database = database, filters = filters)
         Spacer(modifier = Modifier.weight(1f))
+        if (onAddCircleClick != null) {
+            IconButton(onClick = onAddCircleClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.custom_events_add_circle_title)
+                )
+            }
+        }
         IconButton(onClick = {
             selections.setFavoritesDisplayMode(
                 if (displayMode == CircleDisplayMode.GRID) CircleDisplayMode.LIST

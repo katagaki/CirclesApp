@@ -74,7 +74,7 @@ fun BuysView(
 
     val buysVersion by buysCache.version.collectAsState()
     val selectedDate by selections.date.collectAsState()
-    val eventNumber = events.activeEventNumber
+    val eventNumber = events.displayedEventNumber
 
     val entries by buysState.entries.collectAsState()
     val circlesByID by buysState.circlesByID.collectAsState()

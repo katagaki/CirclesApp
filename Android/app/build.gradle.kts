@@ -38,7 +38,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 5
-        versionName = "109.3.1"
+        versionName = "109.5"
         buildConfigField("String", "PLAY_PROJECT_NUMBER", "\"${playProjectNumber()}\"")
         buildConfigField("boolean", "SHARED_BUYS_BLUETOOTH", "false")
     }
@@ -76,6 +76,9 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
     packaging {
         resources {
@@ -143,4 +146,9 @@ dependencies {
     implementation(libs.material3)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
+
+    // Unit tests
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -268,6 +268,11 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
      * The minted name is dropped too: coming back as a guest later is a new session with
      * a new member, not a resumption of the old one.
      */
+    /** Shows the rest of the app without leaving the room, which comes back with the next launch. */
+    fun stepOutOfGuestMode() {
+        isGuest = false
+    }
+
     fun exitGuestMode() {
         leave()
         context.getSharedPreferences("circles", Context.MODE_PRIVATE)

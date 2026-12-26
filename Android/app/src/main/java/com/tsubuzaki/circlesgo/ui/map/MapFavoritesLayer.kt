@@ -79,7 +79,7 @@ fun MapFavoritesLayer(
 
                 for ((index, id) in orderedIDs.withIndex()) {
                     val color = mapping[id] ?: continue
-                    val rect = getGenericRect(layout, index, count, spaceSize)
+                    val rect = layout.rect(spaceSize, index, count)
                     result.getOrPut(color) { mutableListOf() }.add(rect)
                 }
             }
@@ -102,35 +102,6 @@ fun MapFavoritesLayer(
                     size = Size(rect.width().dp.toPx(), rect.height().dp.toPx())
                 )
             }
-        }
-    }
-}
-
-fun getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int, spaceSize: Int): RectF {
-    val castSpaceSize = spaceSize.toFloat()
-    val baseX = layout.positionX.toFloat()
-    val baseY = layout.positionY.toFloat()
-    val idx = index.toFloat()
-
-    return when (layout.layoutType) {
-        LayoutType.A_ON_LEFT, LayoutType.A_ON_RIGHT, LayoutType.UNKNOWN -> {
-            val rectWidth = castSpaceSize / total.toFloat()
-            RectF(
-                baseX + idx * rectWidth,
-                baseY,
-                baseX + idx * rectWidth + rectWidth,
-                baseY + castSpaceSize
-            )
-        }
-
-        LayoutType.A_ON_TOP, LayoutType.A_ON_BOTTOM -> {
-            val rectHeight = castSpaceSize / total.toFloat()
-            RectF(
-                baseX,
-                baseY + idx * rectHeight,
-                baseX + castSpaceSize,
-                baseY + idx * rectHeight + rectHeight
-            )
         }
     }
 }

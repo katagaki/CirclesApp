@@ -23,6 +23,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.CompositionLocalProvider
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapLink
+import com.tsubuzaki.circlesgo.ui.customevents.SharedMapImportHost
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.data.local.FavoritesCache
@@ -30,6 +33,7 @@ import com.tsubuzaki.circlesgo.data.local.VisitEntryCache
 import com.tsubuzaki.circlesgo.data.local.CorporateCache
 import com.tsubuzaki.circlesgo.state.CorporateState
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
@@ -68,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private var authenticator: Authenticator? = null
     private var sharedBuys: SharedBuysSession? = null
     private var unifierState: Unifier? = null
+    private var demoStateHolder: DemoState? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +91,8 @@ class MainActivity : ComponentActivity() {
         val catalogCache = CatalogCache()
         val oasis = Oasis()
         val demoState = DemoState(this)
+        demoStateHolder = demoState
+        val customEvents = CustomEventStore(this)
 
         val favoritesCache = FavoritesCache(this)
         val favoritesAPI = FavoritesAPI(favoritesCache)
@@ -111,7 +118,7 @@ class MainActivity : ComponentActivity() {
             demoState = demoState
         )
 
-        val hasDeepLink = intent.data?.scheme == "circles-app"
+        val hasDeepLink = intent.data?.scheme == "circles-app" || intent.data?.host == "circles.ktgk.app"
         sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 
@@ -130,7 +137,8 @@ class MainActivity : ComponentActivity() {
                     LocalEvents provides events,
                     LocalSharedBuys provides sharedBuys,
                     LocalNavigator provides navigator,
-                    LocalCorporate provides corporate
+                    LocalCorporate provides corporate,
+                    LocalCustomEventStore provides customEvents
                 ) {
                     val corporateLoadCount by database.corporate.loadCount.collectAsState()
                     LaunchedEffect(corporateLoadCount) {
@@ -148,6 +156,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         val isAuthenticating by auth.isAuthenticating.collectAsState()
+                        val isUsingWithoutAccount by auth.isUsingWithoutAccount.collectAsState()
                         val isReady by auth.isReady.collectAsState()
                         val token by auth.token.collectAsState()
 
@@ -224,10 +233,45 @@ class MainActivity : ComponentActivity() {
                             )
                         } else if (!isReady) {
                             return@Surface
+                        } else if (isUsingWithoutAccount) {
+                            val customRevision by customEvents.revision.collectAsState()
+                            val activeCustomId by customEvents.activeEventId.collectAsState()
+                            LaunchedEffect(activeCustomId, customRevision) {
+                                dataManager.reloadCustomEvent(customEvents)
+                            }
+
+                            UnifiedView(
+                                unifier = unifier,
+                                mapper = mapper,
+                                database = database,
+                                selections = selections,
+                                events = events,
+                                favorites = favorites,
+                                catalogCache = catalogCache,
+                                oasis = oasis,
+                                favoritesAPI = favoritesAPI,
+                                authenticator = auth,
+                                buysCache = buysCache,
+                                visitsState = visitsState,
+                                attachmentsCache = attachmentsCache,
+                                onLogout = {
+                                    events.displayCatalog()
+                                    database.reset()
+                                    favorites.reset()
+                                    selections.resetSelections()
+                                    catalogCache.invalidate()
+                                    unifier.clearSheetContent()
+                                    unifier.close()
+                                    auth.exitWithoutAccount()
+                                }
+                            )
                         } else if (isAuthenticating || token == null) {
                             LoginView(
                                 authURL = { auth.authURL },
-                                onGuestTapped = { buys?.enterGuestMode() }
+                                onWithoutAccountTapped = {
+                                    if (buys?.isGuest == true) buys.exitGuestMode()
+                                    auth.enterWithoutAccount()
+                                }
                             )
                         } else {
                             var hasTriggeredInitialLoad by rememberSaveable {
@@ -298,6 +342,17 @@ class MainActivity : ComponentActivity() {
                             DataUpdateFailedDialog(dataManager = dataManager)
                         }
                     }
+
+                    SharedMapImportHost(
+                        unifier = unifier,
+                        customEvents = customEvents,
+                        authenticator = auth,
+                        onClosed = ::forgetMapLink,
+                        onImported = {
+                            if (buys?.isGuest == true) buys.stepOutOfGuestMode()
+                            auth.enterWithoutAccount()
+                        }
+                    )
                 }
             }
         }
@@ -325,7 +380,18 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLink(intent: Intent) {
         intent.data?.let { uri ->
+            SharedMapLink.request(uri)?.let { request ->
+                if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                    setIntent(intent)
+                    unifierState?.requestSharedMapImport(request)
+                }
+                return
+            }
             val session = sharedBuys
+            if (uri.scheme == "circles-app" && BuildConfig.DEBUG && uri.host == "demo") {
+                demoStateHolder?.activate()
+                return
+            }
             if (uri.scheme == "circles-app" && session != null) {
                 when (uri.host) {
                     "buys-selftest" -> {
@@ -371,6 +437,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Keeps a finished map link from opening again when the activity is recreated. */
+    private fun forgetMapLink() {
+        if (intent.data?.let(SharedMapLink::request) != null) intent = Intent(intent).setData(null)
     }
 
     private fun requestBluetoothPermissions(session: SharedBuysSession) {

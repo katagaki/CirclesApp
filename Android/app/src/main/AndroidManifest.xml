@@ -39,6 +39,16 @@
             android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity"
             tools:remove="android:screenOrientation" />
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode"
@@ -55,6 +65,19 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="circles-app" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="circles.ktgk.app"
+                    android:pathPrefix="/m/" />
+                <data
+                    android:scheme="https"
+                    android:host="circles.ktgk.app"
+                    android:pathPrefix="/g/" />
             </intent-filter>
         </activity>
         <service

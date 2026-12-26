@@ -1,5 +1,6 @@
 package com.tsubuzaki.circlesgo.database.tables
 
+import android.graphics.RectF
 import com.tsubuzaki.circlesgo.database.types.LayoutType
 
 data class LayoutCatalogMapping(
@@ -7,19 +8,36 @@ data class LayoutCatalogMapping(
     val spaceNumber: Int,
     val positionX: Int,
     val positionY: Int,
-    val layoutType: LayoutType
+    val layoutType: LayoutType,
+    /** Set on custom maps, whose areas each have their own size. */
+    val width: Int? = null,
+    val height: Int? = null
 ) {
     fun viewID(): String = "$blockID,$spaceNumber"
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is LayoutCatalogMapping) return false
-        return blockID == other.blockID && spaceNumber == other.spaceNumber
-    }
+    fun rect(spaceSize: Int): RectF = RectF(
+        positionX.toFloat(),
+        positionY.toFloat(),
+        (positionX + (width ?: spaceSize)).toFloat(),
+        (positionY + (height ?: spaceSize)).toFloat()
+    )
 
-    override fun hashCode(): Int {
-        var result = blockID
-        result = 31 * result + spaceNumber
-        return result
+    /** The part of the space one of its circles takes up, counted from the left or the top. */
+    fun rect(spaceSize: Int, index: Int, total: Int): RectF {
+        val rect = rect(spaceSize)
+        when (layoutType) {
+            LayoutType.A_ON_LEFT, LayoutType.A_ON_RIGHT, LayoutType.UNKNOWN -> {
+                val width = rect.width() / total
+                rect.left += index * width
+                rect.right = rect.left + width
+            }
+
+            LayoutType.A_ON_TOP, LayoutType.A_ON_BOTTOM -> {
+                val height = rect.height() / total
+                rect.top += index * height
+                rect.bottom = rect.top + height
+            }
+        }
+        return rect
     }
 }

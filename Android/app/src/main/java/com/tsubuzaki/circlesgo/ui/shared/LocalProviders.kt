@@ -2,6 +2,7 @@ package com.tsubuzaki.circlesgo.ui.shared
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import com.tsubuzaki.circlesgo.state.CorporateState
@@ -28,3 +29,5 @@ val LocalSharedBuys = staticCompositionLocalOf<SharedBuysSession?> { null }
 val LocalNavigator = staticCompositionLocalOf<Navigator?> { null }
 
 val LocalCorporate = staticCompositionLocalOf<CorporateState?> { null }
+
+val LocalCustomEventStore = staticCompositionLocalOf<CustomEventStore?> { null }

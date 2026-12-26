@@ -65,12 +65,14 @@ class DataFetcher(private val database: SQLiteDatabase?) {
                             spaceNumber = layout.spaceNumber,
                             positionX = if (useHighResolutionMaps) layout.hdPosition.x else layout.position.x,
                             positionY = if (useHighResolutionMaps) layout.hdPosition.y else layout.position.y,
-                            layoutType = layout.layout
+                            layoutType = layout.layout,
+                            width = layout.width,
+                            height = layout.height
                         )
                     )
                 }
             }
-            result
+            result.distinctBy { it.viewID() }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to fetch layout mappings", e)
             emptyList()

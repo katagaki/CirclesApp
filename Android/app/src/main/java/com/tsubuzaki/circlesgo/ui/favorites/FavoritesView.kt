@@ -9,7 +9,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,6 +37,7 @@ import com.tsubuzaki.circlesgo.ui.catalog.CircleGrid
 import com.tsubuzaki.circlesgo.ui.catalog.CircleList
 import com.tsubuzaki.circlesgo.ui.catalog.ColorGroupedCircleGrid
 import com.tsubuzaki.circlesgo.ui.catalog.ColorGroupedCircleList
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,6 +60,12 @@ fun FavoritesView(
     val displayMode by selections.favoritesDisplayMode.collectAsState()
     val selectedDate by selections.date.collectAsState()
     val authToken by authenticator.token.collectAsState()
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+    val customEvents = LocalCustomEventStore.current
+    val customEventList = customEvents?.events?.collectAsState()?.value ?: emptyList()
+    val activeCustomEventId = customEvents?.activeEventId?.collectAsState()?.value
+    val activeCustomEvent = customEventList.firstOrNull { it.id == activeCustomEventId }
+        ?: customEventList.firstOrNull()
 
     val filteredColors by filters.colors.collectAsState()
     val filteredHalls by filters.halls.collectAsState()
@@ -75,9 +81,19 @@ fun FavoritesView(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        FavoritesToolbar(database = database, filters = filters, selections = selections)
+        FavoritesToolbar(
+            database = database,
+            filters = filters,
+            selections = selections,
+            onAddCircleClick = if (isUsingWithoutAccount && activeCustomEvent != null) {
+                { unifier.requestAddCircle() }
+            } else {
+                null
+            }
+        )
 
-        PullToRefreshBox(
+        FavoritesRefreshBox(
+            isEnabled = !isUsingWithoutAccount,
             isRefreshing = isRefreshing,
             onRefresh = {
                 val token = authToken

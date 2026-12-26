@@ -191,7 +191,7 @@ fun UnifiedPanel(
                                 database = database.corporate,
                                 selections = selections,
                                 unifier = unifier,
-                                eventNumber = events.activeEventNumber
+                                eventNumber = events.displayedEventNumber
                             ) else FavoritesView(
                                 database = database,
                                 favorites = favorites,
@@ -228,7 +228,7 @@ fun UnifiedPanel(
                                 database = database.corporate,
                                 selections = selections,
                                 unifier = unifier,
-                                eventNumber = events.activeEventNumber
+                                eventNumber = events.displayedEventNumber
                             ) else CatalogView(
                                 database = database,
                                 selections = selections,
@@ -269,7 +269,7 @@ fun UnifiedPanel(
                         unifier = unifier,
                         selections = selections,
                         mapper = mapper,
-                        eventNumber = events.activeEventNumber,
+                        eventNumber = events.displayedEventNumber,
                         buysCache = buysCache,
                         visibleHeight = visibleHeight
                     )

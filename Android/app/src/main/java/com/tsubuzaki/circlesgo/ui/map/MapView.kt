@@ -35,6 +35,7 @@ import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.state.VisitsState
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.LocalNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,27 +69,29 @@ fun MapView(
 
     val persistedZoom by selections.mapZoomLevel.collectAsState()
     val navigator = LocalNavigator.current
+    val customEvents = LocalCustomEventStore.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
     var genreImage by remember { mutableStateOf<Bitmap?>(null) }
     var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
 
-    val spaceSize = if (useHighResolutionMaps) 40 else 20
+    val customSpaceSize = selectedMap?.let { customEvents?.spaceSize(it.eventNumber, it.id) }
+    val spaceSize = customSpaceSize ?: if (useHighResolutionMaps) 40 else 20
 
     LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps) {
         val date = selectedDate
         val map = selectedMap
         if (date != null && map != null) {
             val hall = ComiketHall.fromValue(map.filename)
-            if (hall != null) {
-                val image = withContext(Dispatchers.Default) {
+            val image = withContext(Dispatchers.Default) {
+                if (hall != null) {
                     database.mapImage(hall.value, date.id, useHighResolutionMaps)
+                } else {
+                    database.commonImage(map.filename)
                 }
-                image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
-                mapImage = image
-            } else {
-                mapImage = null
             }
+            image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
+            mapImage = image
         } else {
             mapImage = null
         }
@@ -127,7 +130,7 @@ fun MapView(
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
         val hall = ComiketHall.fromValue(map.filename) ?: return@LaunchedEffect
-        val eventNumber = events?.activeEventNumber ?: return@LaunchedEffect
+        val eventNumber = events?.displayedEventNumber ?: return@LaunchedEffect
         navigator?.resume(eventNumber, map.id, map.name, hall, date.id, layouts)
     }
 
@@ -141,21 +144,20 @@ fun MapView(
         )
     }
 
-    LaunchedEffect(selectedDate, selectedMap, useHighResolutionMaps) {
+    LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps) {
         val map = selectedMap
         val date = selectedDate
         if (map != null && date != null) {
-            withContext(Dispatchers.IO) {
+            val loadedLayouts = withContext(Dispatchers.IO) {
                 val fetcher = DataFetcher(database.getTextDatabase())
                 val mappings = fetcher.layoutMappings(map.id, useHighResolutionMaps)
-                val layoutWebCatalogIDMappings: Map<LayoutCatalogMapping, List<Int>> =
-                    if (mappings.isNotEmpty()) {
-                        fetcher.layoutCatalogMappingToWebCatalogIDs(mappings, date.id)
-                    } else {
-                        emptyMap()
-                    }
-                mapper.setLayouts(layoutWebCatalogIDMappings)
+                if (mappings.isNotEmpty()) {
+                    fetcher.layoutCatalogMappingToWebCatalogIDs(mappings, date.id)
+                } else {
+                    emptyMap()
+                }
             }
+            mapper.setLayouts(loadedLayouts)
         } else {
             mapper.removeAllLayouts()
         }
@@ -317,7 +319,7 @@ fun MapView(
                             layouts = layouts,
                             visits = visits,
                             favoriteItems = favoriteItems ?: emptyMap(),
-                            eventNumber = events.activeEventNumber,
+                            eventNumber = events.displayedEventNumber,
                             spaceSize = spaceSize,
                             canvasWidth = canvasWidth,
                             canvasHeight = canvasHeight,

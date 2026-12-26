@@ -7,17 +7,23 @@ import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
+import com.tsubuzaki.circlesgo.api.catalog.UserFavorites
+import com.tsubuzaki.circlesgo.api.catalog.WebCatalogCircle
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogDatabase
+import com.tsubuzaki.circlesgo.api.catalog.WebCatalogFavorite
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogEvent
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.demo.DemoData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class DataManager(
@@ -59,8 +65,12 @@ class DataManager(
     private val _isDataUpdateFailed = MutableStateFlow(false)
     val isDataUpdateFailed: StateFlow<Boolean> = _isDataUpdateFailed
 
-    @Volatile
-    private var isReloadingData = false
+    private val isReloading = MutableStateFlow(false)
+    private var isReloadingData: Boolean
+        get() = isReloading.value
+        set(value) {
+            isReloading.value = value
+        }
 
     private var isDatabaseInitialized: Boolean
         get() = prefs.getBoolean(DATABASE_INITIALIZED_KEY, false)
@@ -84,6 +94,7 @@ class DataManager(
             pendingCorporateDownload = null
             _isCorporateDownloadPromptShowing.value = false
             _isCorporateDownloadFailed.value = false
+            events.displayCatalog()
             database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
             database.reset()
             if (forceDownload) {
@@ -167,12 +178,101 @@ class DataManager(
         _isDataUpdateFailed.value = false
     }
 
+    suspend fun reloadCustomEvent(customEvents: CustomEventStore) {
+        isReloading.first { !it }
+        isReloadingData = true
+
+        try {
+            val event = customEvents.activeEvent
+            events.displayCustomEvent(event?.eventNumber)
+            database.reset()
+            unifier.clearSheetContent()
+
+            if (event == null || event.maps.isEmpty()) {
+                selections.resetSelections()
+                favorites.reset()
+                catalogCache.invalidate()
+                return
+            }
+
+            customEvents.ensureDatabasesExist(event)
+            database.setTextDatabaseFile(customEvents.textDatabaseFile(event.eventNumber))
+            database.setImageDatabaseFile(customEvents.imageDatabaseFile(event.eventNumber))
+
+            val pendingMapId = customEvents.pendingMapId
+            customEvents.pendingMapId = null
+
+            val (dates, maps) = withContext(Dispatchers.IO) {
+                database.loadCommonImages()
+                database.loadCircleImages()
+                database.dates() to database.maps()
+            }
+
+            val favoriteItems = event.circles.map { circle ->
+                UserFavorites.Response.FavoriteItem(
+                    circle = WebCatalogCircle(
+                        webCatalogID = circle.id,
+                        name = circle.circleName,
+                        nameKana = "",
+                        circlemsID = "",
+                        cutURL = "",
+                        cutBaseURL = "",
+                        cutWebURL = "",
+                        cutWebUpdateDate = "",
+                        genre = "",
+                        url = circle.urlString,
+                        pixivURL = circle.pixivURLString,
+                        twitterURL = circle.twitterURLString,
+                        clipStudioURL = "",
+                        niconicoURL = "",
+                        tag = "",
+                        circleDescription = circle.descriptionText,
+                        onlineStores = emptyList(),
+                        updateID = "",
+                        updateDate = ""
+                    ),
+                    favorite = WebCatalogFavorite(
+                        webCatalogID = circle.id,
+                        circleName = circle.circleName,
+                        color = circle.colorRawValue,
+                        memo = circle.memo,
+                        updateDate = ""
+                    )
+                )
+            }
+            favorites.setItems(favoriteItems)
+            favorites.setWcIDMappedItems(favoriteItems.associateBy { it.circle.webCatalogID })
+
+            val targetCustomMap = pendingMapId?.let { id -> event.maps.firstOrNull { it.id == id } }
+                ?: selections.map.value?.let { current -> event.maps.firstOrNull { it.id == current.id } }
+                ?: event.maps.firstOrNull()
+            val targetMap = targetCustomMap?.let { cm -> maps.firstOrNull { it.id == cm.id } }
+                ?: maps.firstOrNull()
+            val targetDate = targetCustomMap?.let { cm -> dates.firstOrNull { it.id == cm.dayID } }
+                ?: dates.firstOrNull()
+
+            selections.setIsCorporate(false, persist = false)
+            if (targetDate != null) selections.setDate(targetDate)
+            if (targetMap != null) selections.setMap(targetMap)
+            catalogCache.invalidate()
+            unifier.show()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to reload custom event", e)
+        } finally {
+            oasis.close()
+            isReloadingData = false
+        }
+    }
+
     suspend fun reloadDemoData(eventNumber: Int) {
         if (isReloadingData) return
         isReloadingData = true
 
         try {
             demoState.selectedDataset = eventNumber
+            events.displayCatalog()
 
             database.useStoreDirectory(CatalogDatabase.DEMO_STORE)
             database.reset()
