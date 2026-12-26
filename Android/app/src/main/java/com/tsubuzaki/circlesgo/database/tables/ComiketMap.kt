@@ -14,7 +14,6 @@ data class ComiketMap(
     val configuration: MapConfiguration,
     val hdConfiguration: MapConfiguration,
     val rotation: Int,
-    var layouts: List<ComiketLayout>? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

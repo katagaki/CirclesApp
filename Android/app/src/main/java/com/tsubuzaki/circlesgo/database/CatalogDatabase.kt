@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.database
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,7 +13,6 @@ import com.tsubuzaki.circlesgo.database.tables.ComiketBlock
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircleExtendedInformation
 import com.tsubuzaki.circlesgo.database.tables.ComiketDate
-import com.tsubuzaki.circlesgo.database.tables.ComiketEvent
 import com.tsubuzaki.circlesgo.database.tables.ComiketGenre
 import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,8 +34,6 @@ class CatalogDatabase(private val context: Context) {
     private var imageDatabase: SQLiteDatabase? = null
     private var textDatabaseFile: File? = null
     private var imageDatabaseFile: File? = null
-
-    private val commonImages = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
     private val imageCache: LruCache<String, Bitmap> = run {
         val maxMemory = (Runtime.getRuntime().maxMemory() / 1024).toInt()
@@ -143,7 +141,6 @@ class CatalogDatabase(private val context: Context) {
         databaseInformation = null
         disconnect()
         corporate.reset()
-        commonImages.clear()
         imageCache.evictAll()
         dataStoreDir.deleteRecursively()
     }
@@ -163,7 +160,6 @@ class CatalogDatabase(private val context: Context) {
             imageDatabase?.close()
             imageDatabase = null
             imageDatabaseFile = null
-            commonImages.clear()
             imageCache.evictAll()
         }
 
@@ -187,7 +183,6 @@ class CatalogDatabase(private val context: Context) {
         disconnect()
         corporate.reset()
         imageCache.evictAll()
-        commonImages.clear()
     }
 
     fun setDatabaseInformation(info: WebCatalogDatabase) {
@@ -312,96 +307,33 @@ class CatalogDatabase(private val context: Context) {
         }
     }
 
-    fun genres(): List<ComiketGenre> {
-        val db = getTextDatabase() ?: return emptyList()
-        return try {
-            val cursor = db.rawQuery("SELECT * FROM ${ComiketGenre.TABLE_NAME}", null)
-            val result = mutableListOf<ComiketGenre>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(ComiketGenre.fromCursor(it))
-                }
-            }
-            result.sortedBy { it.id }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch genres", e)
-            emptyList()
-        }
-    }
+    fun genres(): List<ComiketGenre> =
+        fetchAll(ComiketGenre.TABLE_NAME, ComiketGenre::fromCursor).sortedBy { it.id }
 
-    fun blocks(): List<ComiketBlock> {
-        val db = getTextDatabase() ?: return emptyList()
-        return try {
-            val cursor = db.rawQuery("SELECT * FROM ${ComiketBlock.TABLE_NAME}", null)
-            val result = mutableListOf<ComiketBlock>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(ComiketBlock.fromCursor(it))
-                }
-            }
-            result.sortedBy { it.id }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch blocks", e)
-            emptyList()
-        }
-    }
+    fun blocks(): List<ComiketBlock> =
+        fetchAll(ComiketBlock.TABLE_NAME, ComiketBlock::fromCursor).sortedBy { it.id }
 
-    fun dates(): List<ComiketDate> {
-        val db = getTextDatabase() ?: return emptyList()
-        return try {
-            val cursor = db.rawQuery("SELECT * FROM ${ComiketDate.TABLE_NAME}", null)
-            val result = mutableListOf<ComiketDate>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(ComiketDate.fromCursor(it))
-                }
-            }
-            result.sortedBy { it.id }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch dates", e)
-            emptyList()
-        }
-    }
+    fun dates(): List<ComiketDate> =
+        fetchAll(ComiketDate.TABLE_NAME, ComiketDate::fromCursor).sortedBy { it.id }
 
-    fun maps(): List<ComiketMap> {
-        val db = getTextDatabase() ?: return emptyList()
-        return try {
-            val cursor = db.rawQuery("SELECT * FROM ${ComiketMap.TABLE_NAME}", null)
-            val result = mutableListOf<ComiketMap>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(ComiketMap.fromCursor(it))
-                }
-            }
-            result.sortedBy { it.id }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch maps", e)
-            emptyList()
-        }
-    }
+    fun maps(): List<ComiketMap> =
+        fetchAll(ComiketMap.TABLE_NAME, ComiketMap::fromCursor).sortedBy { it.id }
 
-    fun events(): List<ComiketEvent> {
+    private fun <T> fetchAll(table: String, transform: (Cursor) -> T): List<T> {
         val db = getTextDatabase() ?: return emptyList()
         return try {
-            val cursor = db.rawQuery("SELECT * FROM ${ComiketEvent.TABLE_NAME}", null)
-            val result = mutableListOf<ComiketEvent>()
-            cursor.use {
-                while (it.moveToNext()) {
-                    result.add(ComiketEvent.fromCursor(it))
+            db.rawQuery("SELECT * FROM $table", null).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(transform(cursor))
                 }
             }
-            result.sortedBy { it.eventNumber }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch events", e)
+            Log.e(TAG, "Failed to fetch $table", e)
             emptyList()
         }
     }
 
     // MARK: Images
-
-    fun coverImage(): Bitmap? = commonImage("0001")
-    fun blockImage(blockID: Int): Bitmap? = commonImage("B$blockID")
-    fun jikoCircleCutImage(): Bitmap? = commonImage("JIKO")
 
     fun mapImage(hall: String, day: Int, usingHighDefinition: Boolean): Bitmap? {
         val prefix = if (usingHighDefinition) "LWMP" else "WMP"
@@ -479,13 +411,6 @@ class CatalogDatabase(private val context: Context) {
 
     fun commonImage(imageName: String): Bitmap? {
         imageCache.get(imageName)?.let { return it }
-        commonImages[imageName]?.let { data ->
-            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
-            if (bitmap != null) {
-                imageCache.put(imageName, bitmap)
-            }
-            return bitmap
-        }
         val db = getImageDatabase() ?: return null
         return try {
             val cursor = db.rawQuery(

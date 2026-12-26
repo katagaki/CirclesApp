@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.ZipFile
@@ -45,11 +46,7 @@ class CatalogDatabaseDownloader(
         }
     }
 
-    /**
-     * Downloads the text and image databases for any event without
-     * repointing the active database connections. Used for downloading
-     * event data in the background while another event stays active.
-     */
+    /** Does not repoint the active connections. */
     suspend fun downloadEventData(
         event: WebCatalogEvent.Response.Event,
         databaseInformation: WebCatalogDatabase,
@@ -64,6 +61,30 @@ class CatalogDatabaseDownloader(
             updateProgress(progress?.let { 0.1 + it * 0.9 })
         }
         return textFile != null && imageFile != null
+    }
+
+    /**
+     * Downloads fresh copies of the text and image databases next to the current ones, and
+     * swaps them in only once both are complete. The databases must not be open.
+     */
+    suspend fun replaceEventData(
+        event: WebCatalogEvent.Response.Event,
+        authToken: OpenIDToken,
+        updateTextProgress: suspend (Double?) -> Unit,
+        updateImageProgress: suspend (Double?) -> Unit
+    ): Boolean = withContext(Dispatchers.IO) {
+        val information = fetchDatabaseInformation(event, authToken) ?: return@withContext false
+        val staging = File(catalogDatabase.dataStoreDir, "update")
+        staging.deleteRecursively()
+        try {
+            val files = listOf(
+                download(event, DatabaseType.TEXT, authToken, information, staging, updateTextProgress),
+                download(event, DatabaseType.IMAGES, authToken, information, staging, updateImageProgress)
+            ).map { it ?: return@withContext false }
+            files.all { it.renameTo(File(catalogDatabase.dataStoreDir, it.name)) }
+        } finally {
+            staging.deleteRecursively()
+        }
     }
 
     suspend fun refreshCorporateDatabase(
@@ -169,9 +190,9 @@ class CatalogDatabaseDownloader(
         type: DatabaseType,
         authToken: OpenIDToken,
         databaseInformationOverride: WebCatalogDatabase? = null,
+        dataStoreDir: File = catalogDatabase.dataStoreDir,
         updateProgress: suspend (Double?) -> Unit
     ): File? = withContext(Dispatchers.IO) {
-        val dataStoreDir = catalogDatabase.dataStoreDir
         val databaseFileName = catalogDatabase.getDatabaseFileName(event, type)
         val databaseFile = File(dataStoreDir, databaseFileName)
 
@@ -269,18 +290,24 @@ class CatalogDatabaseDownloader(
                             extractedFile = outFile
                         }
                         outFile.parentFile?.mkdirs()
-                        zip.getInputStream(entry).use { input ->
-                            FileOutputStream(outFile).use { output ->
-                                val buffer = ByteArray(8192)
-                                var len: Int
-                                while (input.read(buffer).also { len = it } != -1) {
-                                    output.write(buffer, 0, len)
-                                    extractedSize += len
-                                    if (totalSize > 0) {
-                                        updateProgress(extractedSize / totalSize)
+                        val partialFile = File("${outFile.path}.partial")
+                        try {
+                            zip.getInputStream(entry).use { input ->
+                                FileOutputStream(partialFile).use { output ->
+                                    val buffer = ByteArray(8192)
+                                    var len: Int
+                                    while (input.read(buffer).also { len = it } != -1) {
+                                        output.write(buffer, 0, len)
+                                        extractedSize += len
+                                        if (totalSize > 0) {
+                                            updateProgress(extractedSize / totalSize)
+                                        }
                                     }
                                 }
                             }
+                            if (!partialFile.renameTo(outFile)) throw IOException("Could not move ${outFile.name}")
+                        } finally {
+                            partialFile.delete()
                         }
                     }
                 }

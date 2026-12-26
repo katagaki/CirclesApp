@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.OnlineState
+import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogDatabase
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogEvent
 import com.tsubuzaki.circlesgo.data.local.WebCutImageCache
@@ -98,6 +99,7 @@ fun EventDataView(
     var activeDownloads by remember { mutableStateOf<Map<Int, Double?>>(emptyMap()) }
     var pendingSwitchEvent by remember { mutableStateOf<Int?>(null) }
     var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
+    var failedDownload by remember { mutableStateOf<PendingDownload?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
 
     val activeEventNumber = events.activeEventNumber
@@ -127,33 +129,30 @@ fun EventDataView(
         }
     }
 
+    fun requestDownload(event: WebCatalogEvent.Response.Event, token: OpenIDToken, isUpdate: Boolean) {
+        // Show the dialog at once; the size lookup can be slow or fail offline.
+        val pending = PendingDownload(
+            event = event,
+            info = null,
+            sizeBytes = null,
+            isEstimating = true,
+            isUpdate = isUpdate
+        )
+        pendingDownload = pending
+        scope.launch {
+            val info = downloader.fetchDatabaseInformation(event, token)
+            val size = info?.let { downloader.estimateDownloadSize(it) }
+            if (pendingDownload?.event?.number == event.number) {
+                pendingDownload = pending.copy(info = info, sizeBytes = size, isEstimating = false)
+            }
+        }
+    }
+
     fun requestDownload(row: EventDataRow) {
         val event = row.event ?: return
         val token = authToken ?: return
         if (activeDownloads.containsKey(event.number)) return
-
-        // Show the confirmation immediately, then resolve the expected size
-        // asynchronously so the dialog always appears, even offline or while
-        // the size lookup is still in flight.
-        pendingDownload = PendingDownload(
-            event = event,
-            info = null,
-            sizeBytes = null,
-            isEstimating = true
-        )
-        scope.launch {
-            val info = downloader.fetchDatabaseInformation(event, token)
-            val size = info?.let { downloader.estimateDownloadSize(it) }
-            // Only apply if the user is still looking at this event's dialog
-            if (pendingDownload?.event?.number == event.number) {
-                pendingDownload = PendingDownload(
-                    event = event,
-                    info = info,
-                    sizeBytes = size,
-                    isEstimating = false
-                )
-            }
-        }
+        requestDownload(event, token, isUpdate = false)
     }
 
     LaunchedEffect(isOasisShowing) {
@@ -162,25 +161,7 @@ fun EventDataView(
 
     fun requestUpdate(row: EventDataRow) {
         val event = row.event ?: events.activeEvent.value ?: return
-        val token = authToken ?: return
-        pendingDownload = PendingDownload(
-            event = event,
-            info = null,
-            sizeBytes = null,
-            isEstimating = true,
-            isUpdate = true
-        )
-        scope.launch {
-            val info = downloader.fetchDatabaseInformation(event, token)
-            val size = info?.let { downloader.estimateDownloadSize(it) }
-            if (pendingDownload?.isUpdate == true) {
-                pendingDownload = pendingDownload?.copy(
-                    info = info,
-                    sizeBytes = size,
-                    isEstimating = false
-                )
-            }
-        }
+        requestDownload(event, authToken ?: return, isUpdate = true)
     }
 
     fun startDownload(pending: PendingDownload) {
@@ -189,14 +170,18 @@ fun EventDataView(
         if (activeDownloads.containsKey(pending.event.number)) return
         activeDownloads = activeDownloads + (pending.event.number to 0.0)
         scope.launch {
-            downloader.downloadEventData(pending.event, info, token) { progress ->
+            val isDownloaded = downloader.downloadEventData(pending.event, info, token) { progress ->
                 withContext(Dispatchers.Main) {
                     activeDownloads = activeDownloads + (pending.event.number to progress)
                 }
             }
-            downloader.refreshCorporateDatabase(
-                pending.event, token, isActiveEvent = pending.event.number == activeEventNumber
-            )
+            if (isDownloaded) {
+                downloader.refreshCorporateDatabase(
+                    pending.event, token, isActiveEvent = pending.event.number == activeEventNumber
+                )
+            } else {
+                failedDownload = pending
+            }
             activeDownloads = activeDownloads - pending.event.number
             refreshLocalData()
         }
@@ -214,6 +199,27 @@ fun EventDataView(
             }
             refreshLocalData()
         }
+    }
+
+    failedDownload?.let { failed ->
+        AlertDialog(
+            onDismissRequest = { failedDownload = null },
+            title = { Text(stringResource(R.string.download_failed_title)) },
+            text = { Text(stringResource(R.string.download_failed_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    failedDownload = null
+                    startDownload(failed)
+                }) {
+                    Text(stringResource(R.string.retry))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { failedDownload = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     Column(
@@ -287,6 +293,7 @@ fun EventDataView(
                     EventRow(
                         row = activeRow,
                         isActive = true,
+                        isDownloading = false,
                         downloadProgress = null,
                         onTap = {},
                         onDelete = { deleteEventData(activeRow) }
@@ -311,6 +318,7 @@ fun EventDataView(
                     EventRow(
                         row = row,
                         isActive = false,
+                        isDownloading = activeDownloads.containsKey(row.number),
                         downloadProgress = activeDownloads[row.number],
                         onTap = {
                             if (activeDownloads.containsKey(row.number)) return@EventRow
@@ -449,12 +457,12 @@ private fun SectionFooter(text: String) {
 private fun EventRow(
     row: EventDataRow,
     isActive: Boolean,
+    isDownloading: Boolean,
     downloadProgress: Double?,
     onTap: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
-    val isDownloading = downloadProgress != null
 
     Row(
         modifier = Modifier
@@ -487,10 +495,9 @@ private fun EventRow(
         }
         when {
             isDownloading -> {
-                val progress = downloadProgress
-                if (progress != null) {
+                if (downloadProgress != null) {
                     CircularProgressIndicator(
-                        progress = { progress.toFloat().coerceIn(0f, 1f) },
+                        progress = { downloadProgress.toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp
                     )
@@ -509,7 +516,6 @@ private fun EventRow(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
-                // Deleting the currently selected event's data is not allowed
                 IconButton(
                     onClick = onDelete,
                     enabled = !isActive

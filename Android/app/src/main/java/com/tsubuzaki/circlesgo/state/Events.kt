@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 class Events(private val context: Context) {
 
@@ -18,7 +17,6 @@ class Events(private val context: Context) {
         private const val PREFS_NAME = "circles_prefs"
         private const val ACTIVE_EVENT_NUMBER_KEY = "Events.Active.Number"
         private const val ACTIVE_EVENT_IS_LATEST_KEY = "Events.Active.IsLatest"
-        private const val PARTICIPATION_KEY = "My.Participation"
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -67,13 +65,7 @@ class Events(private val context: Context) {
             activeEventNumber = number
             prefs.edit { putInt(ACTIVE_EVENT_NUMBER_KEY, activeEventNumber) }
 
-            val eventInList = eventData?.list?.firstOrNull { it.number == activeEventNumber }
-            if (eventInList != null) {
-                _activeEvent.value = WebCatalogEvent.Response.Event(
-                    id = eventInList.id,
-                    number = activeEventNumber
-                )
-            }
+            publishActiveEvent()
         }
     }
 
@@ -112,13 +104,15 @@ class Events(private val context: Context) {
         }
         isActiveEventLatest = activeEventNumber == data.latestEventNumber
 
-        val eventInList = data.list.firstOrNull { it.number == activeEventNumber }
-        if (eventInList != null) {
-            _activeEvent.value = WebCatalogEvent.Response.Event(
-                id = eventInList.id,
-                number = activeEventNumber
-            )
-        }
+        publishActiveEvent()
+    }
+
+    private fun publishActiveEvent() {
+        val event = eventData?.list?.firstOrNull { it.number == activeEventNumber } ?: return
+        _activeEvent.value = WebCatalogEvent.Response.Event(
+            id = event.id,
+            number = activeEventNumber
+        )
     }
 
     fun loadDemoData(activeEventNumber: Int, response: WebCatalogEvent.Response) {
@@ -143,15 +137,7 @@ class Events(private val context: Context) {
 
     fun updateActiveEvent(onlineState: OnlineState) {
         when (onlineState) {
-            OnlineState.ONLINE -> {
-                val eventInList = eventData?.list?.firstOrNull { it.number == activeEventNumber }
-                if (eventInList != null) {
-                    _activeEvent.value = WebCatalogEvent.Response.Event(
-                        id = eventInList.id,
-                        number = activeEventNumber
-                    )
-                }
-            }
+            OnlineState.ONLINE -> publishActiveEvent()
 
             OnlineState.OFFLINE -> {
                 _activeEvent.value = WebCatalogEvent.Response.Event(
@@ -162,36 +148,5 @@ class Events(private val context: Context) {
 
             OnlineState.UNDETERMINED -> {}
         }
-    }
-
-    fun participationInfo(day: Int): String? {
-        val participationJson = prefs.getString(PARTICIPATION_KEY, null) ?: return null
-        return try {
-            val json = JSONObject(participationJson)
-            val eventObj = json.optJSONObject(activeEventNumber.toString()) ?: return null
-            eventObj.optString(day.toString(), null)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    fun setParticipation(day: Int, value: String) {
-        val participationJson = prefs.getString(PARTICIPATION_KEY, null)
-        val json = if (participationJson != null) {
-            try {
-                JSONObject(participationJson)
-            } catch (e: Exception) {
-                JSONObject()
-            }
-        } else {
-            JSONObject()
-        }
-
-        val eventKey = activeEventNumber.toString()
-        val eventObj = json.optJSONObject(eventKey) ?: JSONObject()
-        eventObj.put(day.toString(), value)
-        json.put(eventKey, eventObj)
-
-        prefs.edit { putString(PARTICIPATION_KEY, json.toString()) }
     }
 }
