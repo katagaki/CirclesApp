@@ -5,6 +5,7 @@ import { GALLERY_HEADER } from "../src/admission";
 import { MAX_GALLERY_BYTES } from "../src/galleryMap";
 import { ascii, b64urlEncode } from "../src/proto";
 import { authKey, encodeJson, roomId } from "./client";
+import androidListing from "./gallery-listing.json";
 
 const HOST = "https://localhost";
 const DEV_TOKEN = "d".repeat(40);
@@ -102,6 +103,13 @@ describe("map gallery", () => {
     expect((await owner("DELETE", id, authKey())).status).toBe(404);
     expect((await owner("DELETE", id, key)).status).toBe(204);
     expect((await call(`/g/${id}`)).status).toBe(404);
+  });
+
+  it("accepts what the Android app publishes, with unnamed booths and named areas", async () => {
+    const [id, key] = [roomId(), authKey()];
+    expect((await owner("PUT", id, key, androidListing)).status).toBe(204);
+    await act(id, { action: "approve", submitted: await submitted(id) });
+    expect(await (await call(`/g/${id}.json`)).json()).toEqual(androidListing);
   });
 
   it("escapes published text", async () => {
