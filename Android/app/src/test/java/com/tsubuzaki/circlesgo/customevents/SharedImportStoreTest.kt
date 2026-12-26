@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.customevents
 
 import android.database.sqlite.SQLiteDatabase
+import android.graphics.Bitmap
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.customevents.CustomEventException.Reason
 import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapDestination
@@ -9,14 +10,17 @@ import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapStatus
 import com.tsubuzaki.circlesgo.customevents.sharing.GalleryMapMatcher
 import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapWriter
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class SharedImportStoreTest {
@@ -34,14 +38,14 @@ class SharedImportStoreTest {
         SharedMapDestination.Update(event.id, SharedMapStatus.of(shared, store.event(event.id)))
     )
 
-    private suspend fun imported(): CustomEvent {
+    private suspend fun imported(cut: Bitmap? = null): CustomEvent {
         val source = sharer.importEvent("Fes")
-        sharer.addCircle(source, "Shared Circle", penName = "Pen")
+        sharer.addCircle(source, "Shared Circle", penName = "Pen", cut = cut)
         return store.importSharedPackage(sharer.shared(sharer.event(source.id)), SharedMapDestination.NewEvent)
     }
 
-    private suspend fun annotated(): CustomEvent {
-        val event = imported()
+    private suspend fun annotated(sharedCut: Bitmap? = null): CustomEvent {
+        val event = imported(sharedCut)
         val circle = event.circles.single()
         store.saveCircle(
             event.id, circle.id, 1, 1, circle.blockID, circle.blockName, circle.spaceNumber, circle.spaceNumberSuffix,
@@ -88,6 +92,61 @@ class SharedImportStoreTest {
         assertEquals(before.revision!! + 1, after.revision)
         assertEquals(110, after.maps.single().spaces.first().x)
         assertEquals(2, after.circles.size)
+    }
+
+    private fun cutFile(circle: CustomCircle) = File(store.cutImagesDir, circle.cutImageFilename!!)
+
+    @Test
+    fun updatingKeepsAChosenCutWhenTheSenderAlsoHasOne() = runBlocking {
+        val before = annotated(sharedCut = image(mark = 120))
+        val chosen = before.circles.first { it.cutImageFilename != null }
+        val bytes = cutFile(chosen).readBytes()
+        val files = store.cutImagesDir.list()!!.toSet()
+        val shared = sharer.shared(sharer.activeEvent!!)
+        assertFalse(bytes.contentEquals(shared.cutImages.values.single().readBytes()))
+
+        repeat(2) {
+            update(shared, store.event(before.id))
+            val after = reopened(before.id)
+            assertKept(before, after)
+            assertArrayEquals(bytes, cutFile(after.circles.single { it.id == chosen.id }).readBytes())
+            assertEquals(files, store.cutImagesDir.list()!!.toSet())
+        }
+    }
+
+    @Test
+    fun updatingFillsInCutsForNewCirclesAndCirclesWithoutOne() = runBlocking {
+        val event = imported()
+        val mine = store.addCircle(event, "Mine", number = 2, memo = "my own")
+        val source = sharer.activeEvent!!
+        val circle = source.circles.single()
+        sharer.saveCircle(
+            source.id, circle.id, 1, 1, circle.blockID, circle.blockName, circle.spaceNumber, circle.spaceNumberSuffix,
+            circle.circleName, cutImage = image(mark = 120)
+        )
+        sharer.addCircle(source, "Added", number = 2, cut = image(mark = 180))
+        val shared = sharer.shared(sharer.activeEvent!!)
+        update(shared, store.event(event.id))
+
+        val after = reopened(event.id).circles.associateBy { it.circleName }
+        assertEquals(setOf("Shared Circle", "Mine", "Added"), after.keys)
+        for (incoming in shared.circles) {
+            assertArrayEquals(
+                shared.cutImages.getValue(incoming.id).readBytes(),
+                cutFile(after.getValue(incoming.circleName)).readBytes()
+            )
+        }
+        assertEquals(mine.id, after.getValue("Mine").id)
+        assertNull(after.getValue("Mine").cutImageFilename)
+    }
+
+    @Test
+    fun updatingReplacesACutWhoseFileIsMissing() = runBlocking {
+        val before = annotated(sharedCut = image(mark = 120))
+        val chosen = before.circles.first { it.cutImageFilename != null }
+        assertTrue(cutFile(chosen).delete())
+        update(sharer.shared(sharer.activeEvent!!), before)
+        assertNotNull(store.cutImage(reopened(before.id).circles.single { it.id == chosen.id }))
     }
 
     @Test

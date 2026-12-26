@@ -397,8 +397,13 @@ class CustomEventStore(context: Context) {
             circleIDs = shared.circles.associate { it.id to it.id }
         }
 
+        val keptCuts = merged.circles
+            .filter { circle -> circle.cutImageFilename?.let { File(cutImagesDir, it).exists() } == true }
+            .map { it.id }
+            .toSet()
         val newCuts = mutableMapOf<Int, String>()
         for ((incomingID, circleID) in circleIDs) {
+            if (circleID in keptCuts) continue
             val image = shared.cutImages[incomingID] ?: continue
             val filename = newCutFilename(merged.eventNumber, circleID)
             val file = changes.add(File(cutImagesDir, filename))
@@ -411,9 +416,7 @@ class CustomEventStore(context: Context) {
             },
             maps = merged.maps.map { it.copy(filename = maps.getValue(it.id)) },
             circles = merged.circles.map { circle ->
-                val filename = newCuts[circle.id] ?: return@map circle
-                circle.cutImageFilename?.let { changes.obsolete(File(cutImagesDir, it)) }
-                circle.copy(cutImageFilename = filename)
+                newCuts[circle.id]?.let { circle.copy(cutImageFilename = it) } ?: circle
             }
         )
         commit(event, changes, includeImages = true, showing = event.maps.first().id)
