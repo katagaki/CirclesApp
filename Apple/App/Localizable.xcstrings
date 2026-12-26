@@ -6898,6 +6898,41 @@
         }
       }
     },
+    "CustomEvents.DeleteEvent.PublishedMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All maps and circles in this event will be deleted, and the copies you shared online will be removed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このイベントのすべてのマップとサークルが削除され、オンラインで共有したマップも取り下げられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 행사의 모든 지도와 서클이 삭제되고 온라인으로 공유한 지도도 내려갑니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此活动中的所有地图和社团都将被删除，你在线共享的地图也会被撤下。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此活動中的所有地圖與社團都將被刪除，你在線上分享的地圖也會被撤下。"
+          }
+        }
+      }
+    },
     "CustomEvents.DeleteEvent.Title": {
       "extractionState": "manual",
       "localizations": {
@@ -6929,6 +6964,111 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除活動？"
+          }
+        }
+      }
+    },
+    "CustomEvents.DeleteEvent.WithdrawFailed.Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Anyway"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このまま削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래도 삭제"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要删除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要刪除"
+          }
+        }
+      }
+    },
+    "CustomEvents.DeleteEvent.WithdrawFailed.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The event was kept so you can try again. If you delete it anyway, the maps may stay online and can't be removed from this device."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度試せるように、イベントは残してあります。このまま削除すると、マップがオンラインに残り、このデバイスから取り下げられなくなる場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시도할 수 있도록 행사를 남겨 두었습니다. 그래도 삭제하면 지도가 온라인에 남아 이 기기에서 내릴 수 없게 될 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动已保留，以便你重试。如果仍要删除，地图可能会继续留在线上，且无法再从此设备撤下。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活動已保留，以便你重試。如果仍要刪除，地圖可能會繼續留在線上，且無法再從此裝置撤下。"
+          }
+        }
+      }
+    },
+    "CustomEvents.DeleteEvent.WithdrawFailed.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't Remove Shared Maps"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有したマップを取り下げられませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유한 지도를 내릴 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法撤下共享的地图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法撤下分享的地圖"
           }
         }
       }

@@ -911,7 +911,7 @@ blob     = nonce(12) ‖ AES-256-GCM(imageKey, nonce, aad: roomID(16) ‖ imageI
           o on put and del; n and e on put
 mapKey  = HKDF-SHA256(key, info: "circles-map/v1/link", len 32)
 blob    = nonce(12) ‖ AES-256-GCM(mapKey, nonce, aad: ascii(id), circlesmap) ‖ gcmTag(16)</pre>
-    <p>Success is 200 or 204. Errors use the <code>err</code> body: 401 <code>auth</code> stale claim, 403 <code>attest</code>, 404 <code>unknown</code> expired or deleted, 409 <code>owner</code>, 413 <code>size</code> over 10 MiB, 429 <code>rate</code>.</p>
+    <p>Success is 200 or 204. Errors use the <code>err</code> body: 401 <code>auth</code> stale claim, 403 <code>attest</code>, 404 <code>unknown</code> expired or deleted, 409 <code>owner</code>, 409 <code>stale</code> deleted while the <code>PUT</code> was in flight, 413 <code>size</code> over 10 MiB, 429 <code>rate</code>.</p>
   </section>
 
   <section id="rekey">

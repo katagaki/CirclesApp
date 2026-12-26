@@ -38,9 +38,9 @@ Create the bucket before deploying: `npx wrangler r2 bucket create circles-relay
 
 ## Map links
 
-A shared custom map is a `.circlesmap` file sealed by the app and stored under `m/<id>` in the same R2 bucket, with one `Drop` Durable Object per link holding its owner key and expiry. The decryption key is the fragment of the link, `https://circles.ktgk.app/m/<id>#<key>`, so browsers never send it here.
+A shared custom map is a `.circlesmap` file sealed by the app and stored under `m/<id>/<upload>` in the same R2 bucket, with one `Drop` Durable Object per link holding its owner key and expiry. The decryption key is the fragment of the link, `https://circles.ktgk.app/m/<id>#<key>`, so browsers never send it here.
 
-`PUT`, `GET` and `DELETE /m/<id>` need an `X-Circles-Drop` claim and attestation bound to it. A `GET` without a claim is a browser, and gets a page that opens the app instead of the file, so the relay cannot be used as a file host. The sharer picks the expiry, up to 90 days; the object's alarm deletes the file then. The owner key lets the sharer replace the map behind an existing link, or delete it early. Files over 10 MiB are refused from `Content-Length`, and one IP may upload 10 a minute (`DROP_LIMITER`).
+`PUT`, `GET` and `DELETE /m/<id>` need an `X-Circles-Drop` claim and attestation bound to it. A `GET` without a claim is a browser, and gets a page that opens the app instead of the file, so the relay cannot be used as a file host. The sharer picks the expiry, up to 90 days; the object's alarm deletes the file then. The owner key lets the sharer replace the map behind an existing link, or delete it early. Every upload writes its own object and is published only if the map was not deleted or replaced while it was in flight; the alarm sweeps objects left behind. Files over 10 MiB are refused from `Content-Length`, and one IP may upload 10 a minute (`DROP_LIMITER`).
 
 `/.well-known/apple-app-site-association` lets iOS open links with a complete key straight in the app, using the `APP_ATTEST_TEAM_ID` and `APP_ATTEST_BUNDLE_ID` vars. The page is for everyone else.
 

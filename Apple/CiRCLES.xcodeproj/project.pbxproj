@@ -105,6 +105,13 @@
 			remoteGlobalIDString = E4A769452C21A20A00BE3491;
 			remoteInfo = CiRCLES;
 		};
+		C1DE7E570000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E4A7693E2C21A20A00BE3491 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E4A769452C21A20A00BE3491;
+			remoteInfo = CiRCLES;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -168,6 +175,7 @@
 		E4D74B982C8D7D5B0014CD16 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		F1A0B0072F31700000000001 /* ShareWithCiRCLES.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareWithCiRCLES.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E6B68E7702898DF9EE0F132 /* AppStoreScreenshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppStoreScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1DE7E570000000000000001 /* CiRCLESTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CiRCLESTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -249,6 +257,11 @@
 			path = AppStoreScreenshots;
 			sourceTree = "<group>";
 		};
+		C1DE7E570000000000000002 /* CiRCLESTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CiRCLESTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -328,6 +341,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C1DE7E570000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -395,6 +415,7 @@
 				1298D61EBB64136051D35619 /* SharedBuysWidget.appex */,
 				9D631878DB8C8016D0BFE1C2 /* ORBiT.framework */,
 				4E6B68E7702898DF9EE0F132 /* AppStoreScreenshots.xctest */,
+				C1DE7E570000000000000001 /* CiRCLESTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -616,6 +637,27 @@
 			productReference = 4E6B68E7702898DF9EE0F132 /* AppStoreScreenshots.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C1DE7E570000000000000006 /* CiRCLESTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1DE7E57000000000000000B /* Build configuration list for PBXNativeTarget "CiRCLESTests" */;
+			buildPhases = (
+				C1DE7E570000000000000003 /* Sources */,
+				C1DE7E570000000000000004 /* Frameworks */,
+				C1DE7E570000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C1DE7E570000000000000008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C1DE7E570000000000000002 /* CiRCLESTests */,
+			);
+			name = CiRCLESTests;
+			productName = CiRCLESTests;
+			productReference = C1DE7E570000000000000001 /* CiRCLESTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -676,6 +718,7 @@
 				6B3D76C36CF42BDCD8B1F9AC /* SharedBuysWidget */,
 				CB6E13782F57B967C91DCC94 /* ORBiT */,
 				52EAF70B11E2ED09D5C7D361 /* AppStoreScreenshots */,
+				C1DE7E570000000000000006 /* CiRCLESTests */,
 			);
 		};
 /* End PBXProject section */
@@ -731,6 +774,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D0A9B6A6B531ECF376A380ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1DE7E570000000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -802,6 +852,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C1DE7E570000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -856,6 +913,11 @@
 			name = CiRCLES;
 			target = E4A769452C21A20A00BE3491 /* CiRCLES */;
 			targetProxy = 49B11AA02BB4D711EF7BB4B7 /* PBXContainerItemProxy */;
+		};
+		C1DE7E570000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E4A769452C21A20A00BE3491 /* CiRCLES */;
+			targetProxy = C1DE7E570000000000000007 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1554,6 +1616,44 @@
 			};
 			name = Debug;
 		};
+		C1DE7E57000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = YYM4Z6MU8F;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.CiRCLES.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CiRCLES.app/CiRCLES";
+			};
+			name = Debug;
+		};
+		C1DE7E570000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = YYM4Z6MU8F;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.CiRCLES.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CiRCLES.app/CiRCLES";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1634,6 +1734,15 @@
 			buildConfigurations = (
 				6639569592CC97E815424820 /* Release */,
 				D6EF01914D3A19704881158E /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1DE7E57000000000000000B /* Build configuration list for PBXNativeTarget "CiRCLESTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1DE7E57000000000000000A /* Debug */,
+				C1DE7E570000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

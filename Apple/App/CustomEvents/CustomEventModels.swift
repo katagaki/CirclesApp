@@ -43,6 +43,10 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
         self.revision = 1
     }
 
+    var isPublished: Bool {
+        sharedLink?.isExpired == false
+    }
+
     mutating func advanceNextIDs() {
         nextMapID = max(nextMapID, (maps.map(\.id).max() ?? 0) + 1)
         nextCircleID = max(nextCircleID, (circles.map(\.id).max() ?? 0) + 1)
@@ -101,6 +105,8 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
 
 struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
     var id: Int
+    /// The circle's ID in the shared map it was imported from.
+    var sourceID: Int?
     var dayID: Int
     var mapID: Int
     var blockID: Int
