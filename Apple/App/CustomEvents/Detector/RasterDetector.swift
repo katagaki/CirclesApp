@@ -6,27 +6,19 @@ public enum RasterDetector {
 
     public struct Output: Sendable {
         public let candidateRects: [CGRect]
-        public let textObservations: [TextObservation]
         public let diagnostics: [String]
     }
 
-    public static func analyze(image: CGImage, config: DetectionConfig, skipOCR: Bool = false) -> Output {
+    public static func analyze(image: CGImage, config: DetectionConfig) -> Output {
         let width = image.width
         let height = image.height
         let darkMask = buildDarkLineMask(image: image, threshold: config.darkThreshold)
         let rects = findEnclosedCells(darkMask: darkMask, width: width, height: height, config: config)
-        let ocrTexts = (!skipOCR && config.useVisionOCR) ? recognizeText(in: image) : []
-
         let diagnostics = [
             "Raster image: \(width)x\(height) px",
-            "Enclosed cell candidates: \(rects.count)",
-            "Vision OCR tokens: \(ocrTexts.count)"
+            "Enclosed cell candidates: \(rects.count)"
         ]
-        return Output(candidateRects: rects, textObservations: ocrTexts, diagnostics: diagnostics)
-    }
-
-    public static func recognizeText(in image: CGImage) -> [TextObservation] {
-        recognizeText(in: image, offset: .zero, scaleBack: 1.0, languages: ["ja-JP", "en-US"])
+        return Output(candidateRects: rects, diagnostics: diagnostics)
     }
 
     public static func recognizeCroppedRegions(
@@ -142,7 +134,7 @@ public enum RasterDetector {
         }
 
         guard let sheetImage = ctx.makeImage() else { return [] }
-        let sheetHits = recognizeText(in: sheetImage, offset: .zero, scaleBack: 1.0, languages: ["ja-JP", "en-US"])
+        let sheetHits = recognizeText(in: sheetImage)
         for hit in sheetHits {
             let mid = CGPoint(x: hit.rect.midX, y: hit.rect.midY)
             if let tile = tileMaps.first(where: { $0.sheetRect.insetBy(dx: -6, dy: -6).contains(mid) }) {
@@ -158,33 +150,7 @@ public enum RasterDetector {
         return results
     }
 
-    private static func cropAndUpscale(image: CGImage, rect: CGRect, scale: CGFloat) -> CGImage? {
-        guard let cropped = image.cropping(to: rect.integral) else { return nil }
-        let outW = max(1, Int((CGFloat(cropped.width) * scale).rounded()))
-        let outH = max(1, Int((CGFloat(cropped.height) * scale).rounded()))
-        let pad = 8
-        guard let ctx = CGContext(
-            data: nil,
-            width: outW + pad * 2,
-            height: outH + pad * 2,
-            bitsPerComponent: 8,
-            bytesPerRow: (outW + pad * 2) * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        ctx.interpolationQuality = .high
-        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-        ctx.fill(CGRect(x: 0, y: 0, width: outW + pad * 2, height: outH + pad * 2))
-        ctx.draw(cropped, in: CGRect(x: pad, y: pad, width: outW, height: outH))
-        return ctx.makeImage()
-    }
-
-    private static func recognizeText(
-        in image: CGImage,
-        offset: CGPoint,
-        scaleBack: CGFloat,
-        languages: [String]
-    ) -> [TextObservation] {
+    private static func recognizeText(in image: CGImage) -> [TextObservation] {
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)
         var observations: [TextObservation] = []
@@ -195,10 +161,10 @@ public enum RasterDetector {
                 guard let candidate = item.topCandidates(1).first else { continue }
                 let box = item.boundingBox
                 let rect = CGRect(
-                    x: offset.x + box.minX * width * scaleBack,
-                    y: offset.y + (1.0 - box.maxY) * height * scaleBack,
-                    width: box.width * width * scaleBack,
-                    height: box.height * height * scaleBack
+                    x: box.minX * width,
+                    y: (1.0 - box.maxY) * height,
+                    width: box.width * width,
+                    height: box.height * height
                 )
                 let raw = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !raw.isEmpty {
@@ -209,7 +175,7 @@ public enum RasterDetector {
             }
         }
         request.recognitionLevel = .accurate
-        request.recognitionLanguages = languages
+        request.recognitionLanguages = ["ja-JP", "en-US"]
         request.usesLanguageCorrection = false
         request.minimumTextHeight = 0.004
 

@@ -28,7 +28,6 @@ final class CustomEventStore {
     var activeEventID: UUID?
     private(set) var revision: Int = 0
     var loadedRevision: Int = 0
-    @ObservationIgnored var pendingMapID: Int?
 
     @ObservationIgnored private var nextEventNumber: Int = 100_001
 
@@ -110,9 +109,8 @@ final class CustomEventStore {
         return String(localized: "Shared.\(dayID)th.Day")
     }
 
-    func selectEvent(_ eventID: UUID, mapID: Int? = nil) {
+    func selectEvent(_ eventID: UUID) {
         guard events.contains(where: { $0.id == eventID }) else { return }
-        pendingMapID = mapID
         activeEventID = eventID
         saveManifest()
         revision += 1
