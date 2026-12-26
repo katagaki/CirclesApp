@@ -6,6 +6,7 @@ import { Drop, MAX_DROP_BYTES, MAX_DROP_TTL_SECONDS } from "../src/drop";
 import { attestInput, b64urlEncode, sha256 } from "../src/proto";
 import { appIdHash, assertion, assertionKeys } from "./attest";
 import { authKey, encodeJson, roomId } from "./client";
+import link from "./map-link.json";
 
 const now = () => Math.floor(Date.now() / 1000);
 const DAY = 24 * 60 * 60;
@@ -286,6 +287,20 @@ describe("map drops", () => {
     expect(await (await page({ "Accept-Language": "fr" })).text()).toContain('lang="en"');
     expect((await page({}, "HEAD")).status).toBe(200);
     expect((await page({}, "POST")).status).toBe(405);
+  });
+
+  it("opens the app with the address both apps read", async () => {
+    const open = async (url: string) => {
+      const response = await worker.fetch(new Request(url), local);
+      const script = /<script[^>]*>([\s\S]*)<\/script>/.exec(await response.text())?.[1] ?? "";
+      const elements = { open: { href: "", hidden: true }, body: { textContent: "" } };
+      const document = { getElementById: (id: keyof typeof elements) => elements[id] };
+      new Function("location", "document", script)(new URL(url), document);
+      return elements.open;
+    };
+    expect(await open(link.webURL)).toEqual({ href: link.appURL, hidden: false });
+    expect((await open(link.webURL.split("#")[0]!)).hidden).toBe(true);
+    expect((await open(`${link.webURL}${"A".repeat(21)}`)).hidden).toBe(true);
   });
 
   it("lets iOS open complete map links in the app", async () => {
