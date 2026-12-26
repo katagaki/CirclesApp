@@ -167,12 +167,7 @@ object RasterSpaceDetector {
         val matched = squareish.filter { it.w in low..high && it.h in low..high }
         if (matched.isEmpty()) return MapDetectionResult(emptyList(), max(16, (modalSide * invScale).roundToInt()))
 
-        val sorted = matched.sortedWith(
-            Comparator { a, b ->
-                if (abs(a.y - b.y) > modalSide * 0.6f) a.y.compareTo(b.y)
-                else a.x.compareTo(b.x)
-            }
-        )
+        val sorted = rows(matched, modalSide * 0.6f).flatMap { row -> row.sortedBy { it.x } }
 
         val areas = sorted.mapIndexed { idx, box ->
             val rect = MapRect(
@@ -191,6 +186,16 @@ object RasterSpaceDetector {
             areas = areas,
             modalSpaceSize = max(16, (modalSide * invScale).roundToInt())
         )
+    }
+
+    /** Groups boxes into rows, each measured from its highest box so a drifting row stays in one piece. */
+    private fun rows(boxes: List<RawBox>, tolerance: Float): List<List<RawBox>> {
+        val rows = mutableListOf<MutableList<RawBox>>()
+        for (box in boxes.sortedWith(compareBy({ it.y }, { it.x }))) {
+            val row = rows.lastOrNull()
+            if (row == null || box.y - row.first().y > tolerance) rows.add(mutableListOf(box)) else row.add(box)
+        }
+        return rows
     }
 
     private fun buildGeneralAreas(boxes: List<RawBox>, invScale: Float): MapDetectionResult {
