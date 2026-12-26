@@ -109,9 +109,8 @@ struct Random {
 }
 
 /// A soft cumulus: feathered puffs heaped into a dome over a flatter base, white on top
-/// and shading to a pale blue-grey underneath. Returns the area it covers.
-@discardableResult
-func cloud(at center: CGPoint, width: CGFloat, alpha: CGFloat, seed: UInt64, puffs count: Int = 110, isRound: Bool = false, in context: CGContext) -> CGRect {
+/// and shading to a pale blue-grey underneath.
+func cloud(at center: CGPoint, width: CGFloat, alpha: CGFloat, seed: UInt64, puffs count: Int = 110, isRound: Bool = false, in context: CGContext) {
     var random = Random(state: seed &* 2654435761 &+ 1)
     var puffs: [(CGPoint, CGFloat)] = []
     for index in 0..<count {
@@ -153,7 +152,6 @@ func cloud(at center: CGPoint, width: CGFloat, alpha: CGFloat, seed: UInt64, puf
                                end: CGPoint(x: 0, y: bounds.maxY), options: [.drawsAfterEndLocation])
     context.endTransparencyLayer()
     context.restoreGState()
-    return bounds
 }
 
 /// One line in the icon's blue, sized to span `width`.
