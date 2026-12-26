@@ -6,7 +6,6 @@ struct OshinagakiEditView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Bindable var event: BoothEvent
-    @Bindable var day: BoothEventDay
 
     @State private var photosPick: PhotosPickerItem?
     @State private var selectedItemID: PersistentIdentifier?
@@ -14,9 +13,8 @@ struct OshinagakiEditView: View {
     @State private var imageData: Data?
     @State private var regions: [PersistentIdentifier: CGRect]
 
-    init(event: BoothEvent, day: BoothEventDay) {
+    init(event: BoothEvent) {
         self.event = event
-        self.day = day
         _imageData = State(initialValue: event.oshinagakiImage)
         _regions = State(initialValue: Dictionary(uniqueKeysWithValues: event.items.filter { $0.hasRegion }.map {
             ($0.persistentModelID, $0.regionRect)

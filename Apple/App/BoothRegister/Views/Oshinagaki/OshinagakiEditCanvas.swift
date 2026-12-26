@@ -1,9 +1,6 @@
 import SwiftData
 import SwiftUI
 
-// Editable canvas: shows the image + each item's region rect with handles.
-// Tap a region to select it; drag the center to move; drag any of the four
-// corner handles to resize. Coordinates are stored in unit space (0..1).
 struct OshinagakiEditCanvas: View {
     var imageData: Data?
     @Binding var regions: [PersistentIdentifier: CGRect]

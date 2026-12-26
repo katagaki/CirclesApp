@@ -7,10 +7,6 @@ struct CartLineRow: View {
     var flight: CartFlightController?
     @State private var pulse = false
 
-    private var liveQty: Int {
-        cart.lines.first(where: { $0.id == line.id })?.qty ?? line.qty
-    }
-
     private var pulseToken: Int {
         guard let id = line.itemID else { return 0 }
         return flight?.rowPulseTokens[id] ?? 0
@@ -25,7 +21,7 @@ struct CartLineRow: View {
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    Text(currency.format(liveQty * line.price))
+                    Text(currency.format(line.qty * line.price))
                         .font(.body.weight(.bold))
                         .monospacedDigit()
                 }
@@ -37,13 +33,13 @@ struct CartLineRow: View {
                     Button {
                         cart.decrement(line)
                     } label: {
-                        Image(systemName: liveQty == 1 ? "trash" : "minus")
+                        Image(systemName: line.qty == 1 ? "trash" : "minus")
                             .font(.caption.weight(.semibold))
                             .frame(width: 26, height: 26)
                             .background(.secondary.opacity(0.15), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    Text("\(liveQty)")
+                    Text("\(line.qty)")
                         .font(.body.weight(.semibold))
                         .monospacedDigit()
                         .frame(minWidth: 22, alignment: .center)

@@ -17,7 +17,7 @@ struct TransactionsView: View {
                 List {
                     Section {
                         LabeledContent("Register.Event.Detail.Revenue") {
-                            Text(currency.format(totalRevenue))
+                            Text(currency.format(day.revenue))
                                 .font(.title3.weight(.bold))
                                 .monospacedDigit()
                                 .foregroundStyle(Brand.tint)
@@ -60,7 +60,6 @@ struct TransactionsView: View {
         }
     }
 
-    private var totalRevenue: Int { day.transactions.reduce(0) { $0 + $1.total } }
     private var totalItems: Int { day.transactions.reduce(0) { $0 + $1.itemCount } }
 
     private var sortedTransactions: [SaleTransaction] {

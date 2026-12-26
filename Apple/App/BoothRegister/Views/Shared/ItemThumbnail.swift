@@ -1,5 +1,4 @@
 import SwiftUI
-import ImageIO
 
 struct ItemThumbnail: View {
     var name: String
@@ -35,16 +34,8 @@ struct ItemThumbnail: View {
                 thumbnail = cached
                 return
             }
-            let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-                guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-                let options: [CFString: Any] = [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceShouldCacheImmediately: true,
-                    kCGImageSourceThumbnailMaxPixelSize: limit
-                ]
-                guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-                return UIImage(cgImage: cgImage)
+            let image = await Task.detached(priority: .userInitiated) {
+                ImageDownsampler.downsample(data: data, maxPixelSize: CGFloat(limit))
             }.value
             guard !Task.isCancelled, let image else { return }
             Self.cache.setObject(image, forKey: key)

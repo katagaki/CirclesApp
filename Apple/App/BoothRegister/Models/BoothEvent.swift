@@ -19,14 +19,13 @@ final class BoothEvent {
     @Relationship(deleteRule: .cascade, inverse: \InventoryItem.event)
     var items: [InventoryItem] = []
 
-    init(name: String, venue: String, booth: String, colorHex: String = "#FF5A4E", isPastEvent: Bool = false) {
+    init(name: String, venue: String, booth: String, colorHex: String = "#FF5A4E") {
         self.id = UUID()
         self.name = name
         self.venue = venue
         self.booth = booth
         self.colorHex = colorHex
         self.createdAt = Date()
-        self.isPastEvent = isPastEvent
     }
 
     var color: Color { Color(hex: colorHex) }

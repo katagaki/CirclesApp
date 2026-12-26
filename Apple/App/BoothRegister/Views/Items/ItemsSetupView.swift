@@ -81,6 +81,9 @@ struct ItemsSetupView: View {
         .onAppear {
             if selectedDayID == nil { selectedDayID = day.persistentModelID }
         }
+        .onChange(of: day.persistentModelID) { _, newValue in
+            selectedDayID = newValue
+        }
     }
 
     private var filteredItems: [InventoryItem] {

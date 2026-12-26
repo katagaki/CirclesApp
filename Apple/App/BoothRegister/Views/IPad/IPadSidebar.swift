@@ -23,6 +23,13 @@ struct IPadSidebar: View {
             Section("Register.Events.Title") {
                 ForEach(filteredEvents, id: \.persistentModelID) { event in
                     DisclosureGroup(isExpanded: expansion(for: event)) {
+                        if event.persistentModelID == selectedEventID, event.days.count > 1 {
+                            Picker("Register.Event.Detail.Day", selection: $selectedDayID) {
+                                ForEach(event.sortedDays, id: \.persistentModelID) { day in
+                                    Text(day.label).tag(day.persistentModelID as PersistentIdentifier?)
+                                }
+                            }
+                        }
                         ForEach(subNavRows(for: event), id: \.id) { row in
                             let isCurrent = section == row.id
                                 && selectedEventID == event.persistentModelID

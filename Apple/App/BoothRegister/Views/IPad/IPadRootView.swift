@@ -62,7 +62,7 @@ struct IPadRootView: View {
             switch section {
             case .register:     IPadRegisterView(event: event, day: day, cart: cart)
             case .items:        ItemsSetupView(event: event, day: day)
-            case .transactions: IPadTransactionsView(event: event, day: day)
+            case .transactions: TransactionsView(event: event, day: day)
             case .reservations: ReservationsView(event: event, day: day)
             }
         } else {
