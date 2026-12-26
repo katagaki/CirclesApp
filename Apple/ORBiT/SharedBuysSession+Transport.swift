@@ -47,12 +47,7 @@ public extension SharedBuysSession {
         Task { await relay.send(records: records) }
     }
 
-    /// Uploads the changes this device authored that the relay does not hold yet.
-    ///
-    /// `seq` is the gapless prefix the relay reported after hello. Re-sending the whole
-    /// history on every reconnect re-sealed and re-uploaded changes the relay only threw
-    /// away as duplicates. Pages are frames the relay will accept, spaced out so a long
-    /// history stays under its rate limit.
+    /// Pages are spaced out to stay under the relay's rate limit.
     internal func resend(above seq: Int) {
         guard let sessionKey, let roomID else { return }
         let mine = changes.filter { $0.device == deviceID && $0.seq > seq }

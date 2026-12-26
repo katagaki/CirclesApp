@@ -13,36 +13,19 @@ public enum SharedBuysStatus: Equatable {
 @MainActor
 public final class SharedBuysSession {
 
-    public init() {
-        // Read before the first view is built: the app root picks the guest shell from
-        // this, and restore() -- which would set it -- does not run until onAppear.
-        isGuest = UserDefaults.standard.bool(forKey: Self.guestModeKey)
-    }
+    public init() {}
 
     public static let joinHost = "buys-join"
-
-    static let guestModeKey = "Guest.IsActive"
-    static let guestNicknameKey = "Guest.Nickname"
 
     /// The relay refuses a frame carrying more than this (`MAX_RECORDS_PER_FRAME`).
     public static let recordsPerFrame = SharedBuysRelay.maxRecordsPerFrame
 
-    /// How long an outbound record waits for company before it is sent.
-    ///
-    /// The relay's bucket is 20 messages per 10 seconds and `addItem` alone emits two
-    /// changes, so a frame per change put ten quick adds over the limit and earned a
-    /// rate-limit close. A quarter second is under the threshold of feeling laggy and
-    /// collapses a burst of typing into one frame.
+    /// `addItem` emits two changes, and the relay allows 20 messages per 10 seconds.
     public static let coalesceWindow: Duration = .milliseconds(250)
 
     public var status: SharedBuysStatus = .idle
     public var log: [String] = []
-    /// The relay to dial.
-    ///
-    /// The compiled value is the local development relay; the address of the real one is
-    /// not in the binary. It is settled at launch by `applyRelayConfig(baseURL:isFeatureEnabled:)`,
-    /// and typing into the debug field counts as settling it too, so a hand-entered relay
-    /// works whether or not the fetch succeeded.
+    /// The compiled value is the development relay; `applyRelayConfig` settles the real one.
     public var relayBaseURL: String = "ws://127.0.0.1:8787" {
         didSet { if relayBaseURL != oldValue { isRelayConfigured = true } }
     }
@@ -59,13 +42,7 @@ public final class SharedBuysSession {
     public var actorPID: Int = 0
     public var nickname: String = ""
 
-    /// Whether this device is running as a guest.
-    ///
-    /// A guest has no circle.ms account and no catalog database: they scanned a room
-    /// code to help tick things off, and that is all they can do. `append` honours this
-    /// by dropping every kind but a status flip. It is not enforceable — a guest holds
-    /// the room key, so a modified client could write anything the relay accepts — it
-    /// is this app keeping to the role it advertised.
+    /// Unused, but open branches still assign it.
     public var isGuest: Bool = false
 
     @ObservationIgnored internal var isConnectDeferred: Bool = false
@@ -151,6 +128,7 @@ public final class SharedBuysSession {
         didSet { updateActivity() }
     }
     @ObservationIgnored var imageFetches: Set<String> = []
+    @ObservationIgnored var unavailableImages: Set<String> = []
     @ObservationIgnored var activityItemID: String?
 
     public var bluetoothPeers: Int = 0
@@ -192,16 +170,13 @@ public final class SharedBuysSession {
             URLQueryItem(name: "e", value: String(eventNumber)),
             URLQueryItem(name: "k", value: sessionKey.base64URL)
         ]
+        if let ownerDevice {
+            components.queryItems?.append(URLQueryItem(name: "o", value: ownerDevice))
+        }
         return components.url
     }
 
-    /// What we hold with no gap in it, per device.
-    ///
-    /// A vector of `max(seq)` claims everything below the highest sequence number we
-    /// have seen, so a change learned out of order — over Bluetooth, or from a peer's
-    /// backlog — buries whatever is still missing underneath it, and the relay withholds
-    /// the gap forever. The contiguous prefix claims only what is actually complete;
-    /// anything above a hole is sent again and deduped on ingest.
+    /// Gapless prefix only, or the relay withholds the gap.
     public var versionVector: [String: Int] {
         Self.contiguousPrefix(of: changes)
     }
@@ -224,24 +199,13 @@ public final class SharedBuysSession {
             let snapshot = SharedBuysStore.load()
             await MainActor.run {
                 guard let self else { return }
-                guard let snapshot else {
+                guard let snapshot, !self.isActive else {
                     self.adoptActivity()
                     return
                 }
                 self.applyRestoredSnapshot(snapshot)
             }
         }
-    }
-
-    public func restore() {
-        adoptIdentity()
-        guard let snapshot = SharedBuysStore.load() else {
-            // No room to come back to, so anything still on the Lock Screen belongs to a
-            // session that is gone. Nothing else can reach it.
-            adoptActivity()
-            return
-        }
-        applyRestoredSnapshot(snapshot)
     }
 
     private func applyRestoredSnapshot(_ snapshot: SharedBuysSnapshot) {
@@ -259,6 +223,7 @@ public final class SharedBuysSession {
             announceAgreementKey()
         }
         note("restored room \(roomID ?? "?") as \(deviceID)")
+        restoreUnsentImages()
         fetchMissingImages()
         adoptActivity()
         connect()
@@ -283,37 +248,18 @@ public final class SharedBuysSession {
             note("bad join link")
             return
         }
+        if key == sessionKey {
+            if status != .connected, status != .connecting { connect() }
+            return
+        }
         let event = Int(components.queryItems?.first(where: { $0.name == "e" })?.value ?? "") ?? 0
-        // Joining a second room is leaving the first, as in `start()`. Without this the
-        // previous room's Live Activity survived — `startActivity()` bails while one
-        // exists — and went on showing the new room's items under the old room's
-        // identity. `adoptActivity()` catches what got away on the next launch; this
-        // keeps it from getting away in the first place.
+        // Leaving first ends the old room's Live Activity, which `startActivity()` would keep.
         if isActive { leave() }
         let owner = components.queryItems?.first(where: { $0.name == "o" })?.value
         enter(key, owner: owner.flatMap { Data(hex: $0) == nil ? nil : $0 }, eventNumber: event, nickname: nickname)
         note("joined room \(roomID ?? "?") as \(deviceID)")
         connect()
         startBluetooth()
-    }
-
-    /// Enters Guest Mode. Survives relaunch, so the app comes back into the guest shell
-    /// rather than the login screen.
-    public func enterGuestMode() {
-        UserDefaults.standard.set(true, forKey: Self.guestModeKey)
-        adoptIdentity()
-    }
-
-    /// Leaves Guest Mode and the room with it.
-    ///
-    /// The minted name is dropped too: coming back as a guest later is a new session
-    /// with a new member, not a resumption of the old one.
-    public func exitGuestMode() {
-        leave()
-        UserDefaults.standard.removeObject(forKey: Self.guestModeKey)
-        UserDefaults.standard.removeObject(forKey: Self.guestNicknameKey)
-        isGuest = false
-        nickname = ""
     }
 
     public func leave() {
@@ -326,6 +272,8 @@ public final class SharedBuysSession {
         outbox = []
         stopBluetooth()
         serializeRelay { [relay] in await relay.disconnect() }
+        imageSends = [:]
+        SharedBuysUnsentImages.clear()
         sessionKey = nil
         deviceAuthKey = SharedBuysCrypto.newDeviceAuthKey()
         signingKey = SharedBuysCrypto.newSigningKey()
@@ -401,11 +349,6 @@ public final class SharedBuysSession {
         space: String? = nil
     ) {
         guard let sessionKey, let roomID else { return }
-        // A guest holds the room key and could append anything the relay would accept.
-        // The restriction is the app honouring its own role, not something the log can
-        // enforce -- see `isGuest`. `memberJoined` is how a guest appears in the members
-        // list at all, so it is allowed alongside the status flips they are here for.
-        guard !isGuest || kind == .setStatus || kind == .memberJoined || kind == .memberKey else { return }
         lastSeq += 1
         clock += 1
         var payload = SharedBuyPayload(
