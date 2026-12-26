@@ -70,19 +70,27 @@ export async function assertionKeys(): Promise<AssertionKeys> {
   };
 }
 
+export const APP_EXTENSIONS = cborMap([
+  ["apple_bundle_version_01", cborText("1")],
+  ["apple_validation_category_01", cborBytes(new Uint8Array([1, 0, 0, 0]))],
+]);
+
 /** Builds the assertion CBOR a device sends once it is already enrolled. */
 export async function assertion(
   keys: AssertionKeys,
   rpIdHash: Uint8Array,
   counter: number,
   clientDataHash: Uint8Array,
+  extensions: Uint8Array = new Uint8Array(0),
+  sentExtensions: Uint8Array = extensions,
 ): Promise<string> {
-  const authData = concat(rpIdHash, new Uint8Array([0]), counterBytes(counter));
+  const header = concat(rpIdHash, new Uint8Array([0]), counterBytes(counter));
+  const authData = concat(header, extensions);
   const nonce = await sha256(concat(authData, clientDataHash));
   const signature = derSignature(await keys.sign(nonce));
   const object = cborMap([
     ["signature", cborBytes(signature)],
-    ["authenticatorData", cborBytes(authData)],
+    ["authenticatorData", cborBytes(concat(header, sentExtensions))],
   ]);
   return base64url(object);
 }

@@ -59,7 +59,11 @@ async function admit(request: Request, env: Env, scope: string, claim: Uint8Arra
   const limit = await env.ATTEST_LIMITER.limit({ key: clientIP(request) });
   if (!limit.success) return rejection(429, "rate", "too many attestations");
   const result = await attest(env, evidence, await sha256(attestInput(scope, claim)));
-  return result.ok ? null : rejection(403, "attest", result.reason);
+  if (!result.ok) {
+    console.warn(`relay: attestation refused: ${result.reason}`);
+    return rejection(403, "attest", result.reason);
+  }
+  return null;
 }
 
 function clientIP(request: Request): string {

@@ -17,6 +17,7 @@ import type { Room } from "../src/room";
 import { SELF } from "cloudflare:test";
 import { Client, authKey, encodeJson, helloFrame, roomId } from "./client";
 import {
+  APP_EXTENSIONS,
   type AssertionKeys,
   appIdHash,
   assertion,
@@ -272,6 +273,20 @@ describe("app attest assertions", () => {
       expect(result.kind).toBe("appattest");
       expect(result.counter).toBe(4);
     }
+  });
+
+  it("accepts an assertion whose authenticator data carries extensions", async () => {
+    const s = await assertion(keys, rpIdHash, 4, hash, APP_EXTENSIONS);
+    const result = await verifyAttestation(env(), { t: "appattest", k: base64url(enrolled.keyId!), s }, hash, enrolled);
+    expect(result).toMatchObject({ ok: true, counter: 4 });
+  });
+
+  it("refuses an assertion whose extensions were altered after signing", async () => {
+    const altered = APP_EXTENSIONS.slice();
+    altered[altered.length - 1] ^= 1;
+    const s = await assertion(keys, rpIdHash, 4, hash, APP_EXTENSIONS, altered);
+    const result = await verifyAttestation(env(), { t: "appattest", k: base64url(enrolled.keyId!), s }, hash, enrolled);
+    expect(result).toEqual({ ok: false, reason: "bad assertion signature" });
   });
 
   it("refuses a counter that does not advance", async () => {
