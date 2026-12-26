@@ -22,7 +22,6 @@ struct OnHandPayload: Codable, Sendable, Equatable {
     var generatedAt: Date
     var days: [OnHandDay]
     var favorites: [OnHandFavorite]
-    var isCustomEvent: Bool = false
     var guide: OnHandGuide? = nil
 
     static let empty = OnHandPayload(
@@ -31,42 +30,8 @@ struct OnHandPayload: Codable, Sendable, Equatable {
         generatedAt: .distantPast,
         days: [],
         favorites: [],
-        isCustomEvent: false,
         guide: nil
     )
-
-    enum CodingKeys: String, CodingKey {
-        case eventNumber, eventName, generatedAt, days, favorites, isCustomEvent, guide
-    }
-
-    init(
-        eventNumber: Int,
-        eventName: String,
-        generatedAt: Date,
-        days: [OnHandDay],
-        favorites: [OnHandFavorite],
-        isCustomEvent: Bool = false,
-        guide: OnHandGuide? = nil
-    ) {
-        self.eventNumber = eventNumber
-        self.eventName = eventName
-        self.generatedAt = generatedAt
-        self.days = days
-        self.favorites = favorites
-        self.isCustomEvent = isCustomEvent
-        self.guide = guide
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        eventNumber = try container.decode(Int.self, forKey: .eventNumber)
-        eventName = try container.decode(String.self, forKey: .eventName)
-        generatedAt = try container.decode(Date.self, forKey: .generatedAt)
-        days = try container.decode([OnHandDay].self, forKey: .days)
-        favorites = try container.decode([OnHandFavorite].self, forKey: .favorites)
-        isCustomEvent = try container.decodeIfPresent(Bool.self, forKey: .isCustomEvent) ?? false
-        guide = try container.decodeIfPresent(OnHandGuide.self, forKey: .guide)
-    }
 }
 
 struct OnHandDay: Codable, Sendable, Equatable, Identifiable, Hashable {
@@ -74,25 +39,6 @@ struct OnHandDay: Codable, Sendable, Equatable, Identifiable, Hashable {
     var month: Int
     var day: Int
     var label: String? = nil
-
-    enum CodingKeys: String, CodingKey {
-        case id, month, day, label
-    }
-
-    init(id: Int, month: Int, day: Int, label: String? = nil) {
-        self.id = id
-        self.month = month
-        self.day = day
-        self.label = label
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(Int.self, forKey: .id)
-        month = try container.decode(Int.self, forKey: .month)
-        day = try container.decode(Int.self, forKey: .day)
-        label = try container.decodeIfPresent(String.self, forKey: .label)
-    }
 }
 
 struct OnHandFavorite: Codable, Sendable, Equatable, Identifiable, Hashable {
@@ -150,67 +96,9 @@ struct OnHandGuide: Codable, Sendable, Equatable, Hashable {
     var legPath: [OnHandPoint] = []
     var currentPoint: OnHandPoint? = nil
     var items: [OnHandBuyItem]
+}
 
-    enum CodingKeys: String, CodingKey {
-        case hallName, mapKey, instruction, symbolName, stopSpace, stopName
-        case circleID, buysEntryID, isCorporate, colorValue
-        case stepIndex, stepCount, stopNumber, stopCount
-        case isArriving, canReportBlocked, isPlanning, isTrapped, isFinished
-        case stopRect, stepPath, legPath, currentPoint, items
-    }
-
-    init(
-        hallName: String,
-        mapKey: String,
-        instruction: String,
-        symbolName: String,
-        stopSpace: String,
-        stopName: String,
-        circleID: Int,
-        buysEntryID: Int,
-        isCorporate: Bool,
-        colorValue: Int,
-        stepIndex: Int,
-        stepCount: Int,
-        stopNumber: Int,
-        stopCount: Int,
-        isArriving: Bool,
-        canReportBlocked: Bool,
-        isPlanning: Bool,
-        isTrapped: Bool,
-        isFinished: Bool,
-        stopRect: OnHandRect?,
-        stepPath: [OnHandPoint],
-        legPath: [OnHandPoint] = [],
-        currentPoint: OnHandPoint? = nil,
-        items: [OnHandBuyItem]
-    ) {
-        self.hallName = hallName
-        self.mapKey = mapKey
-        self.instruction = instruction
-        self.symbolName = symbolName
-        self.stopSpace = stopSpace
-        self.stopName = stopName
-        self.circleID = circleID
-        self.buysEntryID = buysEntryID
-        self.isCorporate = isCorporate
-        self.colorValue = colorValue
-        self.stepIndex = stepIndex
-        self.stepCount = stepCount
-        self.stopNumber = stopNumber
-        self.stopCount = stopCount
-        self.isArriving = isArriving
-        self.canReportBlocked = canReportBlocked
-        self.isPlanning = isPlanning
-        self.isTrapped = isTrapped
-        self.isFinished = isFinished
-        self.stopRect = stopRect
-        self.stepPath = stepPath
-        self.legPath = legPath
-        self.currentPoint = currentPoint
-        self.items = items
-    }
-
+extension OnHandGuide {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         hallName = try container.decode(String.self, forKey: .hallName)

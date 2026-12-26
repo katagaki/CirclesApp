@@ -128,7 +128,6 @@ enum OnHandPayloadBuilder {
             generatedAt: .now,
             days: days,
             favorites: payloadFavorites.sorted { $0.spaceLabel < $1.spaceLabel },
-            isCustomEvent: customEvent != nil,
             guide: guide
         )
     }

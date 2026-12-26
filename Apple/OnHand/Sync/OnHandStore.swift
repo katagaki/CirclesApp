@@ -8,7 +8,6 @@ import WatchConnectivity
 final class OnHandStore {
 
     var payload: OnHandPayload = .empty
-    var hasReceivedPayload: Bool = false
     var assetsVersion: Int = 0
     var isShowingFavoritesDuringGuide: Bool = false
 
@@ -20,15 +19,15 @@ final class OnHandStore {
 
     init() {
         payload = OnHandPayloadCache.load() ?? .empty
-        hasReceivedPayload = payload.generatedAt != .distantPast
     }
 
     func activate() {
         connection.onPayloadReceived = { [weak self] payload in
             guard let self else { return }
+            // The last context is delivered again on every launch, without the changes made since.
+            guard payload.generatedAt != self.payload.generatedAt else { return }
             let hadGuide = self.payload.guide != nil
             self.payload = payload
-            self.hasReceivedPayload = true
             if payload.guide == nil || !hadGuide {
                 self.isShowingFavoritesDuringGuide = false
             }
@@ -67,17 +66,6 @@ final class OnHandStore {
 
     func matchesColorFilter(_ favorite: OnHandFavorite) -> Bool {
         colorFilter < 0 || favorite.colorValue == colorFilter
-    }
-
-    func day(id: Int) -> OnHandDay? {
-        payload.days.first { $0.id == id }
-    }
-
-    func nextStop(on day: Int) -> (favorite: OnHandFavorite, position: Int, total: Int)? {
-        let route = favorites(on: day)
-        guard !route.isEmpty else { return nil }
-        let index = route.firstIndex { !$0.isVisited } ?? 0
-        return (route[index], index + 1, route.count)
     }
 
     func remainingCost(on day: Int) -> Int {

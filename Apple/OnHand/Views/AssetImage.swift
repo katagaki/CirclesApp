@@ -19,9 +19,14 @@ struct AssetImage<Placeholder: View>: View {
                 placeholder()
             }
         }
-        .task(id: store.assetsVersion) {
+        .task(id: LoadID(assetsVersion: store.assetsVersion, url: url())) {
             await load()
         }
+    }
+
+    private struct LoadID: Equatable {
+        let assetsVersion: Int
+        let url: URL?
     }
 
     func load() async {
@@ -29,6 +34,7 @@ struct AssetImage<Placeholder: View>: View {
         let loaded = await Task.detached(priority: .userInitiated) {
             OnHandAssets.image(at: url)
         }.value
+        guard !Task.isCancelled else { return }
         image = loaded
     }
 }
