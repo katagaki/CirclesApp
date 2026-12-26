@@ -1,14 +1,10 @@
 package com.tsubuzaki.circlesgo.customevents.sharing
 
-import com.tsubuzaki.circlesgo.customevents.CustomCircle
-import com.tsubuzaki.circlesgo.customevents.CustomDay
 import com.tsubuzaki.circlesgo.customevents.CustomEvent
-import com.tsubuzaki.circlesgo.customevents.CustomMap
-import com.tsubuzaki.circlesgo.customevents.CustomMapSpace
 import kotlinx.serialization.Serializable
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Serializable
 data class SharedMapManifest(
@@ -77,15 +73,12 @@ data class SharedMapManifest(
     companion object {
         const val CURRENT_VERSION = 1
 
-        fun formatIsoDate(epochMillis: Long): String {
-            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            return fmt.format(Date(epochMillis))
-        }
+        fun formatIsoDate(epochMillis: Long): String =
+            Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
-        fun parseIsoDate(dateString: String): Long {
-            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            return runCatching { fmt.parse(dateString)?.time }.getOrNull() ?: System.currentTimeMillis()
-        }
+        fun parseIsoDate(date: String): Long? =
+            runCatching { LocalDate.parse(date) }.getOrNull()
+                ?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
 
         fun fromEvent(event: CustomEvent, includesCircles: Boolean): SharedMapManifest {
             return SharedMapManifest(
@@ -146,54 +139,4 @@ data class SharedMapManifest(
             )
         }
     }
-
-    fun toCustomDays(): List<CustomDay> =
-        days.map { CustomDay(id = it.id, label = it.label, epochMillis = parseIsoDate(it.date)) }
-
-    fun toCustomMaps(filenamesByMapId: kotlin.collections.Map<Int, String>): List<CustomMap> =
-        maps.map { m ->
-            CustomMap(
-                id = m.id,
-                dayID = m.dayID,
-                hallName = m.name,
-                filename = filenamesByMapId[m.id] ?: "CMAP_${m.id}",
-                imageWidth = m.width,
-                imageHeight = m.height,
-                spaceSize = m.spaceSize,
-                supportsSubspaces = m.supportsSubspaces,
-                spaces = m.spaces.map { s ->
-                    CustomMapSpace(
-                        blockID = s.blockID,
-                        blockName = s.block,
-                        spaceNumber = s.number,
-                        name = s.name,
-                        x = s.x,
-                        y = s.y,
-                        width = s.width,
-                        height = s.height,
-                        layoutTypeRaw = s.layout
-                    )
-                }
-            )
-        }
-
-    fun toCustomCircles(cutFilenamesByCircleId: kotlin.collections.Map<Int, String>): List<CustomCircle> =
-        circles.map { c ->
-            CustomCircle(
-                id = c.id,
-                dayID = c.dayID,
-                mapID = c.mapID,
-                blockID = c.blockID,
-                blockName = c.block,
-                spaceNumber = c.number,
-                spaceNumberSuffix = c.suffix,
-                circleName = c.name,
-                penName = c.penName,
-                descriptionText = c.description,
-                urlString = c.url,
-                twitterURLString = c.twitterURL,
-                pixivURLString = c.pixivURL,
-                cutImageFilename = cutFilenamesByCircleId[c.id]
-            )
-        }
 }

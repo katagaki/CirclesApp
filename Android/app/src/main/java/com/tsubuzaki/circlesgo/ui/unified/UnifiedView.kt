@@ -1,6 +1,5 @@
 package com.tsubuzaki.circlesgo.ui.unified
 
-import android.graphics.Bitmap
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.activity.compose.BackHandler
@@ -52,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
-import com.tsubuzaki.circlesgo.customevents.MapSourceLoader
+import com.tsubuzaki.circlesgo.customevents.MapSource
 import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
@@ -73,7 +72,6 @@ import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
 import com.tsubuzaki.circlesgo.ui.customevents.MapEditorScreen
 import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
 import com.tsubuzaki.circlesgo.ui.customevents.ShareMapSheet
-import com.tsubuzaki.circlesgo.ui.customevents.SharedMapImportSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
 import com.tsubuzaki.circlesgo.ui.more.SettingsSheet
@@ -284,7 +282,7 @@ fun UnifiedView(
 
         var toolbarAreaHeight by remember { mutableStateOf(0.dp) }
         var isSettingsShowing by remember { mutableStateOf(false) }
-        var pendingImportPages by remember { mutableStateOf<List<Bitmap>?>(null) }
+        var pendingImport by remember { mutableStateOf<MapSource?>(null) }
         val context = LocalContext.current
         val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
         val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
@@ -297,14 +295,7 @@ fun UnifiedView(
         val mapFileLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
         ) { uri ->
-            if (uri != null) {
-                scope.launch {
-                    val pages = MapSourceLoader.loadPages(context, uri)
-                    if (pages.isNotEmpty()) {
-                        pendingImportPages = pages
-                    }
-                }
-            }
+            if (uri != null) pendingImport = MapSource.from(context, uri)
         }
 
         val packageFileLauncher = rememberLauncherForActivityResult(
@@ -462,12 +453,12 @@ fun UnifiedView(
             )
         }
 
-        val importPages = pendingImportPages
-        if (importPages != null && customEvents != null) {
+        val importSource = pendingImport
+        if (importSource != null && customEvents != null) {
             MapImportSheet(
-                pages = importPages,
+                source = importSource,
                 customEvents = customEvents,
-                onDismiss = { pendingImportPages = null }
+                onDismiss = { pendingImport = null }
             )
         }
 
@@ -511,16 +502,6 @@ fun UnifiedView(
                 eventId = pendingShareEventId,
                 customEvents = customEvents,
                 onDismiss = { unifier.clearShareEvent() }
-            )
-        }
-
-        val sharedImportRequest by unifier.sharedMapImportRequest.collectAsState()
-        val pendingSharedImport = sharedImportRequest
-        if (pendingSharedImport != null && customEvents != null) {
-            SharedMapImportSheet(
-                request = pendingSharedImport,
-                customEvents = customEvents,
-                onDismiss = { unifier.clearSharedMapImport() }
             )
         }
 

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.customevents.CustomEvent
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
+import com.tsubuzaki.circlesgo.ui.customevents.DeleteEventDialog
 import kotlinx.coroutines.launch
 
 @Composable
@@ -132,7 +132,7 @@ fun CustomEventPickerButton(
                         }
                     },
                     onClick = {
-                        customEvents.selectEvent(event.id)
+                        scope.launch { customEvents.selectEvent(event.id) }
                         expanded = false
                     }
                 )
@@ -189,26 +189,6 @@ fun CustomEventPickerButton(
     }
 
     pendingDelete?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.custom_events_delete_event_title)) },
-            text = { Text(stringResource(R.string.custom_events_delete_event_message, target.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingDelete = null
-                    scope.launch { customEvents.deleteEvent(target.id) }
-                }) {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
+        DeleteEventDialog(event = target, customEvents = customEvents, onDismiss = { pendingDelete = null })
     }
 }

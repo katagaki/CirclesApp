@@ -1,7 +1,6 @@
 package com.tsubuzaki.circlesgo.ui.customevents
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -57,12 +56,16 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
+import com.tsubuzaki.circlesgo.customevents.BoundedImage
+import com.tsubuzaki.circlesgo.customevents.CustomEventException
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.customevents.CustomMapSpace
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val MAX_CUT_SIDE = 2048
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,6 +139,7 @@ fun AddCircleSheet(
     var isSpacePickerShowing by remember { mutableStateOf(false) }
     var isConfirmingDelete by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<Int?>(null) }
 
     val selectedMap = event?.maps?.firstOrNull { it.id == selectedMapId } ?: event?.maps?.firstOrNull()
     val canSave = !isSaving && event != null && selectedMap != null && selectedSpace != null && circleName.isNotBlank()
@@ -146,7 +150,9 @@ fun AddCircleSheet(
         if (uri != null) {
             scope.launch {
                 val decoded = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    runCatching {
+                        BoundedImage.decode(MAX_CUT_SIDE) { context.contentResolver.openInputStream(uri) }
+                    }.getOrNull()
                 }
                 if (decoded != null) {
                     cutImage = decoded
@@ -378,34 +384,49 @@ fun AddCircleSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            errorMessage?.let {
+                Text(
+                    text = stringResource(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp)
+                )
+            }
+
             Button(
                 onClick = {
                     val map = selectedMap ?: return@Button
                     val space = selectedSpace ?: return@Button
                     if (!canSave) return@Button
                     isSaving = true
+                    errorMessage = null
                     scope.launch {
-                        customEvents.saveCircle(
-                            eventId = event.id,
-                            existingCircleId = editing?.id,
-                            dayId = map.dayID,
-                            mapId = map.id,
-                            blockId = space.blockID,
-                            blockName = space.blockName,
-                            spaceNumber = space.spaceNumber,
-                            spaceNumberSuffix = if (space.spaceNumber == 0) -1 else spaceSuffix,
-                            circleName = circleName,
-                            descriptionText = descriptionText,
-                            memo = memo,
-                            color = selectedColor,
-                            cutImage = if (didChangeCut) cutImage else null,
-                            removeExistingCut = didRemoveCut,
-                            urlString = urlString,
-                            twitterURLString = twitterURLString,
-                            pixivURLString = pixivURLString
-                        )
-                        isSaving = false
-                        onDismiss()
+                        try {
+                            customEvents.saveCircle(
+                                eventId = event.id,
+                                existingCircleId = editing?.id,
+                                dayId = map.dayID,
+                                mapId = map.id,
+                                blockId = space.blockID,
+                                blockName = space.blockName,
+                                spaceNumber = space.spaceNumber,
+                                spaceNumberSuffix = if (space.spaceNumber == 0) -1 else spaceSuffix,
+                                circleName = circleName,
+                                descriptionText = descriptionText,
+                                memo = memo,
+                                color = selectedColor,
+                                cutImage = if (didChangeCut) cutImage else null,
+                                removeExistingCut = didRemoveCut,
+                                urlString = urlString,
+                                twitterURLString = twitterURLString,
+                                pixivURLString = pixivURLString
+                            )
+                            onDismiss()
+                        } catch (e: CustomEventException) {
+                            errorMessage = e.reason.message
+                        } finally {
+                            isSaving = false
+                        }
                     }
                 },
                 enabled = canSave,
@@ -455,8 +476,12 @@ fun AddCircleSheet(
                 TextButton(onClick = {
                     isConfirmingDelete = false
                     scope.launch {
-                        customEvents.deleteCircle(event.id, editing.id)
-                        onDismiss()
+                        try {
+                            customEvents.deleteCircle(event.id, editing.id)
+                            onDismiss()
+                        } catch (e: CustomEventException) {
+                            errorMessage = e.reason.message
+                        }
                     }
                 }) {
                     Text(

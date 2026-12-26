@@ -80,11 +80,12 @@ class Unifier {
     val sharedMapImportRequest: StateFlow<SharedMapImportRequest?> = _sharedMapImportRequest
 
     fun requestSharedMapImport(request: SharedMapImportRequest) {
+        _shareEventId.value = null
         _sharedMapImportRequest.value = request
     }
 
-    fun clearSharedMapImport() {
-        _sharedMapImportRequest.value = null
+    fun clearSharedMapImport(request: SharedMapImportRequest) {
+        _sharedMapImportRequest.compareAndSet(request, null)
     }
 
     private val _dataUpdateRequest = MutableStateFlow(0)

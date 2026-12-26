@@ -3,6 +3,7 @@ package com.tsubuzaki.circlesgo.customevents
 import android.graphics.Bitmap
 import android.net.Uri
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
+import com.tsubuzaki.circlesgo.customevents.sharing.MapLinkAddress
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -23,6 +24,11 @@ data class CustomEvent(
     val sharedLink: CustomEventLink? = null,
     val galleryEntry: CustomEventGalleryEntry? = null
 ) {
+    val isPublished: Boolean
+        get() = galleryEntry != null || sharedLink?.isExpired == false
+
+    fun isSharedAs(id: String): Boolean = (shareID ?: this.id).equals(id, ignoreCase = true)
+
     fun advancingNextIDs(): CustomEvent {
         val maxMapId = maps.maxOfOrNull { it.id } ?: 0
         val maxCircleId = circles.maxOfOrNull { it.id } ?: 0
@@ -96,7 +102,8 @@ data class CustomCircle(
     val cutImageFilename: String? = null,
     val urlString: String = "",
     val twitterURLString: String = "",
-    val pixivURLString: String = ""
+    val pixivURLString: String = "",
+    val sourceID: Int? = null
 ) {
     val color: WebCatalogColor
         get() = WebCatalogColor.fromValue(colorRawValue).takeIf { it != WebCatalogColor.UNCOLORED }
@@ -120,13 +127,17 @@ data class CustomEventLink(
     val keyBase64: String,
     val ownerToken: String,
     val expiresAtMillis: Long
-)
+) {
+    val isExpired: Boolean get() = expiresAtMillis <= System.currentTimeMillis()
+}
 
 @Serializable
 data class CustomEventGalleryEntry(
     val id: String,
     val ownerToken: String,
-    val status: String = "pending"
+    val status: String = "pending",
+    val source: String = "",
+    val eventDate: String? = null
 )
 
 data class CustomSpaceSelection(
@@ -139,10 +150,12 @@ data class CustomSpaceSelection(
     val spaceNumberSuffix: Int = -1
 )
 
+/** One page to import. Its spaces are positioned on the bitmap [loadImage] returns. */
 data class ImportedMapPage(
-    val bitmap: Bitmap,
+    val loadImage: suspend () -> Bitmap,
     val dayID: Int,
     val dayLabel: String,
+    val dayMillis: Long = System.currentTimeMillis(),
     val hallName: String,
     val supportsSubspaces: Boolean = true,
     val spaceSize: Int = 40,
@@ -162,7 +175,7 @@ data class MapEditRequest(
 
 sealed interface SharedMapImportRequest {
     data class FileUri(val uri: Uri) : SharedMapImportRequest
-    data class MapLink(val id: String, val keyBase64: String) : SharedMapImportRequest
+    data class MapLink(val address: MapLinkAddress) : SharedMapImportRequest
     data class Gallery(val id: String) : SharedMapImportRequest
 }
 

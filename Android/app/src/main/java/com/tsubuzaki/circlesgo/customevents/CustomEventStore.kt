@@ -6,11 +6,19 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
-import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapManifest
+import com.tsubuzaki.circlesgo.customevents.CustomEventException.Reason
+import com.tsubuzaki.circlesgo.customevents.sharing.MapRelayClient
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapDestination
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapMerger
 import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapPackage
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -32,6 +40,7 @@ class CustomEventStore(context: Context) {
     companion object {
         private const val TAG = "CustomEventStore"
         private const val BASE_EVENT_NUMBER = 9000
+        private const val BUILDING_SUFFIX = ".tmp"
         private val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
@@ -55,11 +64,13 @@ class CustomEventStore(context: Context) {
     val revision: StateFlow<Int> = _revision
 
     private var nextEventNumber: Int = BASE_EVENT_NUMBER
+    private val mutex = Mutex()
 
     @Volatile
     var pendingMapId: Int? = null
 
     init {
+        discardInterruptedDatabases()
         loadManifest()
     }
 
@@ -78,15 +89,21 @@ class CustomEventStore(context: Context) {
 
     fun customMap(mapId: Int): CustomMap? = activeEvent?.maps?.firstOrNull { it.id == mapId }
 
+    /** The space size of a map on screen, or null when it belongs to the catalog. */
+    fun spaceSize(eventNumber: Int, mapId: Int): Int? =
+        _events.value.firstOrNull { it.eventNumber == eventNumber }?.maps?.firstOrNull { it.id == mapId }?.spaceSize
+
     fun customCircle(circleId: Int): CustomCircle? = activeEvent?.circles?.firstOrNull { it.id == circleId }
 
     fun customSpace(mapId: Int, blockId: Int, spaceNumber: Int): CustomMapSpace? =
         customMap(mapId)?.spaces?.firstOrNull { it.blockID == blockId && it.spaceNumber == spaceNumber }
 
     fun mapImage(map: CustomMap): Bitmap? {
-        val file = File(mapImagesDir, "${map.filename}.png")
+        val file = mapImageFile(map.filename)
         return if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
     }
+
+    fun mapSource(map: CustomMap): MapSource = MapSource.image(mapImageFile(map.filename))
 
     fun cutImage(circle: CustomCircle): Bitmap? {
         val name = circle.cutImageFilename ?: return null
@@ -100,93 +117,66 @@ class CustomEventStore(context: Context) {
         return appContext.getString(R.string.day_format, dayId)
     }
 
-    fun selectEvent(eventId: String, mapId: Int? = null) {
-        if (_events.value.none { it.id == eventId }) return
+    suspend fun selectEvent(eventId: String, mapId: Int? = null) = mutex.withLock {
+        if (_events.value.none { it.id == eventId }) return@withLock
         pendingMapId = mapId
         _activeEventId.value = eventId
-        saveManifest()
         _revision.value += 1
+        try {
+            writeManifest(_events.value)
+        } catch (e: CustomEventException) {
+            Log.w(TAG, "Selected event was not remembered", e)
+        }
     }
 
     suspend fun importMaps(
         eventId: String?,
         eventName: String,
         pages: List<ImportedMapPage>
-    ): Pair<CustomEvent, CustomMap>? {
-        if (pages.isEmpty()) return null
-
-        val currentList = _events.value.toMutableList()
-        val existingIdx = if (eventId != null) currentList.indexOfFirst { it.id == eventId } else -1
-        val isNewEvent = existingIdx < 0
-
-        var target = if (isNewEvent) {
-            val trimmed = eventName.trim().ifEmpty { appContext.getString(R.string.custom_event_untitled) }
-            CustomEvent(eventNumber = takeEventNumber(), name = trimmed, shareID = UUID.randomUUID().toString())
-        } else {
-            currentList[existingIdx]
-        }
-
+    ): Pair<CustomEvent, CustomMap>? = editing { changes ->
+        if (pages.isEmpty()) return@editing null
+        val existing = _events.value.firstOrNull { it.id == eventId }
+        val target = existing ?: CustomEvent(
+            eventNumber = takeEventNumber(),
+            name = eventName.trim().ifEmpty { appContext.getString(R.string.custom_event_untitled) },
+            shareID = UUID.randomUUID().toString()
+        )
         val days = target.days.toMutableList()
-        val maps = target.maps.toMutableList()
-        var nextMapId = target.nextMapID
-        var firstAddedMap: CustomMap? = null
+        val added = mutableListOf<CustomMap>()
 
         for (page in pages) {
-            val (pngBytes, outW, outH) = withContext(Dispatchers.Default) {
-                CustomEventDatabaseBuilder.renderOpaquePng(page.bitmap)
-            }
-
             if (days.none { it.id == page.dayID }) {
                 val label = page.dayLabel.trim().ifEmpty { appContext.getString(R.string.day_format, page.dayID) }
-                days.add(CustomDay(id = page.dayID, label = label))
-                days.sortBy { it.id }
+                days.add(CustomDay(id = page.dayID, label = label, epochMillis = page.dayMillis))
             }
-
-            val mapId = nextMapId++
-            val filename = "CMAP_${UUID.randomUUID().toString().replace("-", "")}"
-            withContext(Dispatchers.IO) {
-                File(mapImagesDir, "$filename.png").writeBytes(pngBytes)
-            }
-
-            val hallName = page.hallName.trim().ifEmpty {
-                appContext.getString(R.string.custom_map_number_format, mapId)
-            }
-            val customMap = CustomMap(
+            val mapId = target.nextMapID + added.size
+            val filename = newMapFilename()
+            val bitmap = page.loadImage()
+            val map = CustomMap(
                 id = mapId,
                 dayID = page.dayID,
-                hallName = hallName,
+                hallName = page.hallName.trim().ifEmpty {
+                    appContext.getString(R.string.custom_map_number_format, mapId)
+                },
                 filename = filename,
-                imageWidth = outW,
-                imageHeight = outH,
+                imageWidth = bitmap.width,
+                imageHeight = bitmap.height,
                 spaceSize = page.spaceSize,
                 supportsSubspaces = page.supportsSubspaces,
                 spaces = page.spaces
             )
-            maps.add(customMap)
-            if (firstAddedMap == null) firstAddedMap = customMap
+            val (width, height) = CustomMapGeometry.outputSize(bitmap.width, bitmap.height)
+            writeMapImage(bitmap, width, height, changes.add(mapImageFile(filename)))
+            added.add(CustomMapGeometry.fitted(map, width, height))
         }
 
-        val added = firstAddedMap ?: return null
-        target = target.copy(
-            days = days,
-            maps = maps,
-            nextMapID = nextMapId,
-            revision = if (isNewEvent) (target.revision ?: 1) else (target.revision ?: 1) + 1
+        val event = target.copy(
+            days = days.sortedBy { it.id },
+            maps = target.maps + added,
+            revision = if (existing == null) target.revision ?: 1 else (target.revision ?: 1) + 1
         ).advancingNextIDs()
-
-        if (isNewEvent) {
-            currentList.add(target)
-        } else {
-            currentList[existingIdx] = target
-        }
-
-        rebuildDatabases(target, includeImages = true)
-        _events.value = currentList
-        _activeEventId.value = target.id
-        pendingMapId = added.id
-        saveManifest()
-        _revision.value += 1
-        return target to added
+        commit(event, changes, includeImages = true, showing = added.first().id)
+        event to added.first()
     }
 
     suspend fun saveCircle(
@@ -199,7 +189,7 @@ class CustomEventStore(context: Context) {
         spaceNumber: Int,
         spaceNumberSuffix: Int,
         circleName: String,
-        penName: String = "",
+        penName: String? = null,
         descriptionText: String = "",
         memo: String = "",
         color: WebCatalogColor = WebCatalogColor.ORANGE,
@@ -208,32 +198,20 @@ class CustomEventStore(context: Context) {
         urlString: String = "",
         twitterURLString: String = "",
         pixivURLString: String = ""
-    ): CustomCircle? {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return null
-        val event = list[idx]
-
-        val existing = existingCircleId?.let { id -> event.circles.firstOrNull { it.id == id } }
+    ): CustomCircle? = editing { changes ->
+        val event = _events.value.firstOrNull { it.id == eventId } ?: return@editing null
+        val existing = event.circles.firstOrNull { it.id == existingCircleId }
         val circleId = existing?.id ?: event.nextCircleID
-        val nextCircleId = if (existing != null) event.nextCircleID else event.nextCircleID + 1
         val previousCut = existing?.cutImageFilename
-
-        var cutFilename = if (removeExistingCut) null else previousCut
-        var imagesChanged = removeExistingCut && previousCut != null
-
-        if (cutImage != null) {
-            val jpeg = withContext(Dispatchers.Default) { compressCutImage(cutImage) }
-            val filename = "CUT_${event.eventNumber}_${circleId}_${UUID.randomUUID().toString().take(8)}.jpg"
-            withContext(Dispatchers.IO) {
-                File(cutImagesDir, filename).writeBytes(jpeg)
-                if (previousCut != null) File(cutImagesDir, previousCut).delete()
+        val cutFilename = when {
+            cutImage != null -> newCutFilename(event.eventNumber, circleId).also { filename ->
+                val file = changes.add(File(cutImagesDir, filename))
+                withContext(Dispatchers.IO) { file.writeBytes(compressCutImage(cutImage)) }
             }
-            cutFilename = filename
-            imagesChanged = true
-        } else if (removeExistingCut && previousCut != null) {
-            withContext(Dispatchers.IO) { File(cutImagesDir, previousCut).delete() }
+            removeExistingCut -> null
+            else -> previousCut
         }
+        if (cutFilename != previousCut) previousCut?.let { changes.obsolete(File(cutImagesDir, it)) }
 
         val circle = CustomCircle(
             id = circleId,
@@ -244,74 +222,46 @@ class CustomEventStore(context: Context) {
             spaceNumber = spaceNumber,
             spaceNumberSuffix = spaceNumberSuffix,
             circleName = circleName.trim(),
-            penName = penName.trim(),
+            penName = penName?.trim() ?: existing?.penName.orEmpty(),
             descriptionText = descriptionText.trim(),
             memo = memo.trim(),
             colorRawValue = color.value,
             cutImageFilename = cutFilename,
             urlString = urlString.trim(),
             twitterURLString = twitterURLString.trim(),
-            pixivURLString = pixivURLString.trim()
+            pixivURLString = pixivURLString.trim(),
+            sourceID = existing?.sourceID
         )
-
-        val circles = event.circles.toMutableList()
-        val circleIdx = circles.indexOfFirst { it.id == circleId }
-        if (circleIdx >= 0) circles[circleIdx] = circle else circles.add(circle)
-
-        val updated = event.copy(circles = circles, nextCircleID = nextCircleId).advancingNextIDs()
-        rebuildDatabases(updated, includeImages = imagesChanged)
-        list[idx] = updated
-        _events.value = list
-        saveManifest()
-        _revision.value += 1
-        return circle
-    }
-
-    fun updateCircleFavorite(eventId: String, circleId: Int, color: WebCatalogColor, memo: String) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        val event = list[idx]
-        val circles = event.circles.toMutableList()
-        val cIdx = circles.indexOfFirst { it.id == circleId }
-        if (cIdx < 0) return
-        circles[cIdx] = circles[cIdx].copy(colorRawValue = color.value, memo = memo.trim())
-        list[idx] = event.copy(circles = circles)
-        _events.value = list
-        saveManifest()
-        _revision.value += 1
-    }
-
-    suspend fun deleteCircle(eventId: String, circleId: Int) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        val event = list[idx]
-        val removed = event.circles.firstOrNull { it.id == circleId }
-        val removedCut = removed?.cutImageFilename != null
-        if (removed?.cutImageFilename != null) {
-            withContext(Dispatchers.IO) { File(cutImagesDir, removed.cutImageFilename).delete() }
+        val circles = if (existing != null) {
+            event.circles.map { if (it.id == circleId) circle else it }
+        } else {
+            event.circles + circle
         }
-        val updated = event.copy(circles = event.circles.filterNot { it.id == circleId })
-        rebuildDatabases(updated, includeImages = removedCut)
-        list[idx] = updated
-        _events.value = list
-        saveManifest()
-        _revision.value += 1
+        commit(
+            event.copy(circles = circles).advancingNextIDs(),
+            changes,
+            includeImages = cutFilename != previousCut
+        )
+        circle
     }
 
-    suspend fun updateSpaces(eventId: String, mapId: Int, areas: List<MapArea>) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        val event = list[idx]
-        val maps = event.maps.toMutableList()
-        val mapIdx = maps.indexOfFirst { it.id == mapId }
-        if (mapIdx < 0) return
+    suspend fun deleteCircle(eventId: String, circleId: Int) = editing { changes ->
+        val event = _events.value.firstOrNull { it.id == eventId } ?: return@editing
+        val cut = event.circles.firstOrNull { it.id == circleId }?.cutImageFilename
+        if (cut != null) changes.obsolete(File(cutImagesDir, cut))
+        commit(
+            event.copy(circles = event.circles.filterNot { it.id == circleId }),
+            changes,
+            includeImages = cut != null
+        )
+    }
 
-        val builder = CustomMapSpaceBuilder(event.nextBlockID, maps[mapIdx].spaces)
+    suspend fun updateSpaces(eventId: String, mapId: Int, areas: List<MapArea>) = editing { changes ->
+        val event = _events.value.firstOrNull { it.id == eventId } ?: return@editing
+        val map = event.maps.firstOrNull { it.id == mapId } ?: return@editing
+
+        val builder = CustomMapSpaceBuilder(event.nextBlockID, map.spaces)
         val movedSpaces = mutableMapOf<String, CustomMapSpace>()
-
         val ordered = areas.filter { it.keepsOrigin } + areas.filter { !it.keepsOrigin }
         for (area in ordered) {
             val (blockName, spaceNumber) = area.identifier() ?: ("?" to 1)
@@ -329,8 +279,8 @@ class CustomEventStore(context: Context) {
             }
         }
 
-        maps[mapIdx] = maps[mapIdx].copy(spaces = builder.spaces)
-        val updatedCircles = event.circles.map { circle ->
+        val updatedMap = CustomMapGeometry.fitted(map.copy(spaces = builder.spaces), map.imageWidth, map.imageHeight)
+        val circles = event.circles.map { circle ->
             if (circle.mapID != mapId) return@map circle
             val moved = movedSpaces["${circle.blockID}-${circle.spaceNumber}"] ?: return@map circle
             circle.copy(
@@ -340,196 +290,276 @@ class CustomEventStore(context: Context) {
                 spaceNumberSuffix = if (moved.spaceNumber == 0) -1 else circle.spaceNumberSuffix
             )
         }
-
-        val updated = event.copy(
-            maps = maps,
-            circles = updatedCircles,
-            nextBlockID = builder.nextBlockID,
-            revision = (event.revision ?: 1) + 1
+        commit(
+            event.copy(
+                maps = event.maps.map { if (it.id == mapId) updatedMap else it },
+                circles = circles,
+                nextBlockID = builder.nextBlockID,
+                revision = (event.revision ?: 1) + 1
+            ),
+            changes,
+            includeImages = false
         )
-        rebuildDatabases(updated, includeImages = false)
-        list[idx] = updated
-        _events.value = list
-        saveManifest()
-        _revision.value += 1
     }
 
-    suspend fun deleteMap(eventId: String, mapId: Int) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        val event = list[idx]
-        val map = event.maps.firstOrNull { it.id == mapId }
-        val removedCircles = event.circles.filter { it.mapID == mapId }
-        withContext(Dispatchers.IO) {
-            if (map != null) File(mapImagesDir, "${map.filename}.png").delete()
-            for (circle in removedCircles) {
-                circle.cutImageFilename?.let { File(cutImagesDir, it).delete() }
-            }
-        }
-        val remainingMaps = event.maps.filterNot { it.id == mapId }
+    suspend fun deleteMap(eventId: String, mapId: Int) = editing { changes ->
+        val event = _events.value.firstOrNull { it.id == eventId } ?: return@editing
+        val map = event.maps.firstOrNull { it.id == mapId } ?: return@editing
+        val remainingMaps = event.maps - map
         if (remainingMaps.isEmpty()) {
-            deleteEvent(eventId)
-            return
+            remove(event, changes)
+            return@editing
         }
+        changes.obsolete(mapImageFile(map.filename))
+        val removedCircles = event.circles.filter { it.mapID == mapId }
+        for (circle in removedCircles) circle.cutImageFilename?.let { changes.obsolete(File(cutImagesDir, it)) }
         val usedDays = remainingMaps.map { it.dayID }.toSet()
-        val updated = event.copy(
-            maps = remainingMaps,
-            circles = event.circles.filterNot { it.mapID == mapId },
-            days = event.days.filter { it.id in usedDays },
-            revision = (event.revision ?: 1) + 1
-        )
-        rebuildDatabases(updated, includeImages = true)
-        list[idx] = updated
-        _events.value = list
-        saveManifest()
-        _revision.value += 1
-    }
-
-    fun setSharedLink(eventId: String, link: CustomEventLink?) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        list[idx] = list[idx].copy(sharedLink = link)
-        _events.value = list
-        saveManifest()
-    }
-
-    fun setGalleryEntry(eventId: String, entry: CustomEventGalleryEntry?) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        list[idx] = list[idx].copy(galleryEntry = entry)
-        _events.value = list
-        saveManifest()
-    }
-
-    suspend fun importSharedPackage(pkg: SharedMapPackage): CustomEvent {
-        val manifest = pkg.manifest
-        val list = _events.value.toMutableList()
-        val existingIdx = list.indexOfFirst { it.shareID == manifest.id || it.id == manifest.id }
-        val eventNumber = if (existingIdx >= 0) list[existingIdx].eventNumber else takeEventNumber()
-
-        val mapFilenames = mutableMapOf<Int, String>()
-        val cutFilenames = mutableMapOf<Int, String>()
-
-        withContext(Dispatchers.IO) {
-            for (map in manifest.maps) {
-                val raw = pkg.mapImages[map.id] ?: continue
-                val bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: continue
-                val (png, _, _) = CustomEventDatabaseBuilder.renderOpaquePng(bmp)
-                bmp.recycle()
-                val filename = "CMAP_${UUID.randomUUID().toString().replace("-", "")}"
-                File(mapImagesDir, "$filename.png").writeBytes(png)
-                mapFilenames[map.id] = filename
-            }
-            for (circle in manifest.circles) {
-                val raw = pkg.cutImages[circle.id] ?: continue
-                val filename = "CUT_${eventNumber}_${circle.id}_${UUID.randomUUID().toString().take(8)}.jpg"
-                File(cutImagesDir, filename).writeBytes(raw)
-                cutFilenames[circle.id] = filename
-            }
-        }
-
-        val event = CustomEvent(
-            id = if (existingIdx >= 0) list[existingIdx].id else UUID.randomUUID().toString(),
-            eventNumber = eventNumber,
-            name = manifest.name.ifBlank { appContext.getString(R.string.custom_event_untitled) },
-            days = manifest.toCustomDays(),
-            maps = manifest.toCustomMaps(mapFilenames),
-            circles = manifest.toCustomCircles(cutFilenames),
-            shareID = manifest.id,
-            revision = manifest.revision,
-            importedRevision = manifest.revision
-        ).advancingNextIDs()
-
-        rebuildDatabases(event, includeImages = true)
-        if (existingIdx >= 0) list[existingIdx] = event else list.add(event)
-        _events.value = list
-        _activeEventId.value = event.id
-        pendingMapId = event.maps.firstOrNull()?.id
-        saveManifest()
-        _revision.value += 1
-        return event
-    }
-
-    suspend fun importGalleryManifest(
-        manifest: SharedMapManifest,
-        matchedBitmaps: Map<Int, Bitmap>
-    ): CustomEvent {
-        val mapImageBytes = mutableMapOf<Int, ByteArray>()
-        withContext(Dispatchers.Default) {
-            for ((mapId, bmp) in matchedBitmaps) {
-                val mapMeta = manifest.maps.firstOrNull { it.id == mapId } ?: continue
-                val scaled = Bitmap.createScaledBitmap(bmp, mapMeta.width, mapMeta.height, true)
-                val (png, _, _) = CustomEventDatabaseBuilder.renderOpaquePng(scaled, maxOutputSide = 8192)
-                if (scaled !== bmp) scaled.recycle()
-                mapImageBytes[mapId] = png
-            }
-        }
-        val filteredManifest = manifest.copy(
-            maps = manifest.maps.filter { mapImageBytes.containsKey(it.id) },
-            circles = emptyList()
-        )
-        return importSharedPackage(
-            SharedMapPackage(
-                manifest = filteredManifest,
-                mapImages = mapImageBytes,
-                cutImages = emptyMap()
-            )
+        commit(
+            event.copy(
+                maps = remainingMaps,
+                circles = event.circles - removedCircles.toSet(),
+                days = event.days.filter { it.id in usedDays },
+                revision = (event.revision ?: 1) + 1
+            ),
+            changes,
+            includeImages = true
         )
     }
 
-    suspend fun deleteEvent(eventId: String) {
-        val list = _events.value.toMutableList()
-        val idx = list.indexOfFirst { it.id == eventId }
-        if (idx < 0) return
-        val removed = list.removeAt(idx)
-        withContext(Dispatchers.IO) {
-            for (map in removed.maps) File(mapImagesDir, "${map.filename}.png").delete()
-            for (circle in removed.circles) {
-                circle.cutImageFilename?.let { File(cutImagesDir, it).delete() }
-            }
-            textDatabaseFile(removed.eventNumber).delete()
-            imageDatabaseFile(removed.eventNumber).delete()
-        }
-        _events.value = list
-        if (_activeEventId.value == eventId) {
-            _activeEventId.value = list.firstOrNull()?.id
-        }
-        saveManifest()
-        _revision.value += 1
+    suspend fun deleteEvent(eventId: String) = editing { changes ->
+        _events.value.firstOrNull { it.id == eventId }?.let { remove(it, changes) }
     }
 
-    suspend fun ensureDatabasesExist(event: CustomEvent) {
+    /** Takes an event's shared copies offline. Each record is kept until the relay confirms its removal. */
+    suspend fun withdraw(eventId: String, relay: MapRelayClient) {
+        val event = _events.value.firstOrNull { it.id == eventId } ?: return
+        event.sharedLink?.let { link ->
+            if (!link.isExpired) relay.delete(link)
+            setSharedLink(eventId, null)
+        }
+        event.galleryEntry?.let { entry ->
+            relay.withdraw(entry)
+            setGalleryEntry(eventId, null)
+        }
+    }
+
+    suspend fun setSharedLink(eventId: String, link: CustomEventLink?) =
+        updateSharing(eventId) { it.copy(sharedLink = link) }
+
+    suspend fun setGalleryEntry(eventId: String, entry: CustomEventGalleryEntry?) =
+        updateSharing(eventId) { it.copy(galleryEntry = entry) }
+
+    fun eventSharedAs(shareID: String): CustomEvent? = _events.value.firstOrNull { it.isSharedAs(shareID) }
+
+    suspend fun importSharedPackage(
+        shared: SharedMapPackage,
+        destination: SharedMapDestination
+    ): CustomEvent = editing { changes ->
+        val existing = (destination as? SharedMapDestination.Update)?.let { update ->
+            val event = _events.value.firstOrNull { it.id == update.eventID }
+            if (event == null || !event.isSharedAs(shared.shareID) ||
+                SharedMapStatus.of(shared, event) != update.agreedStatus
+            ) {
+                throw CustomEventException(Reason.CHANGED)
+            }
+            if (!shared.isComplete) throw CustomEventException(Reason.INCOMPLETE)
+            event
+        }
+
+        val maps = shared.maps.map { map ->
+            val filename = newMapFilename()
+            val image = shared.mapImages.getValue(map.id)
+            val bitmap = withContext(Dispatchers.IO) {
+                BoundedImage.decode(CustomMapGeometry.MAX_SIDE) { image.inputStream() }
+            } ?: throw CustomEventException(Reason.UNREADABLE)
+            writeMapImage(bitmap, map.imageWidth, map.imageHeight, changes.add(mapImageFile(filename)))
+            map.id to filename
+        }.toMap()
+
+        val merged: CustomEvent
+        val circleIDs: Map<Int, Int>
+        if (existing != null) {
+            val merger = SharedMapMerger(shared, existing)
+            merged = merger.event
+            circleIDs = merger.incomingCircleIDs
+            existing.maps.forEach { changes.obsolete(mapImageFile(it.filename)) }
+        } else {
+            merged = CustomEvent(
+                eventNumber = takeEventNumber(),
+                name = shared.name.ifEmpty { appContext.getString(R.string.custom_event_untitled) },
+                days = shared.days,
+                maps = shared.maps,
+                circles = shared.circles,
+                shareID = shared.shareID.takeIf { eventSharedAs(it) == null } ?: UUID.randomUUID().toString(),
+                revision = shared.revision,
+                importedRevision = shared.revision
+            ).advancingNextIDs()
+            circleIDs = shared.circles.associate { it.id to it.id }
+        }
+
+        val newCuts = mutableMapOf<Int, String>()
+        for ((incomingID, circleID) in circleIDs) {
+            val image = shared.cutImages[incomingID] ?: continue
+            val filename = newCutFilename(merged.eventNumber, circleID)
+            val file = changes.add(File(cutImagesDir, filename))
+            withContext(Dispatchers.IO) { image.copyTo(file) }
+            newCuts[circleID] = filename
+        }
+        val event = merged.copy(
+            days = merged.days.map { day ->
+                day.copy(label = day.label.ifEmpty { appContext.getString(R.string.day_format, day.id) })
+            },
+            maps = merged.maps.map { it.copy(filename = maps.getValue(it.id)) },
+            circles = merged.circles.map { circle ->
+                val filename = newCuts[circle.id] ?: return@map circle
+                circle.cutImageFilename?.let { changes.obsolete(File(cutImagesDir, it)) }
+                circle.copy(cutImageFilename = filename)
+            }
+        )
+        commit(event, changes, includeImages = true, showing = event.maps.first().id)
+        event
+    }
+
+    suspend fun ensureDatabasesExist(event: CustomEvent) = mutex.withLock {
         val textFile = textDatabaseFile(event.eventNumber)
         val imageFile = imageDatabaseFile(event.eventNumber)
-        val missingText = !textFile.exists()
-        val missingImages = !imageFile.exists()
-        if (missingText || missingImages) {
-            rebuildDatabases(event, includeImages = missingImages)
-        }
-    }
-
-    private suspend fun rebuildDatabases(event: CustomEvent, includeImages: Boolean) {
-        withContext(Dispatchers.IO) {
-            try {
-                CustomEventDatabaseBuilder.writeTextDatabase(event, textDatabaseFile(event.eventNumber))
-                if (includeImages) {
-                    CustomEventDatabaseBuilder.writeImageDatabase(
-                        event,
-                        mapImagesDir,
-                        cutImagesDir,
-                        imageDatabaseFile(event.eventNumber)
-                    )
+        if (!textFile.exists() || !imageFile.exists()) {
+            withContext(Dispatchers.IO) {
+                buildDatabases(event, includeImages = !imageFile.exists()).forEach { (built, file) ->
+                    move(built, file)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to rebuild custom event databases", e)
             }
         }
     }
 
+    /** Files an edit wrote, removed again if it fails, and files to drop once it is saved. */
+    private class Changes {
+        val added = mutableListOf<File>()
+        val obsolete = mutableListOf<File>()
+
+        fun add(file: File): File = file.also(added::add)
+
+        fun obsolete(file: File) {
+            obsolete.add(file)
+        }
+    }
+
+    private suspend fun <T> editing(block: suspend (Changes) -> T): T = mutex.withLock {
+        val changes = Changes()
+        try {
+            block(changes)
+        } catch (e: Throwable) {
+            withContext(NonCancellable + Dispatchers.IO) { changes.added.forEach { it.delete() } }
+            throw when (e) {
+                is CustomEventException, is CancellationException -> e
+                is Exception, is OutOfMemoryError -> CustomEventException(Reason.COULD_NOT_SAVE, e)
+                else -> e
+            }
+        }
+    }
+
+    /** Saves an event once its databases are built, so a failure before then leaves the old one untouched. */
+    private suspend fun commit(event: CustomEvent, changes: Changes, includeImages: Boolean, showing: Int? = null) {
+        val needsImages = includeImages || !imageDatabaseFile(event.eventNumber).exists()
+        val databases = withContext(Dispatchers.IO) { buildDatabases(event, needsImages) }
+        val events = _events.value
+        val updated = if (events.any { it.id == event.id }) {
+            events.map { if (it.id == event.id) event else it }
+        } else {
+            events + event
+        }
+        try {
+            save(updated, if (showing != null) event.id else _activeEventId.value, changes) {
+                for ((built, file) in databases) move(built, file)
+            }
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { databases.forEach { (built, _) -> built.delete() } }
+        }
+        if (showing != null) pendingMapId = showing
+        _revision.value += 1
+    }
+
+    private suspend fun remove(event: CustomEvent, changes: Changes) {
+        event.maps.forEach { changes.obsolete(mapImageFile(it.filename)) }
+        for (circle in event.circles) circle.cutImageFilename?.let { changes.obsolete(File(cutImagesDir, it)) }
+        changes.obsolete(textDatabaseFile(event.eventNumber))
+        changes.obsolete(imageDatabaseFile(event.eventNumber))
+        val remaining = _events.value.filterNot { it.id == event.id }
+        val activeID = _activeEventId.value.takeIf { it != event.id } ?: remaining.firstOrNull()?.id
+        save(remaining, activeID, changes) {}
+        _revision.value += 1
+    }
+
+    private suspend fun save(
+        events: List<CustomEvent>,
+        activeEventID: String?,
+        changes: Changes,
+        replaceDatabases: () -> Unit
+    ) = withContext(NonCancellable) {
+        writeManifest(events, activeEventID)
+        _events.value = events
+        _activeEventId.value = activeEventID
+        withContext(Dispatchers.IO) {
+            replaceDatabases()
+            changes.obsolete.forEach { it.delete() }
+        }
+    }
+
+    /** Builds an event's databases beside the ones in use, paired with the files they replace. */
+    private fun buildDatabases(event: CustomEvent, includeImages: Boolean): List<Pair<File, File>> {
+        val text = textDatabaseFile(event.eventNumber)
+        val images = imageDatabaseFile(event.eventNumber)
+        val builtText = File(databasesDir, ".${text.name}$BUILDING_SUFFIX")
+        val builtImages = File(databasesDir, ".${images.name}$BUILDING_SUFFIX")
+        try {
+            CustomEventDatabaseBuilder.writeTextDatabase(event, builtText)
+            if (!includeImages) return listOf(builtText to text)
+            CustomEventDatabaseBuilder.writeImageDatabase(event, mapImagesDir, cutImagesDir, builtImages)
+            return listOf(builtText to text, builtImages to images)
+        } catch (e: Exception) {
+            builtText.delete()
+            builtImages.delete()
+            throw e
+        }
+    }
+
+    /** A database that cannot be replaced is removed instead, and built again when the event is opened. */
+    private fun move(built: File, file: File) {
+        if (built.renameTo(file)) return
+        file.delete()
+        built.delete()
+    }
+
+    private suspend fun updateSharing(eventId: String, update: (CustomEvent) -> CustomEvent) = mutex.withLock {
+        _events.value = _events.value.map { if (it.id == eventId) update(it) else it }
+        writeManifest(_events.value)
+    }
+
+    private suspend fun writeMapImage(bitmap: Bitmap, width: Int, height: Int, file: File) =
+        withContext(Dispatchers.IO) {
+            try {
+                CustomEventDatabaseBuilder.writeOpaquePng(bitmap, width, height, file)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+    private fun mapImageFile(filename: String) = File(mapImagesDir, "$filename.png")
+
+    private fun newMapFilename() = "CMAP_${UUID.randomUUID().toString().replace("-", "")}"
+
+    private fun newCutFilename(eventNumber: Int, circleID: Int) =
+        "CUT_${eventNumber}_${circleID}_${UUID.randomUUID().toString().take(8)}.jpg"
+
     private fun takeEventNumber(): Int = nextEventNumber++
+
+    /** A build left behind means a save was cut short, so the database it was replacing may be out of date. */
+    private fun discardInterruptedDatabases() {
+        databasesDir.listFiles { file -> file.name.endsWith(BUILDING_SUFFIX) }?.forEach { built ->
+            File(databasesDir, built.name.removePrefix(".").removeSuffix(BUILDING_SUFFIX)).delete()
+            built.delete()
+        }
+    }
 
     private fun loadManifest() {
         if (!manifestFile.exists()) return
@@ -548,19 +578,20 @@ class CustomEventStore(context: Context) {
         }
     }
 
-    private fun saveManifest() {
-        try {
-            val manifest = Manifest(
-                events = _events.value,
-                activeEventID = _activeEventId.value,
-                nextEventNumber = nextEventNumber
-            )
-            val tmp = File(rootDir, ".custom_events.json.tmp")
-            tmp.writeText(json.encodeToString(Manifest.serializer(), manifest))
-            tmp.renameTo(manifestFile)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to save custom events manifest", e)
-        }
+    private suspend fun writeManifest(
+        events: List<CustomEvent>,
+        activeEventID: String? = _activeEventId.value
+    ) = withContext(NonCancellable + Dispatchers.IO) {
+        val manifest = Manifest(events, activeEventID, nextEventNumber)
+        val written = File(rootDir, ".custom_events.json.tmp")
+        val isSaved = runCatching {
+            written.outputStream().use {
+                it.write(json.encodeToString(manifest).toByteArray())
+                it.fd.sync()
+            }
+            written.renameTo(manifestFile)
+        }.getOrDefault(false)
+        if (!isSaved) throw CustomEventException(Reason.COULD_NOT_SAVE)
     }
 
     private fun compressCutImage(bitmap: Bitmap): ByteArray {

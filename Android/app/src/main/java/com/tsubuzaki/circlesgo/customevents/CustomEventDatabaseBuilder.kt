@@ -5,46 +5,31 @@ import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import java.io.ByteArrayOutputStream
+import android.graphics.Paint
+import android.graphics.Rect
 import java.io.File
+import java.io.IOException
 import java.util.Calendar
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 object CustomEventDatabaseBuilder {
 
-    fun renderOpaquePng(bitmap: Bitmap, maxOutputSide: Int = 3600): Triple<ByteArray, Int, Int> {
-        val srcW = bitmap.width
-        val srcH = bitmap.height
-        val maxSide = max(srcW, srcH)
-        val scale = if (maxSide > maxOutputSide) maxOutputSide.toFloat() / maxSide else 1f
-        val outW = max(1, (srcW * scale).roundToInt())
-        val outH = max(1, (srcH * scale).roundToInt())
-
-        val target = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(target)
-        canvas.drawColor(Color.WHITE)
-        val scaled = if (outW != srcW || outH != srcH) {
-            Bitmap.createScaledBitmap(bitmap, outW, outH, true)
-        } else {
-            bitmap
+    /** Writes the image at exactly the given size, over white. */
+    fun writeOpaquePng(bitmap: Bitmap, width: Int, height: Int, outputFile: File) {
+        val target = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(target)
+            canvas.drawColor(Color.WHITE)
+            canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+            val isWritten = outputFile.outputStream().use { target.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (!isWritten) throw IOException("could not write ${outputFile.name}")
+        } finally {
+            target.recycle()
         }
-        canvas.drawBitmap(scaled, 0f, 0f, null)
-        if (scaled !== bitmap) scaled.recycle()
-
-        val out = ByteArrayOutputStream()
-        target.compress(Bitmap.CompressFormat.PNG, 100, out)
-        target.recycle()
-        return Triple(out.toByteArray(), outW, outH)
     }
 
     fun writeTextDatabase(event: CustomEvent, outputFile: File) {
-        val parent = outputFile.parentFile ?: return
-        parent.mkdirs()
-        val tempFile = File(parent, ".${outputFile.name}.tmp")
-        if (tempFile.exists()) tempFile.delete()
-
-        val db = SQLiteDatabase.openOrCreateDatabase(tempFile, null)
+        outputFile.delete()
+        val db = SQLiteDatabase.openOrCreateDatabase(outputFile, null)
         try {
             db.execSQL(
                 """
@@ -127,7 +112,8 @@ object CustomEventDatabaseBuilder {
                     xpos2 INTEGER, ypos2 INTEGER,
                     layout INTEGER,
                     mapId INTEGER,
-                    hallId INTEGER
+                    hallId INTEGER,
+                    w INTEGER, h INTEGER
                 )
                 """.trimIndent()
             )
@@ -247,7 +233,7 @@ object CustomEventDatabaseBuilder {
                             blocksInMap.add(space.blockID to space.blockName)
                         }
                         db.execSQL(
-                            "INSERT INTO ComiketLayoutWC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            "INSERT INTO ComiketLayoutWC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                             arrayOf<Any>(
                                 eventNo,
                                 space.blockID,
@@ -258,7 +244,9 @@ object CustomEventDatabaseBuilder {
                                 space.y,
                                 space.layoutTypeRaw,
                                 map.id,
-                                map.id
+                                map.id,
+                                space.width ?: map.spaceSize,
+                                space.height ?: map.spaceSize
                             )
                         )
                     }
@@ -326,9 +314,6 @@ object CustomEventDatabaseBuilder {
         } finally {
             db.close()
         }
-
-        if (outputFile.exists()) outputFile.delete()
-        tempFile.renameTo(outputFile)
     }
 
     fun writeImageDatabase(
@@ -337,12 +322,8 @@ object CustomEventDatabaseBuilder {
         cutImagesDir: File,
         outputFile: File
     ) {
-        val parent = outputFile.parentFile ?: return
-        parent.mkdirs()
-        val tempFile = File(parent, ".${outputFile.name}.tmp")
-        if (tempFile.exists()) tempFile.delete()
-
-        val db = SQLiteDatabase.openOrCreateDatabase(tempFile, null)
+        outputFile.delete()
+        val db = SQLiteDatabase.openOrCreateDatabase(outputFile, null)
         try {
             db.execSQL("CREATE TABLE ComiketCommonImage (name TEXT PRIMARY KEY, image BLOB)")
             db.execSQL("CREATE TABLE ComiketCircleImage (id INTEGER PRIMARY KEY, cutImage BLOB)")
@@ -350,14 +331,11 @@ object CustomEventDatabaseBuilder {
             db.beginTransaction()
             try {
                 for (map in event.maps) {
-                    val file = File(mapImagesDir, "${map.filename}.png")
-                    if (file.exists()) {
-                        val values = ContentValues().apply {
-                            put("name", map.filename)
-                            put("image", file.readBytes())
-                        }
-                        db.insertWithOnConflict("ComiketCommonImage", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+                    val values = ContentValues().apply {
+                        put("name", map.filename)
+                        put("image", File(mapImagesDir, "${map.filename}.png").readBytes())
                     }
+                    db.insertOrThrow("ComiketCommonImage", null, values)
                 }
                 for (circle in event.circles) {
                     val cutName = circle.cutImageFilename ?: continue
@@ -377,8 +355,5 @@ object CustomEventDatabaseBuilder {
         } finally {
             db.close()
         }
-
-        if (outputFile.exists()) outputFile.delete()
-        tempFile.renameTo(outputFile)
     }
 }

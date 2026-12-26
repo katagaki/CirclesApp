@@ -75,7 +75,7 @@ fun MapView(
     var genreImage by remember { mutableStateOf<Bitmap?>(null) }
     var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
 
-    val customSpaceSize = selectedMap?.id?.let { customEvents?.customMap(it)?.spaceSize }
+    val customSpaceSize = selectedMap?.let { customEvents?.spaceSize(it.eventNumber, it.id) }
     val spaceSize = customSpaceSize ?: if (useHighResolutionMaps) 40 else 20
 
     LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps) {
@@ -144,21 +144,20 @@ fun MapView(
         )
     }
 
-    LaunchedEffect(selectedDate, selectedMap, useHighResolutionMaps) {
+    LaunchedEffect(selectedDate, selectedMap, commonImagesLoadCount, useHighResolutionMaps) {
         val map = selectedMap
         val date = selectedDate
         if (map != null && date != null) {
-            withContext(Dispatchers.IO) {
+            val loadedLayouts = withContext(Dispatchers.IO) {
                 val fetcher = DataFetcher(database.getTextDatabase())
                 val mappings = fetcher.layoutMappings(map.id, useHighResolutionMaps)
-                val layoutWebCatalogIDMappings: Map<LayoutCatalogMapping, List<Int>> =
-                    if (mappings.isNotEmpty()) {
-                        fetcher.layoutCatalogMappingToWebCatalogIDs(mappings, date.id)
-                    } else {
-                        emptyMap()
-                    }
-                mapper.setLayouts(layoutWebCatalogIDMappings)
+                if (mappings.isNotEmpty()) {
+                    fetcher.layoutCatalogMappingToWebCatalogIDs(mappings, date.id)
+                } else {
+                    emptyMap()
+                }
             }
+            mapper.setLayouts(loadedLayouts)
         } else {
             mapper.removeAllLayouts()
         }

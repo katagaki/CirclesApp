@@ -27,11 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.customevents.CustomEventException
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.customevents.MapArea
 import com.tsubuzaki.circlesgo.customevents.MapEditRequest
 import com.tsubuzaki.circlesgo.customevents.RasterSpaceDetector
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,6 +60,7 @@ fun MapEditorScreen(
     var mode by remember { mutableStateOf(MapEditorMode.SELECT) }
     var isDetecting by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(customMap) {
         val map = customMap ?: return@LaunchedEffect
@@ -87,13 +91,18 @@ fun MapEditorScreen(
                 },
                 actions = {
                     TextButton(
-                        enabled = !isSaving && customMap != null,
+                        enabled = !isSaving && !isDetecting && customMap != null,
                         onClick = {
                             isSaving = true
                             scope.launch {
-                                customEvents.updateSpaces(request.eventID, request.mapID, areas)
-                                isSaving = false
-                                onClose()
+                                try {
+                                    customEvents.updateSpaces(request.eventID, request.mapID, areas)
+                                    onClose()
+                                } catch (e: CustomEventException) {
+                                    errorMessage = e.reason.message
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         }
                     ) {
@@ -139,6 +148,15 @@ fun MapEditorScreen(
                 }
             }
 
+            errorMessage?.let {
+                Text(
+                    text = stringResource(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
             val selected = areas.firstOrNull { it.id == selectedAreaId }
             MapEditorPanel(
                 areaCount = areas.size,
@@ -161,11 +179,18 @@ fun MapEditorScreen(
                 onDetect = { kind ->
                     val bmp = bitmap ?: return@MapEditorPanel
                     isDetecting = true
+                    errorMessage = null
                     scope.launch {
-                        val result = RasterSpaceDetector.detect(bmp, kind)
-                        areas = result.areas
-                        selectedAreaId = null
-                        isDetecting = false
+                        try {
+                            areas = RasterSpaceDetector.detect(bmp, kind).areas
+                            selectedAreaId = null
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            errorMessage = R.string.custom_events_detection_failed
+                        } finally {
+                            isDetecting = false
+                        }
                     }
                 }
             )

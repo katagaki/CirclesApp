@@ -24,7 +24,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
-import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
+import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapLink
+import com.tsubuzaki.circlesgo.ui.customevents.SharedMapImportHost
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.data.local.FavoritesCache
@@ -341,6 +342,17 @@ class MainActivity : ComponentActivity() {
                             DataUpdateFailedDialog(dataManager = dataManager)
                         }
                     }
+
+                    SharedMapImportHost(
+                        unifier = unifier,
+                        customEvents = customEvents,
+                        authenticator = auth,
+                        onClosed = ::forgetMapLink,
+                        onImported = {
+                            if (buys?.isGuest == true) buys.stepOutOfGuestMode()
+                            auth.enterWithoutAccount()
+                        }
+                    )
                 }
             }
         }
@@ -368,44 +380,12 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLink(intent: Intent) {
         intent.data?.let { uri ->
-            val pathSegments = uri.pathSegments
-            if (uri.scheme == "https" && uri.host == "circles.ktgk.app" && pathSegments.size >= 2) {
-                when (pathSegments[0]) {
-                    "m" -> {
-                        val id = pathSegments[1]
-                        val key = uri.fragment.orEmpty()
-                        if (id.length == 32 && key.isNotEmpty()) {
-                            authenticator?.enterWithoutAccount()
-                            unifierState?.requestSharedMapImport(SharedMapImportRequest.MapLink(id, key))
-                            return
-                        }
-                    }
-                    "g" -> {
-                        val id = pathSegments[1]
-                        if (id.length == 32) {
-                            authenticator?.enterWithoutAccount()
-                            unifierState?.requestSharedMapImport(SharedMapImportRequest.Gallery(id))
-                            return
-                        }
-                    }
+            SharedMapLink.request(uri)?.let { request ->
+                if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                    setIntent(intent)
+                    unifierState?.requestSharedMapImport(request)
                 }
-            }
-            if (uri.scheme == "circles-app" && (uri.host == "g" || uri.host == "gallery")) {
-                val id = uri.getQueryParameter("i") ?: pathSegments.firstOrNull().orEmpty()
-                if (id.length == 32) {
-                    authenticator?.enterWithoutAccount()
-                    unifierState?.requestSharedMapImport(SharedMapImportRequest.Gallery(id))
-                    return
-                }
-            }
-            if (uri.scheme == "circles-app" && uri.host == "m" && pathSegments.isNotEmpty()) {
-                val id = pathSegments[0]
-                val key = uri.fragment.orEmpty()
-                if (id.length == 32 && key.isNotEmpty()) {
-                    authenticator?.enterWithoutAccount()
-                    unifierState?.requestSharedMapImport(SharedMapImportRequest.MapLink(id, key))
-                    return
-                }
+                return
             }
             val session = sharedBuys
             if (uri.scheme == "circles-app" && BuildConfig.DEBUG && uri.host == "demo") {
@@ -457,6 +437,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Keeps a finished map link from opening again when the activity is recreated. */
+    private fun forgetMapLink() {
+        if (intent.data?.let(SharedMapLink::request) != null) intent = Intent(intent).setData(null)
     }
 
     private fun requestBluetoothPermissions(session: SharedBuysSession) {

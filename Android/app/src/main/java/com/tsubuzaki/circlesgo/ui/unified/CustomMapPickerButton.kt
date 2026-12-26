@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +40,8 @@ import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.customevents.CustomMap
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.customevents.DeleteEventDialog
+import com.tsubuzaki.circlesgo.ui.customevents.DeleteMapDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -151,26 +152,15 @@ fun CustomMapPickerButton(
     }
 
     pendingDelete?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.custom_events_delete_map_title)) },
-            text = { Text(stringResource(R.string.custom_events_delete_map_message, target.hallName)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingDelete = null
-                    scope.launch { customEvents.deleteMap(activeEvent.id, target.id) }
-                }) {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
+        if (activeEvent.maps.size == 1) {
+            DeleteEventDialog(event = activeEvent, customEvents = customEvents, onDismiss = { pendingDelete = null })
+        } else {
+            DeleteMapDialog(
+                eventID = activeEvent.id,
+                map = target,
+                customEvents = customEvents,
+                onDismiss = { pendingDelete = null }
+            )
+        }
     }
 }
