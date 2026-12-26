@@ -25,8 +25,6 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-private const val NONCE_LENGTH_VALUE = 12
-
 object SharedBuysCrypto {
 
     const val TOPIC_INFO = "circles-buys/v1/topic"
@@ -35,13 +33,13 @@ object SharedBuysCrypto {
     const val HANDSHAKE_INFO = "circles-buys/v1/ble-handshake"
     const val REKEY_INFO = "circles-buys/v1/rekey"
     const val IMAGE_INFO = "circles-buys/v1/image"
-    /** The bytes sealing adds to an image: its nonce and GCM tag. */
-    const val IMAGE_SEAL_OVERHEAD = NONCE_LENGTH_VALUE + 16
     const val PUBLIC_KEY_LENGTH = 65
     private const val REKEY_PLAINTEXT_LENGTH = 36
     const val SIGN_INFO = "circles-buys/v1/sign"
     const val TAG_LENGTH = 16
-    const val NONCE_LENGTH = NONCE_LENGTH_VALUE
+    const val NONCE_LENGTH = 12
+    /** The bytes sealing adds to an image: its nonce and GCM tag. */
+    const val IMAGE_SEAL_OVERHEAD = NONCE_LENGTH + TAG_LENGTH
     val RANDOM_NONCE_MARKER = byteArrayOf(0x53, 0x42, 0x32, 0x00)
 
     private val random = SecureRandom()
@@ -79,12 +77,7 @@ object SharedBuysCrypto {
     fun helloTag(deviceId: String, timestamp: Long, relayAuthKey: ByteArray): ByteArray =
         hmac(relayAuthKey, helloInput(deviceId, timestamp)).copyOf(TAG_LENGTH)
 
-    /**
-     * The client data an attestation is bound to, matching the relay byte for byte.
-     *
-     * hello is the exact UTF-8 JSON sent in X-Circles-Hello, so the attestation covers
-     * every field of it — push token and device key included.
-     */
+    /** Must match the relay byte for byte; hello is the exact JSON sent. */
     fun attestInput(roomId: String, hello: ByteArray): ByteArray {
         val input = ByteBuffer.allocate(6 + 1 + roomId.length + 1 + hello.size)
         input.put("attest".toByteArray())
@@ -114,14 +107,7 @@ object SharedBuysCrypto {
     fun publicKey(signingKey: ByteArray): ByteArray =
         Ed25519Sign.KeyPair.newKeyPairFromSeed(signingKey).publicKey
 
-    /**
-     * What a record's signature covers: the room, the author's (device, seq) and every
-     * payload field but the signature, in a fixed binary layout.
-     *
-     * Not the JSON or the blob. A peer answering a want re-seals other devices' changes
-     * under a fresh nonce and re-encodes the payload, so neither survives forwarding, but
-     * these fields do.
-     */
+    /** Signs the fields rather than the JSON, because forwarding re-encodes it. */
     fun signInput(roomId: String, deviceId: String, seq: Long, payload: SharedBuyPayload): ByteArray {
         val bytes = ByteArrayOutputStream()
         val out = DataOutputStream(bytes)
@@ -315,16 +301,7 @@ object SharedBuysCrypto {
     }
 }
 
-/**
- * Which key, if any, each device in the room signs with.
- *
- * A device's first MEMBER_JOINED decides it: one carrying a public key pins that key, one
- * without marks a device running a build from before signatures, whose records are taken
- * on the room key alone as they always were. A device whose MEMBER_JOINED has not arrived
- * is unknown, and nothing it wrote is adopted yet -- whichever copy reached us first would
- * otherwise win, forged or not. Its records come again, since the version vector never
- * claimed them.
- */
+/** A device's first MEMBER_JOINED decides its key; until it arrives its records are refused. */
 class SharedBuySigners(changes: List<SharedBuyChange>) {
 
     private sealed interface Signer {

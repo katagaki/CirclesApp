@@ -4,12 +4,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
-/**
- * The FCM registration token, cached so a hello can carry it without waiting on Firebase.
- *
- * The token is the only thing the relay learns about this device beyond its room; the
- * payload it wakes us with carries no content at all.
- */
+/** Cached so a hello can carry the token without waiting on Firebase. */
 object SharedBuysPush {
 
     private const val PREFERENCES = "SharedBuys"

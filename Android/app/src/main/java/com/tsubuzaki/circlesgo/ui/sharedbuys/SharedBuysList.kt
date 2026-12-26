@@ -224,7 +224,7 @@ internal fun SharedBuyTile(session: SharedBuysSession, item: SharedBuyItem) {
             if (send?.isFailed == true) session.retryImage(item) else session.cycle(item)
         },
         accessory = {
-            item.assignee?.let { session.members[it] }?.let { MemberInitial(nickname = it, isMine = isMine) }
+            item.assignee?.let { session.members[it] }?.let { MemberInitial(nickname = it) }
         }
     )
 }

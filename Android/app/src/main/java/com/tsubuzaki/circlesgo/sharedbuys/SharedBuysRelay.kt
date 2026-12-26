@@ -19,7 +19,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.long
@@ -38,14 +37,6 @@ sealed interface RelayEvent {
     data class Held(val seq: Long) : RelayEvent
     data class Failed(val reason: String) : RelayEvent
 
-    /**
-     * The relay closed the socket cleanly.
-     *
-     * consumeEach returns normally on a close frame and runCatching succeeds, so a clean
-     * close used to fire no event at all: when the room's 48 hour alarm closed sockets
-     * with 1001, iOS reconnected and Android sat at "connected", dark, until the app was
-     * restarted.
-     */
     data class Closed(val code: Int) : RelayEvent
 }
 
@@ -61,13 +52,12 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
         val pushToken: String? = null
     )
 
-    private val lazyClient = lazy {
-        HttpClient(OkHttp) {
+    private var openClient: HttpClient? = null
+    private val client: HttpClient
+        get() = openClient ?: HttpClient(OkHttp) {
             expectSuccess = true
             install(WebSockets)
-        }
-    }
-    private val client by lazyClient
+        }.also { openClient = it }
     private val json = Json { ignoreUnknownKeys = true }
     private var session: io.ktor.websocket.WebSocketSession? = null
     private var job: Job? = null
@@ -75,6 +65,7 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
     private var suppressClose = false
     private val slotWaiters = mutableMapOf<Long, CompletableDeferred<String?>>()
     private var nextSlotRequest = 0L
+    private var nextAcknowledgementAt = 0L
 
     fun connect(endpoint: Endpoint, onEvent: (RelayEvent) -> Unit) {
         disconnect()
@@ -139,16 +130,23 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
         return waiter.await()
     }
 
-    /** Tells the relay this device holds the image, so it can stop storing it. */
+    /**
+     * Tells the relay this device holds the image, so it can stop storing it.
+     * Spaced out, since a room full of photos would otherwise trip the relay's rate limit.
+     */
     suspend fun acknowledgeImage(imageId: String) {
+        val now = System.currentTimeMillis()
+        val slot = maxOf(nextAcknowledgementAt, now)
+        nextAcknowledgementAt = slot + ACKNOWLEDGEMENT_INTERVAL_MS
+        kotlinx.coroutines.delay(slot - now)
         runCatching { session?.send(Frame.Text("{\"t\":\"got\",\"i\":\"$imageId\"}")) }
     }
 
     suspend fun uploadImage(url: String, sealed: ByteArray): Boolean =
         runCatching { client.put(url) { setBody(sealed) } }.isSuccess
 
-    suspend fun downloadImage(url: String): ByteArray? =
-        runCatching { client.get(url).readRawBytes() }.getOrNull()
+    suspend fun downloadImage(url: String): Result<ByteArray> =
+        runCatching { client.get(url).readRawBytes() }
 
     fun disconnect(records: List<RelayRecord> = emptyList()) {
         job?.cancel()
@@ -167,15 +165,10 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
         }
     }
 
-    /**
-     * Disconnects and releases the HTTP client.
-     *
-     * The Ktor client owns an OkHttp connection pool and its dispatcher threads; leaving
-     * it open leaked both on every activity recreation, a rotation included.
-     */
     fun close() {
         disconnect()
-        if (lazyClient.isInitialized()) runCatching { client.close() }
+        runCatching { openClient?.close() }
+        openClient = null
     }
 
     fun send(records: List<RelayRecord>, onEvent: (RelayEvent) -> Unit = {}) {
@@ -207,16 +200,7 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
             })
         }.toString()
 
-    /**
-     * Whether the room key may be handed to this relay.
-     *
-     * The hello frame registers a room by uploading relayAuthKey, the same key that
-     * backs every recordTag. Over ws:// anyone on the path recovers it and can forge
-     * records for any device, so the key only travels over TLS — or to a development
-     * server on this machine, which includes the emulator's alias for its host. A relay
-     * that has not seen the key answers a hello with CLOSE_UNKNOWN_ROOM, which is a
-     * diagnosable failure rather than a silent leak.
-     */
+    /** The room key only travels over TLS or to a local development server. */
     private fun allowsKeyUpload(baseUrl: String): Boolean {
         val url = runCatching { java.net.URI(baseUrl) }.getOrNull() ?: return false
         val scheme = url.scheme?.lowercase() ?: return false
@@ -253,15 +237,7 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
         }.toString()
     }
 
-    /**
-     * Maps a relay error slug, taking the permanent case out of the retry loop.
-     *
-     * UNATTESTED_SLUG replaces attest when we sent no attestation and the relay demanded
-     * one: Play has nothing to say about this device, so reconnecting would be refused
-     * identically every 30 seconds for the rest of the room's life. The close that
-     * follows is swallowed so the session sees one terminal event. Only a refused
-     * attestation drops the warmed-up provider; a bad or stale hello says nothing about it.
-     */
+    /** UNATTESTED_SLUG is terminal: with no attestation to send, every retry is refused. */
     private fun errorSlug(code: String): String {
         if (code != "attest") return code
         scope.launch { SharedBuysAttestation.invalidate() }
@@ -284,9 +260,7 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
                 // A relay that predates held answers the hello with ops alone, so it is
                 // treated as holding nothing and gets everything re-sent.
                 if (!heldSeen) onEvent(RelayEvent.Held(0L))
-                // Parsed per record: a seq wider than Int used to throw out of the whole
-                // mapNotNull, unwind consumeEach and tear the socket down, rather than
-                // costing the one record that carried it.
+                // Parsed per record so one bad entry does not drop the batch.
                 val records = frame["o"]?.jsonArray.orEmpty().mapNotNull { element ->
                     runCatching {
                         val entry = element.jsonObject
@@ -312,17 +286,16 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
     }
 }
 
-private fun List<kotlinx.serialization.json.JsonElement>?.orEmpty() =
-    this ?: emptyList()
-
-    private fun JsonObject.stringOrNull(key: String): String? =
-    (this[key] as? JsonPrimitive)?.content
-
 const val UNATTESTED_SLUG = "unattested"
 
 /** Upgrade refusals by status: 403 is the attestation, 401 the hello itself. */
 private val REFUSAL_SLUGS = mapOf(401 to "auth", 403 to "attest", 429 to "rate")
 
+/** Whether the relay answered that it no longer has the image, as opposed to not answering. */
+val Result<ByteArray>.isNotFound: Boolean
+    get() = (exceptionOrNull() as? ResponseException)?.response?.status?.value == 404
+
+private const val ACKNOWLEDGEMENT_INTERVAL_MS = 800L
 private const val HEARTBEAT_INTERVAL_MS = 240_000L
 private const val HEARTBEAT_TIMEOUT_MS = 30_000L
 
@@ -332,12 +305,7 @@ private const val MAX_FRAME_BYTES = 4096
 /** The relay refuses a frame carrying more than this (MAX_RECORDS_PER_FRAME). */
 const val MAX_RECORDS_PER_FRAME = 32
 
-/**
- * Records grouped into frames the relay accepts, by count and by encoded size.
- *
- * A signed status flip is around 300 bytes once encoded, so 32 of them are more than
- * twice what one frame may carry, and the relay would close the socket for it.
- */
+/** The relay closes the socket for a frame over its count or size limit. */
 fun pages(records: List<RelayRecord>): List<List<RelayRecord>> {
     val frameOverhead = "{\"t\":\"ops\",\"o\":[]}".length
     val recordOverhead = "{\"d\":\"\",\"n\":,\"b\":\"\",\"a\":\"\"},".length

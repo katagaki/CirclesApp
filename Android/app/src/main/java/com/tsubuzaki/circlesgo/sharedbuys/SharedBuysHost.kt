@@ -5,14 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-/**
- * The one session in the process.
- *
- * A push arrives with no activity behind it, so the session can no longer belong to
- * MainActivity: the messaging service and the live update need the same log, the same
- * socket and the same store the UI is holding, or two sessions write over each other's
- * snapshot.
- */
+/** One session per process, because a second would overwrite the first's snapshot. */
 object SharedBuysHost {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

@@ -16,17 +16,7 @@ import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Play Integrity evidence for the relay's X-Circles-Attest header.
- *
- * The token provider is the expensive half — it warms up against Google's servers once
- * and then mints a token per request — so it is prepared lazily and kept. It goes stale
- * after about an hour, and the only way that surfaces is a failed request, so a failure
- * drops the provider and prepares a new one before giving up.
- *
- * Returns null on a device with no usable Play services rather than throwing: the relay
- * treats absent evidence as unattested, which is the honest answer for such a device.
- */
+/** Null means unattested. The token provider goes stale after about an hour. */
 object SharedBuysAttestation {
 
     private val mutex = Mutex()

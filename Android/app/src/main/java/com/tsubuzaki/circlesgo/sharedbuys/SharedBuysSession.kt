@@ -32,15 +32,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     var actorPid by mutableStateOf(0)
     var nickname by mutableStateOf("")
 
-    /**
-     * Whether this device is running as a guest.
-     *
-     * A guest has no circle.ms account and no catalog database: they scanned a room code
-     * to help tick things off, and that is all they can do. append() honours this by
-     * dropping every kind but a status flip. It is not enforceable -- a guest holds the
-     * room key, so a modified client could write anything the relay accepts -- it is this
-     * app keeping to the role it advertised.
-     */
+    /** Whether this device joined as a guest, limited to status flips. Advisory: a guest still holds the room key. */
     var isGuest by mutableStateOf(false)
         private set
     @Volatile
@@ -49,7 +41,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     var isDebugVisible by mutableStateOf(false)
     var bluetoothPeers by mutableStateOf(0)
         private set
-    var isBluetoothEnabled by mutableStateOf(true)
 
     /** Fires whenever the folded list moves, so the Live Update can follow it. */
     var onChanged: (() -> Unit)? = null
@@ -60,7 +51,9 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     var imageRevision by mutableStateOf(0)
         private set
     private val imageFetches = mutableSetOf<String>()
+    private val unavailableImages = mutableSetOf<String>()
     private val imageCache = java.io.File(context.cacheDir, "shared-buys-images")
+    private val unsentImages = java.io.File(context.filesDir, "shared-buys-unsent")
     /** Photos to send once a socket is up, which is how a rotation carries them across. */
     private val pendingImages = mutableListOf<Triple<ByteArray, String, Int>>()
 
@@ -113,14 +106,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
 
     val roomId: String? get() = sessionKey?.let { SharedBuysCrypto.roomId(it) }
 
-    /**
-     * The fold of the log, kept until the log changes underneath it.
-     *
-     * items and members were recomputed on every read — per row, per circle, and again
-     * inside yourShare and groupTotal — which sorted and folded the whole log well over a
-     * hundred times per frame. foldVersion is the observable the getters read, so Compose
-     * still recomposes when the log moves.
-     */
+    /** The fold of the log, cached because rows read it many times per frame. */
     private var foldVersion by mutableStateOf(0)
     private var cachedItems: List<SharedBuyItem> = emptyList()
     private var cachedItemsVersion = -1
@@ -164,11 +150,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
             return cachedMembers
         }
 
-    /**
-     * Circle name and space as the log carries them, for a member with no catalog.
-     *
-     * Read per section header, so it is cached on foldVersion like items and members.
-     */
     val circles: Map<Int, SharedBuyCircle>
         get() {
             val version = foldVersion
@@ -185,35 +166,16 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                 (ownerDevice?.let { owner -> "&o=$owner" } ?: "")
         }
 
-    /**
-     * What we hold with no gap in it, per device.
-     *
-     * A vector of max(seq) claims everything below the highest sequence number we have
-     * seen, so a change learned out of order — over Bluetooth, or from a peer's backlog
-     * — buries whatever is still missing underneath it, and the relay withholds the gap
-     * forever. The contiguous prefix claims only what is actually complete; anything
-     * above a hole is sent again and deduped on ingest.
-     */
+    /** What we hold per device. Gapless prefix only, or the relay withholds the gap. */
     private val versionVector: Map<String, Long>
         get() = contiguousPrefix(changes)
 
-    /**
-     * What the advertised digest summarises: everything held over Bluetooth, gaps and
-     * all.
-     *
-     * The digest answers "is there anything to exchange at all", so it has to count a
-     * change sitting above a hole. The vector we send answers "what may you skip", and
-     * must not.
-     */
+    /** Everything held over Bluetooth, gaps included, unlike the version vector. */
     private val bluetoothDigestVector: Map<String, Long>
         get() = changes.filter { SharedBuyKind.travelsOverBluetooth(it.payload.kind) }
             .groupBy { it.device }
             .mapValues { entry -> entry.value.maxOf { it.seq } }
 
-    /**
-     * The highest n for which every sequence number from 1 to n is present. A device we
-     * hold nothing contiguous for is left out rather than claimed at 0.
-     */
     private fun contiguousPrefix(changes: List<SharedBuyChange>): Map<String, Long> =
         changes.groupBy { it.device }.mapNotNull { entry ->
             val held = entry.value.mapTo(mutableSetOf()) { it.seq }
@@ -235,14 +197,26 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val storedPid = preferences.getInt("My.LastKnownPID", 0)
         val storedNickname = preferences.getString("My.LastKnownNickname", null)
         actorPid = if (storedPid != 0) storedPid else localActorId()
-        if (!storedNickname.isNullOrEmpty()) nickname = storedNickname
-        if (nickname.isEmpty()) nickname = context.getString(R.string.buys_shared_you)
+        nickname = storedNickname?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.buys_shared_you)
     }
 
-    /**
-     * The guest's minted name, kept so the same phone is the same member across
-     * relaunches and across rooms.
-     */
+    /** Remembers who is signed in. A room in progress keeps the identity it was joined with. */
+    fun rememberIdentity(pid: Int, nickname: String) {
+        if (isActive) return
+        context.getSharedPreferences("circles", Context.MODE_PRIVATE).edit()
+            .putInt("My.LastKnownPID", pid)
+            .putString("My.LastKnownNickname", nickname)
+            .apply()
+        adoptIdentity()
+    }
+
+    fun forgetIdentity() {
+        context.getSharedPreferences("circles", Context.MODE_PRIVATE).edit()
+            .remove("My.LastKnownPID")
+            .remove("My.LastKnownNickname")
+            .apply()
+    }
+
     private fun guestNickname(): String {
         val preferences = context.getSharedPreferences("circles", Context.MODE_PRIVATE)
         val existing = preferences.getString(GUEST_NICKNAME_KEY, null)
@@ -252,22 +226,12 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         return minted
     }
 
-    /**
-     * Enters Guest Mode. Survives relaunch, so the app comes back into the guest shell
-     * rather than the login screen.
-     */
     fun enterGuestMode() {
         context.getSharedPreferences("circles", Context.MODE_PRIVATE)
             .edit().putBoolean(GUEST_MODE_KEY, true).apply()
         adoptIdentity()
     }
 
-    /**
-     * Leaves Guest Mode and the room with it.
-     *
-     * The minted name is dropped too: coming back as a guest later is a new session with
-     * a new member, not a resumption of the old one.
-     */
     fun exitGuestMode() {
         leave()
         context.getSharedPreferences("circles", Context.MODE_PRIVATE)
@@ -276,14 +240,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         nickname = ""
     }
 
-    /**
-     * A stable stand-in identity for someone who is not signed in.
-     *
-     * Leaving actorPid at 0 made every signed-out member the same actor: members collapsed
-     * to a single entry, every item looked assigned to you, and yourShare equalled
-     * groupTotal on both phones. Negative so it cannot collide with a real circle.ms PID,
-     * and stored so it survives relaunches.
-     */
+    /** Negative so it cannot collide with a circle.ms PID, stored so it survives relaunches. */
     private fun localActorId(): Int {
         val preferences = context.getSharedPreferences("circles", Context.MODE_PRIVATE)
         val existing = preferences.getInt("My.LocalActorID", 0)
@@ -295,30 +252,14 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
 
     fun restoreAsync() {
         scope.launch {
-            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val baseUrl = SharedBuysRelays.baseUrl(context)
-                val preferences = context.getSharedPreferences("circles", Context.MODE_PRIVATE)
-                val guest = preferences.getBoolean(GUEST_MODE_KEY, false)
-                val storedPid = preferences.getInt("My.LastKnownPID", 0)
-                val storedNickname = preferences.getString("My.LastKnownNickname", null)
-                val guestName = if (guest) guestNickname() else null
-                val snapshot = store.load()
-                Triple(baseUrl, Pair(guest, Triple(storedPid, storedNickname, guestName)), snapshot)
+            val (baseUrl, snapshot) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                context.getSharedPreferences("circles", Context.MODE_PRIVATE).all
+                SharedBuysRelays.baseUrl(context) to store.load()
             }
-            val (baseUrl, identity, snapshot) = loaded
             if (relayBaseUrl.isEmpty()) relayBaseUrl = baseUrl
-            val (guest, details) = identity
-            isGuest = guest
-            if (guest) {
-                actorPid = localActorId()
-                nickname = details.third ?: ""
-            } else {
-                actorPid = if (details.first != 0) details.first else localActorId()
-                if (!details.second.isNullOrEmpty()) nickname = details.second!!
-                if (nickname.isEmpty()) nickname = context.getString(R.string.buys_shared_you)
-            }
+            adoptIdentity()
             isIdentityLoaded = true
-            if (snapshot != null) {
+            if (snapshot != null && !isActive) {
                 applySnapshot(snapshot)
             }
         }
@@ -356,22 +297,14 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
             announceAgreementKey()
         }
         note("restored room $roomId as $deviceId")
+        restoreUnsentImages()
         fetchMissingImages()
         SharedBuysLiveUpdateService.start(context)
-        // A restored session reported isActive but had no transport behind it: the relay
-        // was never reconnected and Bluetooth never started, so the room was dead until
-        // the user left and rejoined.
         connect()
         startBluetooth()
     }
 
-    /**
-     * Brings the transports back after the process, or the user, went away.
-     *
-     * A live or opening socket is left alone: redialling dropped it on every foreground,
-     * and a second hello in the same second is byte-identical, so the relay refused it as
-     * a replay. startBluetooth() no-ops without a session key or the permissions.
-     */
+    /** Leaves an open socket alone: a second hello in the same second is refused as a replay. */
     fun resume() {
         if (!isActive) return
         if (status != "connected" && status != "connecting") connect()
@@ -408,6 +341,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val key = runCatching { raw.fromBase64Url() }.getOrNull()
         if (key == null || key.size != 32) return note("bad join link")
         val owner = uri.getQueryParameter("o")?.takeIf { it.matches(Regex("^[0-9a-f]{8}$")) }
+        if (sessionKey?.contentEquals(key) == true) return resume()
         // Joining a second room is leaving the first.
         if (isActive) leave()
         val event = uri.getQueryParameter("e")?.toIntOrNull() ?: 0
@@ -530,6 +464,8 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         bluetooth?.stop()
         bluetoothPeers = 0
         relay.disconnect()
+        imageSends.clear()
+        unsentImages.deleteRecursively()
         sessionKey = null
         deviceAuthKey = SharedBuysCrypto.newDeviceAuthKey()
         signingKey = SharedBuysCrypto.newSigningKey()
@@ -568,7 +504,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     }
 
     fun startBluetooth() {
-        if (!isBluetoothEnabled) return
         val key = sessionKey ?: return
         bluetooth?.start(key, SharedBuysDigest.bytes(bluetoothDigestVector)) { event ->
             when (event) {
@@ -592,14 +527,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
 
     fun missingBluetoothPermissions(): List<String> = bluetooth?.missingPermissions().orEmpty()
 
-    /**
-     * Opens the exchange on a link we connected, unless the peer is already level.
-     *
-     * Only the connecting side asks first. Both sides asking on every link, and the
-     * accepting side never knowing the peer's digest, meant four wants per pair of
-     * phones, each answered to everyone in range. The accepting side asks back from
-     * handleBluetooth instead, once, and only when the two logs differ.
-     */
+    /** Only the connecting side asks first; the accepting side asks back from handleBluetooth. */
     private fun handshakeCompleted(peer: BluetoothPeer, peerDigest: ByteArray?) {
         if (peer.isCentral) return
         if (peerDigest != null &&
@@ -611,15 +539,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         sendWant(peer)
     }
 
-    /**
-     * Asks the peer for the status flips we lack.
-     *
-     * The vector is the gapless prefix of the whole log, not of the Bluetooth subset: a
-     * device's first change is always MEMBER_JOINED, which never travels over Bluetooth,
-     * so the subset's prefix was empty for everyone and no want was ever sent. A prefix
-     * over the whole log is honest — holding every change up to n includes every status
-     * flip up to n — and anything above a hole comes again and is deduped on ingest.
-     */
+    /** Sends the prefix of the whole log, since MEMBER_JOINED never travels over Bluetooth. */
     private fun sendWant(peer: BluetoothPeer) {
         wantedPeers.add(peer)
         SharedBuysWire.wantFrames(versionVector).forEach { bluetooth?.send(it, peer) }
@@ -706,10 +626,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         )
     }
 
-    /**
-     * Checks the signature test vector both platforms share, and that a member signing as
-     * another device, or a device that never joined, is refused.
-     */
+    /** Vectors shared with the iOS app. */
     private fun checkSignatures() {
         val room = SharedBuysCrypto.roomId(ByteArray(32) { it.toByte() })
         val payload = SharedBuyPayload(12345, SharedBuyKind.SET_STATUS, "a1b2c3d4", 98765, value = 1)
@@ -776,13 +693,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         )
     }
 
-    /**
-     * Encodes the wire format note's test vector from scratch and parses it back.
-     *
-     * This walks the whole construction — HKDF, AES-256-GCM, the record tag and the
-     * frame layout — so a change on either platform that moves a byte shows up here
-     * rather than as a peer that silently cannot open anything.
-     */
+    /** Walks the wire format test vector shared with the iOS app. */
     private fun checkWire() {
         val key = ByteArray(32) { it.toByte() }
         val room = SharedBuysCrypto.roomId(key)
@@ -834,15 +745,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         )
     }
 
-    /**
-     * Adds an item, carrying the circle's identity into the log the first time that
-     * circle appears in the room.
-     *
-     * circleName and circleSpace come from the caller's catalog database, which a guest
-     * does not have. Relayed once per circle rather than per item: the check is against
-     * the folded circle map, so it is idempotent across a restore and a second
-     * contributor adding from a circle someone else already introduced.
-     */
+    /** Also logs the circle's name and space the first time, for guests without the catalog. */
     fun addItem(
         name: String,
         cost: Int,
@@ -878,7 +781,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     fun isImageMissing(item: SharedBuyItem): Boolean {
         imageRevision
         val imageId = item.imageId ?: return false
-        return cachedImage(imageId) == null && imageId !in imageFetches
+        return imageId in unavailableImages && imageId !in imageFetches
     }
 
     /** Sends a WebP photo for an item. The item itself is already synced; only this waits. */
@@ -887,6 +790,10 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val key = sessionKey ?: return
         val room = roomId ?: return
         imageSends[itemId] = SharedBuyImageSend(image, false)
+        runCatching {
+            unsentImages.mkdirs()
+            java.io.File(unsentImages, itemId).writeBytes(image)
+        }
         scope.launch {
             val imageId = relay.requestImageSlot(image.size + SharedBuysCrypto.IMAGE_SEAL_OVERHEAD)
             val sent = imageId != null && relay.uploadImage(
@@ -903,7 +810,20 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
             java.io.File(imageCache, imageId!!).writeBytes(image)
             append(SharedBuyKind.SET_IMAGE, itemId, circleId, imageId, null)
             imageSends.remove(itemId)
+            java.io.File(unsentImages, itemId).delete()
             imageRevision += 1
+        }
+    }
+
+    /** Brings back photos that never reached the relay, ready to be retried. */
+    private fun restoreUnsentImages() {
+        val known = items.mapTo(mutableSetOf()) { it.id }
+        unsentImages.listFiles().orEmpty().forEach { file ->
+            if (file.name !in known) {
+                file.delete()
+            } else {
+                runCatching { imageSends[file.name] = SharedBuyImageSend(file.readBytes(), true) }
+            }
         }
     }
 
@@ -930,14 +850,17 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
             .filter { cachedImage(it) == null && imageFetches.add(it) }
             .forEach { imageId ->
                 scope.launch {
-                    val blob = relay.downloadImage(imageUrl(room, imageId))
-                    val image = blob?.let {
+                    val download = relay.downloadImage(imageUrl(room, imageId))
+                    val image = download.getOrNull()?.let {
                         runCatching { SharedBuysCrypto.openImage(it, key, room, imageId) }.getOrNull()
                     }
                     if (image != null) {
                         imageCache.mkdirs()
                         java.io.File(imageCache, imageId).writeBytes(image)
-                        relay.acknowledgeImage(imageId)
+                        unavailableImages.remove(imageId)
+                        launch { relay.acknowledgeImage(imageId) }
+                    } else if (download.isSuccess || download.isNotFound) {
+                        unavailableImages.add(imageId)
                     }
                     imageFetches.remove(imageId)
                     imageRevision += 1
@@ -976,10 +899,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     ): SharedBuyChange? {
         val key = sessionKey ?: return null
         val room = roomId ?: return null
-        // A guest holds the room key and could append anything the relay would accept.
-        // The restriction is the app honouring its own role, not something the log can
-        // enforce -- see isGuest. MEMBER_JOINED is how a guest appears in the members
-        // list at all, so it is allowed alongside the status flips they are here for.
+        // MEMBER_JOINED is how a guest appears in the members list at all.
         if (isGuest && kind != SharedBuyKind.SET_STATUS && kind != SharedBuyKind.MEMBER_JOINED &&
             kind != SharedBuyKind.MEMBER_KEY
         ) {
@@ -1057,10 +977,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                 fetchMissingImages()
             }
             is RelayEvent.Held -> {
-                // Our own history coming back from the relay means a save was lost;
-                // never reuse a sequence number it already holds. held carries no tag, so
-                // it is capped at what a room can hold: a relay that lies cannot push
-                // lastSeq out of reach and strand every later write on this device.
+                // Never reuse a sequence number the relay holds. Capped, since held carries no tag.
                 val held = event.seq.coerceIn(0L, MAX_STORED_RECORDS)
                 lastSeq = maxOf(lastSeq, held)
                 resend(held)
@@ -1068,10 +985,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
                     .forEach { (image, itemId, circleId) -> attachImage(image, itemId, circleId) }
             }
             is RelayEvent.Records -> ingest(event.records)
-            // The relay refuses writes once a room holds 500 records, and closes the
-            // socket that tried. Reconnecting only re-sends the refused change and is
-            // closed again, every 30 seconds for the rest of the room's life, so a full
-            // room waits for the next resume instead.
+            // A full room is closed again on every retry, so wait for the next resume.
             is RelayEvent.Failed -> {
                 status = "offline (${event.reason})"
                 note("failed: ${event.reason}")
@@ -1087,13 +1001,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         }
     }
 
-    /**
-     * Arms the reconnect.
-     *
-     * Nearby peers never defer it. Bluetooth only carries status flips, so holding the
-     * relay off while a peer was in range stranded every added item, rename, cost and
-     * assignment on this phone for as long as the two stayed together.
-     */
     private fun scheduleReconnect() {
         if (!isActive || reconnectJob != null) return
         reconnectAttempt = minOf(reconnectAttempt + 1, 6)
@@ -1108,14 +1015,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         }
     }
 
-    /**
-     * Uploads the changes this device authored that the relay does not hold yet.
-     *
-     * above is the gapless prefix the relay reported after hello. Re-sending the whole
-     * history on every reconnect re-sealed and re-uploaded changes the relay only threw
-     * away as duplicates. Pages are frames the relay will accept, spaced out so a long
-     * history stays under its rate limit.
-     */
+    /** Pages are spaced out to stay under the relay's rate limit. */
     private fun resend(above: Long) {
         val key = sessionKey ?: return
         val room = roomId ?: return
@@ -1130,15 +1030,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         }
     }
 
-    /**
-     * Opens incoming records away from the thread that delivered them.
-     *
-     * The Bluetooth path used to derive two keys, open GCM, mutate Compose state and
-     * write SharedPreferences inline on a binder callback, blocking the BLE stack the
-     * whole time. Opening is pure work over the batch, so it moves to a worker; only the
-     * append comes back to the main thread. Batches are opened one at a time, against the
-     * signers the log held when the batch began.
-     */
+    /** Opened off the main thread, one batch at a time. */
     private fun ingest(records: List<RelayRecord>, viaBluetooth: Boolean = false) {
         val key = sessionKey ?: return
         val room = roomId ?: return
@@ -1161,14 +1053,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         }
     }
 
-    /**
-     * Opens a batch in (device, seq) order, so a MEMBER_JOINED pins its key before the
-     * records it signs are checked.
-     *
-     * Bluetooth only ever carries status flips, so anything else arriving that way is
-     * refused: it is how a member nearby would otherwise announce a key of their own for
-     * a device we have not heard join yet.
-     */
+    /** Sorted so a MEMBER_JOINED pins its key first. Bluetooth may only carry status flips. */
     private fun open(
         records: List<RelayRecord>,
         keys: SharedBuysKeys,
@@ -1240,15 +1125,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
 
     private enum class PendingWrite { SAVE, CLEAR }
 
-    /**
-     * Marks the session as needing a save.
-     *
-     * One writer drains the latest request, so saves can neither land out of order — an
-     * older snapshot overwriting a newer one rolled lastSeq back, and the next change
-     * reused a sequence number the relay already held — nor outlive a leave() and bring
-     * the room back on the next launch. A burst of changes collapses into one write, and
-     * the snapshot is taken when the write starts, not per change.
-     */
+    /** One writer, so saves land in order and none outlives a leave(). */
     private fun persist() {
         if (sessionKey == null) return
         submit(PendingWrite.SAVE)
@@ -1299,14 +1176,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         const val GUEST_MODE_KEY = "Guest.IsActive"
         private const val GUEST_NICKNAME_KEY = "Guest.Nickname"
 
-        /**
-         * How long an outbound record waits for company before it is sent.
-         *
-         * The relay's bucket is 20 messages per 10 seconds and addItem alone emits two
-         * changes, so a frame per change put ten quick adds over the limit and earned a
-         * rate-limit close. A quarter second is under the threshold of feeling laggy and
-         * collapses a burst of typing into one frame.
-         */
+        /** addItem emits two changes, and the relay allows 20 messages per 10 seconds. */
         private const val COALESCE_WINDOW_MS = 250L
         private const val RESEND_PAGE_DELAY_MS = 600L
         private const val STORAGE_FULL_SLUG = "storage"

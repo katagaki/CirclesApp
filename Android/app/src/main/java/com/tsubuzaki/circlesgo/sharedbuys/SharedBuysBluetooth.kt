@@ -29,10 +29,7 @@ import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import java.util.UUID
 
-/**
- * One end of one link. The same phone connected both ways is two peers: isCentral is
- * true for a central connected to our server, false for a peripheral we connected to.
- */
+/** One end of one link. isCentral is true for a central connected to our server. */
 data class BluetoothPeer(val address: String, val isCentral: Boolean)
 
 sealed interface BluetoothEvent {
@@ -67,9 +64,7 @@ class SharedBuysBluetooth(private val context: Context) {
     private val subscribers = mutableSetOf<BluetoothDevice>()
     private val clients = mutableMapOf<String, BluetoothGatt>()
     private val inboxes = mutableMapOf<String, BluetoothGattCharacteristic>()
-    // Kept apart by role. A peer we are both connected to and serving sends us the
-    // same message down both paths under one message id; funnelling them into a single
-    // buffer let the duplicate indices overwrite each other and complete early.
+    // Kept apart by role: a peer connected both ways sends the same message down each path.
     private val clientReassemblers = mutableMapOf<String, SharedBuysFraming.Reassembler>()
     private val serverReassemblers = mutableMapOf<String, SharedBuysFraming.Reassembler>()
     private val mtus = mutableMapOf<String, Int>()
@@ -184,8 +179,6 @@ class SharedBuysBluetooth(private val context: Context) {
     /** Sends to one peer, or to every verified peer when peer is null. */
     fun send(payload: ByteArray, peer: BluetoothPeer? = null) {
         messageCounter = (messageCounter + 1).toByte()
-        // Each link negotiates its own MTU, so the payload is cut to fit the peer it is
-        // going to rather than to one hardcoded size.
         subscribers.filter {
             verifiedCentrals.contains(it.address) && (peer == null || peer == BluetoothPeer(it.address, true))
         }.forEach { device ->
@@ -200,11 +193,7 @@ class SharedBuysBluetooth(private val context: Context) {
         }
     }
 
-    /**
-     * A GATT client can only have one write in flight. Writing every chunk of a message
-     * back to back hands the stack the second one before it has reported the first, and
-     * the second is what gets dropped — so a two chunk message never reassembles.
-     */
+    /** A GATT client can only have one write in flight. */
     private fun enqueueWrite(gatt: BluetoothGatt, frame: ByteArray) {
         val address = gatt.device.address
         writeQueues.getOrPut(address) { ArrayDeque() }.addLast(frame)
@@ -239,10 +228,7 @@ class SharedBuysBluetooth(private val context: Context) {
             return
         }
         writing.remove(address)
-        // A refused write (the stack is busy) used to drop the chunk, so the message could
-        // never reassemble, and nothing pumped the queue again until the next send. The
-        // chunk goes back to the front and is retried shortly; one the stack keeps
-        // refusing is dropped so the rest of the queue can move.
+        // A refused chunk is retried shortly, and dropped if the stack keeps refusing it.
         val attempts = (writeRetries[address] ?: 0) + 1
         if (attempts > MAX_WRITE_RETRIES) {
             writeRetries.remove(address)
@@ -286,9 +272,6 @@ class SharedBuysBluetooth(private val context: Context) {
         handler.removeCallbacks(retryAdvertise)
         runCatching { advertiser.stopAdvertising(advertiseCallback) }
         // The window is only claimed once the stack confirms the advertisement is up.
-        // Claiming it here meant a refused start — ALREADY_STARTED is easy to hit, since
-        // every ingested change restarts advertising to carry the new digest — left the
-        // device silently off the air until the window turned, up to 15 minutes later.
         advertisedWindow = null
         pendingAdvertisedWindow = SharedBuysProfile.window()
         val settings = AdvertiseSettings.Builder()
@@ -300,9 +283,7 @@ class SharedBuysBluetooth(private val context: Context) {
             .addServiceUuid(ParcelUuid(SharedBuysProfile.SERVICE_UUID))
             .setIncludeDeviceName(false)
             .build()
-        // A 128 bit service UUID and its service data do not both fit in the 31 byte
-        // advertisement, so the room tag and digest go in the scan response. iOS reads
-        // the merged record, and puts the same bytes in its local name.
+        // The advertisement holds 31 bytes, so the room tag and digest go in the scan response.
         val scanResponse = AdvertiseData.Builder()
             .addServiceData(
                 ParcelUuid(SharedBuysProfile.SERVICE_UUID),
@@ -316,10 +297,6 @@ class SharedBuysBluetooth(private val context: Context) {
         if (!handed) scheduleAdvertiseRetry()
     }
 
-    /**
-     * Tries again after a refused start, backing off so a stack that is out of
-     * advertising sets is not hammered.
-     */
     private fun scheduleAdvertiseRetry() {
         if (sessionKey == null) return
         advertiseAttempts += 1
@@ -331,10 +308,7 @@ class SharedBuysBluetooth(private val context: Context) {
 
     private val retryAdvertise = Runnable { if (sessionKey != null) advertise() }
 
-    /**
-     * The advertised tag is only valid for its window, so it has to be reissued before
-     * the window turns over, or peers stop recognising us as part of the room.
-     */
+    /** The advertised tag is only valid for its window, so it is reissued before that ends. */
     private fun startRefreshing() {
         handler.removeCallbacks(refresh)
         handler.postDelayed(refresh, REFRESH_INTERVAL_MS)
@@ -367,12 +341,7 @@ class SharedBuysBluetooth(private val context: Context) {
         return until <= System.currentTimeMillis()
     }
 
-    /**
-     * Drops a peripheral and backs it off for a minute.
-     *
-     * Closing here rather than waiting for the disconnect callback: a connection still
-     * pending when it is cancelled may never report one.
-     */
+    /** Closed here, since a pending connection may never report its disconnect. */
     private fun reject(gatt: BluetoothGatt) {
         val address = gatt.device.address
         rejectedUntil[address] = System.currentTimeMillis() + 60_000L
@@ -384,9 +353,7 @@ class SharedBuysBluetooth(private val context: Context) {
         clients.remove(address)?.let { runCatching { it.close() } }
         inboxes.remove(address)
         clientReassemblers.remove(address)
-        // The MTU belongs to the ACL link, which the server side may still be using:
-        // dropping it for a peer still connected to our server collapsed its notify
-        // chunks to the 23 byte default.
+        // The MTU belongs to the shared link, which our server side may still be using.
         if (subscribers.none { it.address == address }) mtus.remove(address)
         val wasVerified = verifiedClients.remove(address)
         writeQueues.remove(address)
@@ -405,13 +372,7 @@ class SharedBuysBluetooth(private val context: Context) {
         }
     }
 
-    /**
-     * Rejects the peripheral if it has not proved the room key in time.
-     *
-     * A peer that ignores the challenge — any nearby device of another room, or one that
-     * never answers — otherwise held its connection for as long as it stayed in range,
-     * and at a busy venue those filled every GATT slot the stack has.
-     */
+    /** Frees the GATT slot of a peripheral that has not proved the room key in time. */
     private fun armHandshakeDeadline(gatt: BluetoothGatt) {
         val address = gatt.device.address
         handler.postDelayed({
@@ -419,12 +380,7 @@ class SharedBuysBluetooth(private val context: Context) {
         }, HANDSHAKE_DEADLINE_MS)
     }
 
-    /**
-     * The same deadline for a central connected to our server, which we can disconnect.
-     *
-     * The server callback also reports links we opened as a client; those are left to
-     * the client-side deadline, since cancelling here would drop the shared link.
-     */
+    /** Skips links we opened as a client, since cancelling here would drop the shared link. */
     private fun armHandshakeDeadline(device: BluetoothDevice) {
         handler.postDelayed({
             val address = device.address
@@ -450,15 +406,7 @@ class SharedBuysBluetooth(private val context: Context) {
         }
     }
 
-    /**
-     * Drains the queue, with a timer behind it.
-     *
-     * onNotificationSent only fires for a notification the stack accepted, so a refused
-     * one left nothing to drive the queue again: the first refusal wedged every later
-     * notify behind a queue nobody drained, handshake responses included, and no central
-     * could verify against us again for the rest of the session. The write path already
-     * retried on a delay; this is the same treatment.
-     */
+    /** Has a timer behind it, since onNotificationSent never fires for a refused notification. */
     private fun flushNotifies() {
         val characteristic = outbox ?: return
         handler.removeCallbacks(retryNotifies)
@@ -481,8 +429,6 @@ class SharedBuysBluetooth(private val context: Context) {
     private fun scheduleNotifyFlush() {
         val attempts = notifyRetries + 1
         if (attempts > MAX_NOTIFY_RETRIES) {
-            // One the stack keeps refusing is dropped so the rest of the queue can move,
-            // rather than holding the whole server side silent for one frame.
             notifyRetries = 0
             pendingNotifies.removeFirstOrNull()
             if (pendingNotifies.isEmpty()) return
@@ -518,26 +464,12 @@ class SharedBuysBluetooth(private val context: Context) {
     private fun payloadLimit(address: String): Int =
         SharedBuysProfile.payloadLimit(mtus[address] ?: SharedBuysProfile.DEFAULT_ATT_MTU)
 
-    /**
-     * Peer state is touched from binder threads and from the app thread both.
-     *
-     * clients, subscribers, verifiedCentrals and the reassemblers are plain collections,
-     * so send() iterating them on the app thread while a disconnect removed from them on
-     * a binder thread was a ConcurrentModificationException on a routine walk-away. Every
-     * callback hands its work to the main thread, which also means Compose state is
-     * mutated where Compose expects it.
-     */
+    /** Peer state is only touched on the main thread; callbacks arrive on binder threads. */
     private fun confined(work: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) work() else handler.post(work)
     }
 
-    /**
-     * The peripheral half of the handshake: answer a challenge, then check the confirm.
-     *
-     * Any challenge gets an answer, since a stranger learns nothing from a MAC over a
-     * nonce it chose and one we chose; only a central that proves the key in its confirm
-     * is let in, and one that fails is disconnected.
-     */
+    /** Any challenge gets an answer; only a central that proves the key is let in. */
     private fun answer(frame: SharedBuysHandshake.Frame, device: BluetoothDevice) {
         val key = handshakeKey ?: return
         val address = device.address
@@ -586,10 +518,7 @@ class SharedBuysBluetooth(private val context: Context) {
             val address = result.device.address
             if (clients.containsKey(address)) return@confined
             val key = sessionKey ?: return@confined
-            // A peer that carries no room bytes is not necessarily a stranger — an iOS
-            // app in the background cannot advertise a local name — so it still gets a
-            // chance at the handshake. One that carries the wrong room is a stranger,
-            // and connecting to it could only end in a failed handshake.
+            // An iOS app in the background advertises no room bytes, so it still gets a chance.
             val advertisement = SharedBuysProfile.advertisement(
                 result.scanRecord?.getServiceData(ParcelUuid(SharedBuysProfile.SERVICE_UUID)),
                 result.scanRecord?.deviceName
@@ -623,8 +552,6 @@ class SharedBuysBluetooth(private val context: Context) {
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) = confined {
-            // Discovery has to proceed either way; only the size is conditional, since a
-            // failed negotiation leaves the link at the 23 byte default.
             if (status == BluetoothGatt.GATT_SUCCESS) mtus[gatt.device.address] = mtu
             gatt.discoverServices()
             Unit
@@ -657,9 +584,7 @@ class SharedBuysBluetooth(private val context: Context) {
             status: Int
         ) = confined {
             if (handshakeKey == null) return@confined
-            // Without notifications enabled the peripheral has no way to answer, so the
-            // link is dead: drop it now rather than holding a GATT slot until the
-            // handshake deadline expires.
+            // Without notifications the peripheral cannot answer, so the link is dead.
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 reject(gatt)
                 return@confined
@@ -690,8 +615,6 @@ class SharedBuysBluetooth(private val context: Context) {
             val address = gatt.device.address
             val frame = SharedBuysHandshake.parse(value)
             if (frame != null) {
-                // The central half of the handshake: the peripheral must answer our own
-                // challenge, and only then do we prove the key back to it.
                 val key = handshakeKey
                 val challenge = challenges.remove(address)
                 if (key == null || challenge == null || frame !is SharedBuysHandshake.Frame.Response ||
@@ -736,8 +659,7 @@ class SharedBuysBluetooth(private val context: Context) {
             flushNotifies()
         }
 
-        // The peer drives negotiation when we are the server, so the size arrives here
-        // rather than from a request of ours.
+        // The peer negotiates the MTU when we are the server.
         override fun onMtuChanged(device: BluetoothDevice, mtu: Int) = confined {
             mtus[device.address] = mtu
             Unit

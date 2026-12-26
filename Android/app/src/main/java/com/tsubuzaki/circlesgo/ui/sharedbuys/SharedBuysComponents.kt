@@ -27,7 +27,7 @@ private val palette = listOf(
 )
 
 @Composable
-fun MemberInitial(nickname: String, size: Int = 26, isMine: Boolean = false) {
+fun MemberInitial(nickname: String, size: Int = 26) {
     // Widened before taking the magnitude: abs(Int.MIN_VALUE) is still negative, which
     // would index the palette out of bounds. iOS mirrors this hash so the same member
     // draws the same colour on both platforms.
