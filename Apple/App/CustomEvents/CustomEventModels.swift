@@ -44,7 +44,7 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
     }
 
     var isPublished: Bool {
-        sharedLink?.isExpired == false
+        sharedLink?.isExpired == false || galleryEntry != nil
     }
 
     mutating func advanceNextIDs() {

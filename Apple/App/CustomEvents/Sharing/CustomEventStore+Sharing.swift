@@ -54,6 +54,10 @@ extension CustomEventStore {
             try await sharedBuys.mapLinkRelay().delete(link.link)
             setSharedLink(nil, for: eventID)
         }
+        if let entry = event.galleryEntry {
+            try await sharedBuys.mapGalleryRelay().withdraw(entry.listing)
+            setGalleryEntry(nil, for: eventID)
+        }
     }
 
     private func writeMapImages(of package: SharedMapPackage) async throws {

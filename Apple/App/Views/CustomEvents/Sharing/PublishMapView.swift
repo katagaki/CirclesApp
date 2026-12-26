@@ -23,6 +23,10 @@ struct PublishMapView: View {
 
     var entry: CustomEventGalleryEntry? { event?.galleryEntry }
 
+    var hasAreas: Bool {
+        event?.maps.contains { !$0.spaces.isEmpty } == true
+    }
+
     var source: URL? {
         let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let url = URL(string: text.contains("://") ? text : "https://\(text)"),
@@ -76,7 +80,7 @@ struct PublishMapView: View {
                         }
                     }
                 }
-                .disabled(isWorking || source == nil)
+                .disabled(isWorking || source == nil || !hasAreas)
                 if entry != nil {
                     Button("CustomEvents.Gallery.Remove", role: .destructive) {
                         isConfirmingRemoval = true

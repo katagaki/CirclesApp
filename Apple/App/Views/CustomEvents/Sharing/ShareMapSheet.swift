@@ -52,7 +52,7 @@ struct ShareMapSheet: View {
                     }
                 }
                 ShareMapLinkSection(eventID: event.id, file: file, includesCircles: includesCircles)
-                if event.maps.contains(where: { !$0.spaces.isEmpty }) {
+                if event.maps.contains(where: { !$0.spaces.isEmpty }) || event.galleryEntry != nil {
                     Section {
                         NavigationLink {
                             PublishMapView(eventID: event.id)
