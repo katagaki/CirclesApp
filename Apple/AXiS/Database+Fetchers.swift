@@ -149,16 +149,6 @@ extension Database {
     // MARK: Images
 
     public func coverImage() -> UIImage? { commonImage(named: "0001") }
-    public func blockImage(_ blockID: Int) -> UIImage? { commonImage(named: "B\(blockID)") }
-    public func jikoCircleCutImage() -> UIImage? { commonImage(named: "JIKO") }
-
-    public func mapImage(for hall: ComiketHall, on day: Int, usingHighDefinition: Bool) -> UIImage? {
-        return commonImage(named: "\(usingHighDefinition ? "LWMP" : "WMP")\(day)\(hall.rawValue)")
-    }
-
-    public func genreImage(for hall: ComiketHall, on day: Int, usingHighDefinition: Bool) -> UIImage? {
-        return commonImage(named: "\(usingHighDefinition ? "LWGR" : "WGR")\(day)\(hall.rawValue)")
-    }
 
     public func mapImageAsync(for hall: ComiketHall, on day: Int, usingHighDefinition: Bool) async -> UIImage? {
         await commonImageAsync(named: "\(usingHighDefinition ? "LWMP" : "WMP")\(day)\(hall.rawValue)")

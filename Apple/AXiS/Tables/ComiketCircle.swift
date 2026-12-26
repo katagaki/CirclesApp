@@ -39,8 +39,6 @@ public final class ComiketCircle: SQLiteable, Identifiable, Hashable {
 
     public var block: ComiketBlock?
 
-    public var layout: ComiketLayout?
-
     public required init(from row: Row) {
         let table = Table("ComiketCircleWC")
 

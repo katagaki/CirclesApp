@@ -10,13 +10,6 @@ public final class ComiketLayout: SQLiteable {
     public var mapID: Int
     public var hallID: Int
 
-    public var map: ComiketMap?
-    public var circles: [ComiketCircle]?
-
-    public var mergedID: String {
-        return String(blockID) + "|" + String(spaceNumber)
-    }
-
     public required init(from row: Row) {
         let colEventNumber = Expression<Int>("comiketNo")
         let colBlockID = Expression<Int>("blockId")

@@ -15,7 +15,6 @@ public class Database {
     @ObservationIgnored public var imageDatabaseURL: URL?
     @ObservationIgnored public var corporateDatabase: Connection?
     @ObservationIgnored public var corporateDatabaseURL: URL?
-    @ObservationIgnored public var commonImageNames: Set<String> = []
     @ObservationIgnored public var circleImageIDs: Set<Int> = []
     @ObservationIgnored var cachedDates: [ComiketDate]?
     @ObservationIgnored var cachedMaps: [ComiketMap]?
@@ -27,7 +26,6 @@ public class Database {
         return cache
     }()
 
-    public var commonImagesLoadCount: Int = 0
     public var circleImagesLoadCount: Int = 0
     public var corporateLoadCount: Int = 0
 
@@ -40,7 +38,7 @@ public class Database {
     }
 
     static let indexedFlagKeyPrefix = "Database.Indexed."
-    static let stagingDirectoryPrefix = ".unzip-"
+    nonisolated static let stagingDirectoryPrefix = ".unzip-"
 
     static func indexedFlagKey(forEvent number: Int) -> String {
         "\(indexedFlagKeyPrefix)\(number)"
@@ -118,11 +116,6 @@ public class Database {
         let connection = try? Connection(textDatabaseURL.path(percentEncoded: false), readonly: true)
         Self.applyReadOnlyPragmas(to: connection)
         return connection
-    }
-
-    public func newReadOnlyImageConnection() -> Connection? {
-        guard let imageDatabaseURL else { return nil }
-        return try? Connection(imageDatabaseURL.path(percentEncoded: false), readonly: true)
     }
 
     private func clearMetadataCaches() {
@@ -232,14 +225,12 @@ public class Database {
         let maps: [ComiketMap]?
         let blocks: [ComiketBlock]?
         let genres: [ComiketGenre]?
-        let commonNames: Set<String>
         let circleIDs: Set<Int>
     }
 
     public func prepareCustomEvent(textDatabaseURL: URL, imageDatabaseURL: URL) async {
         disconnect()
         clearDecodedImages()
-        commonImageNames.removeAll()
         circleImageIDs.removeAll()
 
         let textPath = textDatabaseURL.path(percentEncoded: false)
@@ -254,7 +245,6 @@ public class Database {
             let maps = textConn.map { Self.readMaps(from: $0) }
             let blocks = textConn.map { Self.readBlocks(from: $0) }
             let genres = textConn.map { Self.readGenres(from: $0) }
-            let commonNames = imageConn.flatMap { Self.readCommonImageNames(from: $0) } ?? []
             let circleIDs = imageConn.flatMap { Self.readCircleImageIDs(from: $0) } ?? []
 
             return PreparedCustomEventDatabases(
@@ -264,7 +254,6 @@ public class Database {
                 maps: maps,
                 blocks: blocks,
                 genres: genres,
-                commonNames: commonNames,
                 circleIDs: circleIDs
             )
         }.value
@@ -278,9 +267,7 @@ public class Database {
         self.cachedMaps = prepared.maps
         self.cachedBlocks = prepared.blocks
         self.cachedGenres = prepared.genres
-        self.commonImageNames = prepared.commonNames
         self.circleImageIDs = prepared.circleIDs
-        self.commonImagesLoadCount += 1
         self.circleImagesLoadCount += 1
     }
 
@@ -465,7 +452,6 @@ public class Database {
             corporateDatabase = nil
             corporateDatabaseURL = nil
             corporateLoadCount += 1
-            commonImageNames.removeAll()
             circleImageIDs.removeAll()
             decodedImageCache.removeAllObjects()
             clearMetadataCaches()
@@ -499,7 +485,6 @@ public class Database {
             if imageDatabaseURL == targetImageDatabaseURL {
                 imageDatabase = nil
                 imageDatabaseURL = nil
-                commonImageNames.removeAll()
                 circleImageIDs.removeAll()
                 decodedImageCache.removeAllObjects()
             }
@@ -535,24 +520,11 @@ public class Database {
         corporateDatabase = nil
         corporateDatabaseURL = nil
         decodedImageCache.removeAllObjects()
-        commonImageNames.removeAll()
         circleImageIDs.removeAll()
         clearMetadataCaches()
     }
 
     // MARK: Loading
-
-    public func loadCommonImages() async {
-        guard let imageDatabasePath = imageDatabaseURL?.path(percentEncoded: false) else { return }
-        let loaded = await Task.detached(priority: .utility) {
-            guard let connection = try? Connection(imageDatabasePath, readonly: true) else { return nil as Set<String>? }
-            return Self.readCommonImageNames(from: connection)
-        }.value
-        if let loaded {
-            self.commonImageNames = loaded
-            self.commonImagesLoadCount += 1
-        }
-    }
 
     public func loadCircleImages() async {
         guard let imageDatabasePath = imageDatabaseURL?.path(percentEncoded: false) else { return }
@@ -563,17 +535,6 @@ public class Database {
         if let loaded {
             self.circleImageIDs = loaded
             self.circleImagesLoadCount += 1
-        }
-    }
-
-    private nonisolated static func readCommonImageNames(from imageDatabase: Connection) -> Set<String>? {
-        do {
-            let colName = Expression<String>("name")
-            let table = Table("ComiketCommonImage").select(colName)
-            return try Set(imageDatabase.prepare(table).map { $0[colName] })
-        } catch {
-            debugPrint(error.localizedDescription)
-            return nil
         }
     }
 

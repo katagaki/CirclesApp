@@ -16,18 +16,6 @@ public struct WebCatalogFavorite: Codable, Hashable, Sendable {
         self.updateDate = updateDate
     }
 
-    public struct Request: Codable, Sendable {
-        public let webCatalogID: Int
-        public let color: WebCatalogColor
-        public let memo: String
-
-        enum CodingKeys: String, CodingKey {
-            case webCatalogID = "wcid"
-            case color = "color"
-            case memo = "memo"
-        }
-    }
-
     enum CodingKeys: String, CodingKey {
         case webCatalogID = "wcid"
         case circleName = "circle_name"

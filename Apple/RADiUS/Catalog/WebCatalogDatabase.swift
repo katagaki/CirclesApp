@@ -15,46 +15,16 @@ public struct WebCatalogDatabase: Codable, Sendable {
             case updateDate = "updatedate"
         }
 
-        public func databaseForText(for mode: SQLiteMode = .sqlite3, using compression: CompressionMode = .zip) -> URL? {
-            if let urlString = urls["textdb_\(mode.rawValue)\(compression.rawValue)_ssl"] {
-                return URL(string: urlString)
-            } else {
-                return nil
-            }
+        public func databaseForText() -> URL? {
+            urls["textdb_sqlite3_zip_url_ssl"].flatMap(URL.init(string:))
         }
 
-        public func databaseFor211By300Images(using compression: CompressionMode = .zip) -> URL? {
-            if let urlString = urls["imagedb1\(compression.rawValue)_ssl"] {
-                return URL(string: urlString)
-            } else {
-                return nil
-            }
+        public func databaseFor211By300Images() -> URL? {
+            urls["imagedb1_zip_url_ssl"].flatMap(URL.init(string:))
         }
 
-        public func databaseFor180By256Images(using compression: CompressionMode = .zip) -> URL? {
-            if let urlString = urls["imagedb2\(compression.rawValue)_ssl"] {
-                return URL(string: urlString)
-            } else {
-                return nil
-            }
-        }
-
-        public func databaseForCorporateBooths(using compression: CompressionMode = .zip) -> URL? {
-            if let urlString = urls["boothdb\(compression.rawValue)_ssl"] {
-                return URL(string: urlString)
-            } else {
-                return nil
-            }
-        }
-
-        public enum SQLiteMode: String {
-            case sqlite2
-            case sqlite3
-        }
-
-        public enum CompressionMode: String {
-            case zip = "_zip_url"
-            case gzip = "_url"
+        public func databaseForCorporateBooths() -> URL? {
+            urls["boothdb_zip_url_ssl"].flatMap(URL.init(string:))
         }
     }
 }

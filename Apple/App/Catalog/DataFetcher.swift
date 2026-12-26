@@ -28,7 +28,7 @@ actor DataFetcher {
                     let year = try row.get(colYear)
                     let month = try row.get(colMonth)
                     let day = try row.get(colDay)
-                    let date = Calendar.current.date(from: DateComponents(year: year, month: month, day: day))!
+                    let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day))!
                     result[row[colID]] = date
                 }
             } catch {
@@ -372,21 +372,7 @@ actor DataFetcher {
         onDay dayID: Int?
     ) -> Set<Int> {
         let circleIDs = circles(inMap: mapID, withGenre: genreIDs, inBlock: blockIDs, onDay: dayID)
-        if circleIDs.isEmpty {
-            return []
-        }
-        if let database {
-            do {
-                let extendedTable = Table("ComiketCircleExtend")
-                let colID = Expression<Int>("id")
-                let colWebCatalogID = Expression<Int>("WCId")
-                let query = extendedTable.select(colWebCatalogID).filter(circleIDs.contains(colID))
-                return Set(try database.prepare(query).map { $0[colWebCatalogID] })
-            } catch {
-                debugPrint(error.localizedDescription)
-            }
-        }
-        return []
+        return circleIDs.isEmpty ? [] : Set(webCatalogIDs(forCircleIDs: circleIDs))
     }
 
     func webCatalogIDs(forCircleIDs circleIDs: [Int]) -> [Int] {
