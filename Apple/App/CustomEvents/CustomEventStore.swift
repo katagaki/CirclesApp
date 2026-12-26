@@ -40,9 +40,8 @@ final class CustomEventStore {
     @ObservationIgnored private let databasesURL: URL
     @ObservationIgnored private let manifestURL: URL
 
-    init() {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        rootURL = documents.appending(path: "CustomEvents", directoryHint: .isDirectory)
+    init(rootURL: URL = .documentsDirectory.appending(path: "CustomEvents", directoryHint: .isDirectory)) {
+        self.rootURL = rootURL
         mapImagesURL = rootURL.appending(path: "Maps", directoryHint: .isDirectory)
         cutImagesURL = rootURL.appending(path: "Cuts", directoryHint: .isDirectory)
         databasesURL = rootURL.appending(path: "Databases", directoryHint: .isDirectory)
