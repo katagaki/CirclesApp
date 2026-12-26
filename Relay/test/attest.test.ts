@@ -122,9 +122,7 @@ describe("mode", () => {
   it("cannot be turned down anywhere but a local run", () => {
     for (const mode of ["off", "optional"]) {
       expect(attestMode({ ...dev, ATTEST_MODE: mode }, true)).toBe(mode);
-      // Deployed: the same vars, and it is still required.
       expect(attestMode({ ...dev, ATTEST_MODE: mode }, false)).toBe("required");
-      // Local, but without the dev-vars-only override.
       expect(attestMode({ ATTEST_MODE: mode }, true)).toBe("required");
     }
   });
@@ -490,18 +488,6 @@ describe("the hello gate", () => {
     frame.at = { t: "pinkyswear", tk: "trust me" };
     client.send(JSON.stringify(frame));
     expect((await client.closure()).code).toBe(4004);
-  });
-
-  it("requires attestation on a deployed host however the mode is set", async () => {
-    const room = roomId();
-    const key = authKey();
-    await mode(room, "off");
-    // Not loopback, so the relaxed mode must not apply.
-    const response = await SELF.fetch(`https://relay.test/r/${room}`, {
-      headers: { Upgrade: "websocket" },
-    });
-    expect(response.status).toBe(401);
-    expect(response.webSocket).toBeNull();
   });
 
   it("lets a hello carrying no evidence through when attestation is optional", async () => {

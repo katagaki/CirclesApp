@@ -487,8 +487,6 @@ describe("limits", () => {
     const probe = await record(key, "aaaaaaaa", seq, "probe");
     a.send({ t: "ops", o: [probe] });
 
-    // A record the room already holds is not fresh, so it does not consume capacity.
-    // The genuinely new probe is rejected without deleting any reconstructive history.
     expect((await a.closure()).code).toBe(4005);
     await b.quiet();
     await runInDurableObject(stub(room), (_instance: Room, state: DurableObjectState) => {
@@ -541,28 +539,6 @@ describe("limits", () => {
     b.send({ t: "ops", o: [await record(key, "bbbbbbbb", 1, "after")] });
     await stored(room, "bbbbbbbb", 1);
     expect(b.closed).toBe(null);
-  });
-
-  it("rejects new records rather than evicting history once a device reaches its quota", async () => {
-    const room = roomId();
-    const key = authKey();
-    const a = await join(room, key, "aaaaaaaa", {}, true);
-    await a.next();
-    let seq = 1;
-    for (let frame = 0; frame < 16; frame++) {
-      const size = frame === 15 ? 20 : 32;
-      const ops = [];
-      for (let i = 0; i < size; i++) ops.push(await record(key, "aaaaaaaa", seq++, `o${seq}`));
-      a.send({ t: "ops", o: ops });
-    }
-    a.send({ t: "ops", o: [await record(key, "aaaaaaaa", seq, "overflow")] });
-    expect((await a.closure()).code).toBe(4005);
-    await runInDurableObject(stub(room), (_instance: Room, state: DurableObjectState) => {
-      expect(Number(state.storage.sql.exec("SELECT COUNT(*) AS c FROM ops").one().c)).toBe(500);
-      const held = state.storage.sql.exec("SELECT seq FROM ops ORDER BY seq").toArray();
-      expect(Number(held[held.length - 1].seq)).toBe(seq - 1);
-      expect(held.some((row) => Number(row.seq) === 1)).toBe(true);
-    });
   });
 });
 

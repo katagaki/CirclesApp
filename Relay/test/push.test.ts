@@ -80,6 +80,7 @@ async function tokensAfterWake(platform: string, token: string): Promise<number>
   await away.next();
   away.send({ t: "bye" });
   await away.closure();
+  expect(await tokenCount(room)).toBe(1);
 
   const writer = await Client.connect(room);
   writer.send(await helloFrame(key, "aaaaaaaa"));
@@ -184,26 +185,8 @@ describe("push", () => {
   });
 
   it("forgets a token APNs reports as gone", async () => {
-    const room = roomId();
-    const key = authKey();
     apnsStatus = 410;
-
-    const away = await Client.connect(room);
-    away.send(await helloFrame(key, "bbbbbbbb", {}, { register: key, push: { pl: "apns", tk: "8899aabbccddeeff" } }));
-    await away.next();
-    away.send({ t: "bye" });
-    await away.closure();
-
-    expect(await tokenCount(room)).toBe(1);
-
-    const writer = await Client.connect(room);
-    writer.send(await helloFrame(key, "aaaaaaaa"));
-    await writer.next();
-    writer.send({ t: "ops", o: [await record(key, "aaaaaaaa", 1, "sealed")] });
-
-    await settled(1);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(await tokenCount(room)).toBe(0);
+    expect(await tokensAfterWake("apns", "8899aabbccddeeff")).toBe(0);
   });
 
   it("keeps an APNs token through a 400 that is not about the token", async () => {

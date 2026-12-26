@@ -1,4 +1,4 @@
-import { ascii } from "./proto";
+import { ascii, b64urlEncode } from "./proto";
 
 export const APNS_SANDBOX = "https://api.sandbox.push.apple.com";
 export const APNS_PRODUCTION = "https://api.push.apple.com";
@@ -34,14 +34,8 @@ interface Cached {
 
 const bearers: { [slot: string]: Cached } = {};
 
-function b64url(bytes: Uint8Array): string {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 function b64urlText(text: string): string {
-  return b64url(new TextEncoder().encode(text));
+  return b64urlEncode(new TextEncoder().encode(text));
 }
 
 function pkcs8(pem: string): Uint8Array {
@@ -55,7 +49,7 @@ function pkcs8(pem: string): Uint8Array {
 async function jws(key: CryptoKey, algorithm: string | object, header: object, claims: object): Promise<string> {
   const body = `${b64urlText(JSON.stringify(header))}.${b64urlText(JSON.stringify(claims))}`;
   const signature = await crypto.subtle.sign(algorithm as never, key, ascii(body) as BufferSource);
-  return `${body}.${b64url(new Uint8Array(signature))}`;
+  return `${body}.${b64urlEncode(new Uint8Array(signature))}`;
 }
 
 async function cache(slot: string, mint: () => Promise<string | null>): Promise<string | null> {
