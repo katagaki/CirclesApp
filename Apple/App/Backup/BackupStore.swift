@@ -154,7 +154,7 @@ final class BackupStore: Sendable {
         for sourceURL in backupableDatabaseURLs() {
             let destinationURL = databasesURL.appending(path: sourceURL.lastPathComponent)
             guard hasChanged(sourceURL, comparedTo: destinationURL) else { continue }
-            overwrite(destinationURL, with: sourceURL)
+            try overwrite(destinationURL, with: sourceURL)
         }
 
         try Data(payload.deviceName.utf8).write(
@@ -165,12 +165,16 @@ final class BackupStore: Sendable {
         try Data(dateString.utf8).write(to: folderURL.appending(path: Self.lastBackupDateFileName), options: .atomic)
     }
 
-    private func overwrite(_ destinationURL: URL, with sourceURL: URL) {
+    private func overwrite(_ destinationURL: URL, with sourceURL: URL) throws {
         let fileManager = FileManager.default
+        let copyURL = destinationURL.deletingLastPathComponent().appending(path: ".\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: copyURL) }
+        try fileManager.copyItem(at: sourceURL, to: copyURL)
         if fileManager.fileExists(atPath: destinationURL.path(percentEncoded: false)) {
-            try? fileManager.removeItem(at: destinationURL)
+            _ = try fileManager.replaceItemAt(destinationURL, withItemAt: copyURL, options: .usingNewMetadataOnly)
+        } else {
+            try fileManager.moveItem(at: copyURL, to: destinationURL)
         }
-        try? fileManager.copyItem(at: sourceURL, to: destinationURL)
     }
 
     private func hasChanged(_ sourceURL: URL, comparedTo destinationURL: URL) -> Bool {
@@ -225,16 +229,23 @@ final class BackupStore: Sendable {
         )
     }
 
-    func restoreDatabases(for pid: Int) {
+    /// Restores every database it can. A database whose copy fails keeps its local contents.
+    func restoreDatabases(for pid: Int) throws {
         guard let folderURL = folderURL(for: pid), let groupContainerURL else { return }
         let databasesURL = folderURL.appending(path: Self.databasesFolderName)
         let contents = (try? FileManager.default.contentsOfDirectory(
             at: databasesURL, includingPropertiesForKeys: nil
         )) ?? []
+        var failure: Error?
         for sourceURL in contents where sourceURL.pathExtension == "db" {
             downloadIfNeeded(sourceURL)
-            overwrite(groupContainerURL.appending(path: sourceURL.lastPathComponent), with: sourceURL)
+            do {
+                try overwrite(groupContainerURL.appending(path: sourceURL.lastPathComponent), with: sourceURL)
+            } catch {
+                failure = error
+            }
         }
+        if let failure { throw failure }
     }
 
     // MARK: - iCloud materialization
