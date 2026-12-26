@@ -175,7 +175,7 @@ fun CircleDetailView(
         onlineStores = emptyList()
         val token = authToken ?: return@LaunchedEffect
         val wcID = circle.extendedInformation?.webCatalogID ?: return@LaunchedEffect
-        if (isDemo) return@LaunchedEffect
+        if (isDemo || isUsingWithoutAccount) return@LaunchedEffect
         scope.launch(Dispatchers.IO) {
             val response = WebCatalogAPI.circle(wcID, token)
             tags = response?.response?.circle?.tag?.takeIf { it.isNotBlank() }

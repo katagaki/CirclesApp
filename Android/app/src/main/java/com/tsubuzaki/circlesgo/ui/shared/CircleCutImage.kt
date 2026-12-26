@@ -64,9 +64,11 @@ fun CircleCutImage(
     val onlineState by authenticator.onlineState.collectAsState()
     val authToken by authenticator.token.collectAsState()
 
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+
     // Web cuts require a signed-in session; demo mode always uses bundled cuts
     @Suppress("NAME_SHADOWING")
-    val showWebCuts = showWebCuts && !LocalDemoMode.current
+    val showWebCuts = showWebCuts && !LocalDemoMode.current && !isUsingWithoutAccount
 
     // Load catalog image from database (always needed as fallback)
     // State must be keyed on circle.id so a reused composable slot
