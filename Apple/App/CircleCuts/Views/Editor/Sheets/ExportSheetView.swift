@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ExportSheetView: View {
     @Bindable var editor: EditorState
+    @Environment(CutLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isInspectorPresentation) private var isInspector
 
@@ -9,6 +10,8 @@ struct ExportSheetView: View {
     @State private var lastRenderedSettings: ExportSettings?
     @State private var isExporting: Bool = false
     @State private var isExportFailedAlertShowing: Bool = false
+    @State private var isExportingCutFile: Bool = false
+    @State private var cutFileFailure: CutFailure?
 
     private let renderer = CircleCutRenderer()
 
@@ -96,6 +99,23 @@ struct ExportSheetView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }
+
+            Section {
+                Button {
+                    Task { await exportCutFile() }
+                } label: {
+                    HStack {
+                        Label("Cuts.Export.CutFile", systemImage: "square.3.layers.3d")
+                        Spacer()
+                        if isExportingCutFile {
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(isExportingCutFile)
+            } footer: {
+                Text("Cuts.Export.CutFile.Footer")
+            }
         }
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 0)
@@ -112,6 +132,7 @@ struct ExportSheetView: View {
         } message: {
             Text("Cuts.Export.Failed.Message")
         }
+        .cutFailureAlert($cutFileFailure)
         .task(id: editor.documentRevision) {
             let settings = editor.document.exportSettings
             if let last = lastRenderedSettings,
@@ -146,11 +167,7 @@ struct ExportSheetView: View {
             return
         }
 
-        let rawName = document.circleName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let sanitized = rawName
-            .replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
-        let baseName = sanitized.isEmpty ? "CircleCut" : sanitized
+        let baseName = CutPackageCoder.exportFilename(for: document.circleName)
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(baseName).\(document.exportSettings.format.fileExtension)")
         do {
@@ -160,23 +177,17 @@ struct ExportSheetView: View {
             return
         }
 
-        let activityController = UIActivityViewController(
-            activityItems: [fileURL], applicationActivities: nil
-        )
-        if let windowScene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil }),
-           let root = windowScene.keyWindow?.rootViewController {
-            var presenter = root
-            while let presented = presenter.presentedViewController {
-                presenter = presented
-            }
-            activityController.popoverPresentationController?.sourceView = presenter.view
-            let bounds = presenter.view.bounds
-            activityController.popoverPresentationController?.sourceRect = CGRect(
-                x: bounds.midX, y: bounds.midY, width: 1, height: 1
-            )
-            presenter.present(activityController, animated: true)
+        CutShareSheet.present(fileURL)
+    }
+
+    private func exportCutFile() async {
+        isExportingCutFile = true
+        defer { isExportingCutFile = false }
+        do {
+            try await library.save(editor.document)
+            CutShareSheet.present(try await library.exportPackage(id: editor.document.id))
+        } catch {
+            cutFileFailure = CutFailure(.export, error: error)
         }
     }
 }

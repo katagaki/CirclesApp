@@ -8739,13 +8739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export"
+            "value": "Export Image"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "エクスポート"
+            "value": "画像をエクスポート"
           }
         },
         "ko": {
@@ -10232,40 +10232,6 @@
         }
       }
     },
-    "Cuts.Projects.Share": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共有"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "공유"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享"
-          }
-        }
-      }
-    },
     "Cuts.Projects.Title": {
       "localizations": {
         "en": {
@@ -11418,40 +11384,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "啟用"
-          }
-        }
-      }
-    },
-    "Cuts.Template.HeaderFont": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Header Font"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ヘッダーフォント"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "헤더 서체"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标题字体"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "標題字體"
           }
         }
       }
@@ -28449,7 +28381,194 @@
         }
       }
     },
-    "¥%lld": {}
+    "¥%lld": {},
+    "Cuts.Projects.SaveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Save Circle Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サークルカットを保存できませんでした"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.DuplicateFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Duplicate Circle Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サークルカットを複製できませんでした"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.ImportFailed.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the file is a circle cut (.cut) and isn’t damaged."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルがサークルカット（.cut）で、破損していないことを確認してください。"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.StorageFailure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that your device has enough free space, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの空き容量を確認して、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.UnreadableLayers.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes Can’t Be Saved"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を保存できません"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.UnreadableLayers.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some layers in this circle cut couldn’t be read. Saving would erase them, so any changes you make won’t be saved."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサークルカットには読み込めないレイヤーがあります。保存すると失われるため、変更は保存されません。"
+          }
+        }
+      }
+    },
+    "Cuts.Projects.UnreadableLayers.Failure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some layers in this circle cut couldn’t be read, and continuing would lose them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサークルカットには読み込めないレイヤーがあり、続けると失われてしまいます。"
+          }
+        }
+      }
+    },
+    "Cuts.Export.CutFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Cut File (.cut)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カットファイル（.cut）をエクスポート"
+          }
+        }
+      }
+    },
+    "Cuts.Export.CutFile.Footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cut file keeps every layer, so you can import it into CiRCLES and edit it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カットファイルにはすべてのレイヤーが残るため、サークルズに読み込んで再度編集できます。"
+          }
+        }
+      }
+    },
+    "Cuts.Image.LoadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Load Photo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を読み込めませんでした"
+          }
+        }
+      }
+    },
+    "Cuts.Image.LoadFailed.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your internet connection and try again, or choose another photo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インターネット接続を確認してもう一度試すか、別の写真を選択してください。"
+          }
+        }
+      }
+    }
   },
   "version": "1.0"
 }

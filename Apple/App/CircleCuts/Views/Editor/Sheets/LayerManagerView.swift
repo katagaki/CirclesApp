@@ -9,6 +9,7 @@ struct LayerManagerView: View {
     @State private var backgroundPickerItem: PhotosPickerItem?
     @State private var backgroundColor: Color = .white
     @State private var hasBackgroundColor: Bool = false
+    @State private var imageLoadFailed: Bool = false
 
     @State private var renamingLayerID: UUID?
     @State private var renameText: String = ""
@@ -109,6 +110,11 @@ struct LayerManagerView: View {
                 }
             }
         .listStyle(.insetGrouped)
+        .alert("Cuts.Image.LoadFailed", isPresented: $imageLoadFailed) {
+            Button(role: .close) {}
+        } message: {
+            Text("Cuts.Image.LoadFailed.Message")
+        }
         .listSectionSpacing(.compact)
         .navigationTitle(String(localized: "Cuts.Layers.Title"))
         .navigationBarTitleDisplayMode(.inline)
@@ -265,8 +271,10 @@ struct LayerManagerView: View {
     private func loadBackgroundImage(item: PhotosPickerItem?) async {
         guard let item else { return }
         defer { backgroundPickerItem = nil }
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data) else { return }
-        await editor.setBackgroundImage(image)
+        do {
+            await editor.setBackgroundImage(try await item.loadImage())
+        } catch {
+            imageLoadFailed = true
+        }
     }
 }

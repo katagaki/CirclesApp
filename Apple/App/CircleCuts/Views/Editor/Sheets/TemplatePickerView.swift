@@ -75,13 +75,6 @@ struct TemplatePickerView: View {
                         PixelFieldRow(title: "Cuts.Common.Height", value: $editingTemplate.checkboxAreaSize.height)
                     }
                 }
-
-                Section("Cuts.Template.HeaderFont") {
-                    FontPickerRow(
-                        selectedFontName: $editingTemplate.headerFontName,
-                        label: String(localized: "Cuts.Common.Font")
-                    )
-                }
             }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(String(localized: "Cuts.Toolbar.Template"))

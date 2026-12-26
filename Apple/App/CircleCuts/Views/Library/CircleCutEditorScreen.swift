@@ -7,6 +7,7 @@ struct CircleCutEditorScreen: View {
     @Environment(CutLibrary.self) private var library
 
     @State private var loadFailed = false
+    @State private var showsUnreadableLayersAlert = false
     @State private var editor: EditorState?
     @State private var savedRevision: Int = 0
 
@@ -36,6 +37,11 @@ struct CircleCutEditorScreen: View {
         .onDisappear {
             save()
         }
+        .alert("Cuts.Projects.UnreadableLayers.Title", isPresented: $showsUnreadableLayersAlert) {
+            Button(role: .close) {}
+        } message: {
+            Text("Cuts.Projects.UnreadableLayers.Message")
+        }
     }
 
     private func load() async {
@@ -56,14 +62,23 @@ struct CircleCutEditorScreen: View {
         state.document = document
         state.documentRevision = 0
         editor = state
+        showsUnreadableLayersAlert = document.hasUnreadableLayers
     }
 
     private func save() {
-        guard let editor, editor.documentRevision != savedRevision else { return }
-        savedRevision = editor.documentRevision
+        guard let editor, !editor.document.hasUnreadableLayers,
+              editor.documentRevision != savedRevision else { return }
+        let previousRevision = savedRevision
+        let revision = editor.documentRevision
+        savedRevision = revision
         let document = editor.document
         Task {
-            try? await library.save(document)
+            do {
+                try await library.save(document)
+            } catch {
+                if savedRevision == revision { savedRevision = previousRevision }
+                library.failure = CutFailure(.save, error: error)
+            }
         }
     }
 }
