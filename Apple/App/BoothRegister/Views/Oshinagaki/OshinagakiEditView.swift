@@ -16,9 +16,7 @@ struct OshinagakiEditView: View {
     init(event: BoothEvent) {
         self.event = event
         _imageData = State(initialValue: event.oshinagakiImage)
-        _regions = State(initialValue: Dictionary(uniqueKeysWithValues: event.items.filter { $0.hasRegion }.map {
-            ($0.persistentModelID, $0.regionRect)
-        }))
+        _regions = State(initialValue: Self.savedRegions(of: event))
     }
 
     var body: some View {
@@ -74,7 +72,16 @@ struct OshinagakiEditView: View {
             .onChange(of: photosPick) { _, newValue in
                 Task { await loadPhoto(newValue) }
             }
+            .interactiveDismissDisabled(hasChanges)
         }
+    }
+
+    private static func savedRegions(of event: BoothEvent) -> [PersistentIdentifier: CGRect] {
+        Dictionary(uniqueKeysWithValues: event.items.filter(\.hasRegion).map { ($0.persistentModelID, $0.regionRect) })
+    }
+
+    private var hasChanges: Bool {
+        regions != Self.savedRegions(of: event) || imageData != event.oshinagakiImage
     }
 
     private var itemPicker: some View {
