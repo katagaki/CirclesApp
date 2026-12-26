@@ -28568,6 +28568,74 @@
           }
         }
       }
+    },
+    "CustomEvents.Storage.Unreadable.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Load Your Events"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベントを読み込めませんでした"
+          }
+        }
+      }
+    },
+    "CustomEvents.Storage.Unreadable.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved maps and circles couldn’t be read. They haven’t been deleted, and the file has been kept on this device."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存したマップとサークルを読み込めませんでした。データは削除されておらず、ファイルはこのデバイスに残っています。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Storage.NotSaved.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Save Your Changes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を保存できませんでした"
+          }
+        }
+      }
+    },
+    "CustomEvents.Storage.NotSaved.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your latest changes may be lost when the app closes. Check that your device has enough free space, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを終了すると、最新の変更が失われる可能性があります。デバイスの空き容量を確認して、もう一度お試しください。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

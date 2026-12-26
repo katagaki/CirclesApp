@@ -156,6 +156,7 @@ struct CirclesApp: App {
         .environment(circleTools)
         .environment(customEvents)
         .onChange(of: scenePhase) { _, newValue in
+            if newValue == .active { customEvents.reloadIfLocked() }
             if !hasAppLaunchedForTheFirstTime {
                 hasAppLaunchedForTheFirstTime = true
             } else {

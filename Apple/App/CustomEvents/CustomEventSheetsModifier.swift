@@ -16,6 +16,16 @@ struct CustomEventSheetsModifier: ViewModifier {
         unifier.presentsMyComiketFromPanel == isFromPanel
     }
 
+    var isStorageAlertPresented: Binding<Bool> {
+        Binding(
+            get: {
+                isOwner && customEvents.storageFailure != nil
+                    && unifier.pendingMapImportSource == nil && unifier.addCircleRequest == nil
+            },
+            set: { if !$0 { customEvents.storageFailure = nil } }
+        )
+    }
+
     func body(content: Content) -> some View {
         content
             .fileImporter(
@@ -120,6 +130,19 @@ struct CustomEventSheetsModifier: ViewModifier {
                 Button("Shared.Cancel", role: .cancel) { }
             } message: {
                 Text("CustomEvents.VisualSearch.NoMap.Message")
+            }
+            .alert(
+                customEvents.storageFailure == .notSaved
+                    ? "CustomEvents.Storage.NotSaved.Title" : "CustomEvents.Storage.Unreadable.Title",
+                isPresented: isStorageAlertPresented,
+                presenting: customEvents.storageFailure
+            ) { _ in
+                Button(role: .close) { }
+            } message: { failure in
+                switch failure {
+                case .unreadable: Text("CustomEvents.Storage.Unreadable.Message")
+                case .notSaved: Text("CustomEvents.Storage.NotSaved.Message")
+                }
             }
     }
 }
