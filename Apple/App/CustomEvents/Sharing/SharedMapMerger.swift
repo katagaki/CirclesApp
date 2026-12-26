@@ -12,6 +12,7 @@ struct SharedMapMerger {
 
     init(package: SharedMapPackage, into original: CustomEvent) {
         self.package = package
+        let isOwnEvent = original.importedRevision == nil
         event = original
         event.name = package.name
         event.days = package.days
@@ -20,17 +21,22 @@ struct SharedMapMerger {
         event.importedRevision = package.revision
         event.advanceNextIDs()
 
-        event.circles = original.circles.map { relocated($0, from: original) }
+        event.circles = original.circles.map { circle in
+            var circle = relocated(circle, from: original)
+            if isOwnEvent { circle.sourceID = circle.sourceID ?? circle.id }
+            return circle
+        }
         event.advanceNextIDs()
-        package.circles.forEach { merge($0) }
+
+        let matches = SharedCircleMatcher(existing: event.circles, incoming: package.circles).matches
+        for (index, circle) in package.circles.enumerated() {
+            merge(circle, into: matches[index])
+        }
     }
 
-    private mutating func merge(_ incoming: CustomCircle) {
-        let match = event.circles.firstIndex {
-            !incomingCircleIDs.values.contains($0.id)
-                && $0.circleName == incoming.circleName && $0.penName == incoming.penName && $0.dayID == incoming.dayID
-        }
+    private mutating func merge(_ incoming: CustomCircle, into match: Int?) {
         var circle = incoming
+        circle.sourceID = incoming.id
         if let match {
             let existing = event.circles[match]
             circle.id = existing.id

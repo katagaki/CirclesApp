@@ -100,6 +100,8 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
 
 struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
     var id: Int
+    /// The circle's ID in the shared map it was imported from.
+    var sourceID: Int?
     var dayID: Int
     var mapID: Int
     var blockID: Int

@@ -227,9 +227,11 @@ final class CustomEventStore {
         var event = events[idx]
 
         let circleID: Int
+        var sourceID: Int?
         var previousCutFilename: String?
         if let existingCircleID, let existing = event.circles.first(where: { $0.id == existingCircleID }) {
             circleID = existing.id
+            sourceID = existing.sourceID
             previousCutFilename = existing.cutImageFilename
         } else {
             circleID = event.nextCircleID
@@ -257,6 +259,7 @@ final class CustomEventStore {
 
         let circle = CustomCircle(
             id: circleID,
+            sourceID: sourceID,
             dayID: dayID,
             mapID: mapID,
             blockID: blockID,

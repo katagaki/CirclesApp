@@ -73,7 +73,11 @@ private extension CustomEvent {
     init(package: SharedMapPackage, eventNumber: Int) {
         self.init(
             eventNumber: eventNumber, name: package.name, days: package.days,
-            maps: package.maps, circles: package.circles
+            maps: package.maps, circles: package.circles.map { circle in
+                var circle = circle
+                circle.sourceID = circle.id
+                return circle
+            }
         )
         revision = package.revision
         importedRevision = package.revision
