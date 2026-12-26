@@ -53,6 +53,26 @@ public enum VectorPDFDetector {
         )
     }
 
+    public static func largeScale(url: URL, pageIndex: Int) -> CGFloat? {
+        guard let box = PDFDocument(url: url)?.page(at: pageIndex)?.bounds(for: .mediaBox),
+              box.width > 0, box.height > 0 else { return nil }
+        return min(2400 / box.width, 3600 / box.height)
+    }
+
+    public static func renderPage(url: URL, pageIndex: Int, scale: CGFloat) -> CGImage? {
+        guard let page = PDFDocument(url: url)?.page(at: pageIndex), let cgPage = page.pageRef else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        return render(
+            page: cgPage, mediaBox: box,
+            width: max(1, Int((box.width * scale).rounded())), height: max(1, Int((box.height * scale).rounded()))
+        )
+    }
+
+    public static func readText(url: URL, pageIndex: Int, scale: CGFloat) -> [TextObservation] {
+        guard let page = PDFDocument(url: url)?.page(at: pageIndex) else { return [] }
+        return extractText(from: page, mediaBox: page.bounds(for: .mediaBox), scale: scale)
+    }
+
     private static func render(page: CGPDFPage, mediaBox: CGRect, width: Int, height: Int) -> CGImage? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
@@ -79,6 +99,7 @@ public enum VectorPDFDetector {
     private static func extractText(from page: PDFPage, mediaBox: CGRect, scale: CGFloat) -> [TextObservation] {
         let count = page.numberOfCharacters
         guard count > 0 else { return [] }
+        let pageText = (page.string ?? "") as NSString
 
         var results: [TextObservation] = []
         var tokenText = ""
@@ -100,6 +121,13 @@ public enum VectorPDFDetector {
         }
 
         for index in 0..<count {
+            // PDFKit returns the previous letter's selection for line breaks.
+            if index < pageText.length,
+               let scalar = Unicode.Scalar(pageText.character(at: index)),
+               CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                flushToken()
+                continue
+            }
             guard let sel = page.selection(for: NSRange(location: index, length: 1)),
                   let ch = sel.string,
                   !ch.isEmpty else {

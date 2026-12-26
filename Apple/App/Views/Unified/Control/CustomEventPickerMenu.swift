@@ -18,12 +18,19 @@ struct CustomEventPickerMenu: View {
             bottomReserve = 48.0
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 128.0
+        let importFooterAndPadding: CGFloat = 170.0
         return min(320.0, max(120.0, available - importFooterAndPadding))
     }
 
     var isListScrollable: Bool {
         listContentHeight > maxListHeight + 1.0
+    }
+
+    var selectedEventAnchor: UnitPoint {
+        guard customEvents.events.count > 1,
+              let index = customEvents.events.firstIndex(where: { $0.id == customEvents.activeEvent?.id })
+        else { return .top }
+        return UnitPoint(x: 0.5, y: Double(index) / Double(customEvents.events.count - 1))
     }
 
     var body: some View {
@@ -69,6 +76,7 @@ struct CustomEventPickerMenu: View {
                         }
                     }
                     .frame(height: min(max(listContentHeight, 60.0), maxListHeight))
+                    .defaultScrollAnchor(selectedEventAnchor)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .mask {
@@ -96,27 +104,7 @@ struct CustomEventPickerMenu: View {
                 CustomMapImportActions(close: close)
             }
         }
-        .alert(
-            "CustomEvents.DeleteEvent.Title",
-            isPresented: Binding(
-                get: { eventPendingDeletion != nil },
-                set: { if !$0 { eventPendingDeletion = nil } }
-            ),
-            presenting: eventPendingDeletion
-        ) { event in
-            Button("Shared.Cancel", role: .cancel) {
-                eventPendingDeletion = nil
-            }
-            Button("Shared.Delete", role: .destructive) {
-                let eventID = event.id
-                eventPendingDeletion = nil
-                Task {
-                    await customEvents.deleteEvent(eventID)
-                }
-            }
-        } message: { _ in
-            Text("CustomEvents.DeleteEvent.Message")
-        }
+        .customEventDeletion($eventPendingDeletion)
     }
 
     @ViewBuilder
@@ -146,6 +134,10 @@ struct CustomEventPickerMenu: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("CustomEvents.Share.Title", systemImage: "square.and.arrow.up") {
+                close()
+                unifier.share(event)
+            }
             Button("Shared.Delete", systemImage: "trash", role: .destructive) {
                 eventPendingDeletion = event
             }

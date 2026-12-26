@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+.venv/
+__pycache__/
+Data/
+Output/

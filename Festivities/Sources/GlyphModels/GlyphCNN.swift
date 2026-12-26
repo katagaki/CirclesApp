@@ -1,0 +1,1 @@
+../../../Apple/App/CustomEvents/Detector/GlyphCNN.swift

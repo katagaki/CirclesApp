@@ -1,5 +1,6 @@
 import AXiS
 import Foundation
+import ORBiT
 import RADiUS
 
 struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
@@ -12,6 +13,10 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
     var nextMapID: Int
     var nextBlockID: Int
     var nextCircleID: Int
+    var shareID: UUID?
+    var revision: Int?
+    var importedRevision: Int?
+    var sharedLink: CustomEventLink?
 
     init(
         id: UUID = UUID(),
@@ -33,6 +38,19 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
         self.nextMapID = nextMapID
         self.nextBlockID = nextBlockID
         self.nextCircleID = nextCircleID
+        self.shareID = id
+        self.revision = 1
+    }
+
+    var isPublished: Bool {
+        sharedLink?.isExpired == false
+    }
+
+    mutating func advanceNextIDs() {
+        nextMapID = max(nextMapID, (maps.map(\.id).max() ?? 0) + 1)
+        nextCircleID = max(nextCircleID, (circles.map(\.id).max() ?? 0) + 1)
+        let blockIDs = maps.flatMap { $0.spaces.map(\.blockID) } + circles.map(\.blockID)
+        nextBlockID = max(nextBlockID, (blockIDs.max() ?? 0) + 1)
     }
 }
 
@@ -58,6 +76,7 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
     var blockID: Int
     var blockName: String
     var spaceNumber: Int
+    var name: String?
     var x: Int
     var y: Int
     var width: Int?
@@ -70,13 +89,23 @@ struct CustomMapSpace: Codable, Identifiable, Hashable, Sendable {
         ComiketLayout.LayoutType(rawValue: layoutTypeRaw) ?? .unknown
     }
 
+    func rect(defaultSize: Int) -> CGRect {
+        CGRect(x: x, y: y, width: width ?? defaultSize, height: height ?? defaultSize)
+    }
+
     var displayName: String {
-        "\(blockName)\(String(format: "%02d", spaceNumber))"
+        MapArea.code(block: blockName, number: spaceNumber)
+    }
+
+    var subtitle: String? {
+        name == displayName ? nil : name
     }
 }
 
 struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
     var id: Int
+    /// The circle's ID in the shared map it was imported from.
+    var sourceID: Int?
     var dayID: Int
     var mapID: Int
     var blockID: Int
@@ -93,8 +122,10 @@ struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
     var twitterURLString: String
     var pixivURLString: String
 
+    static let defaultColor = WebCatalogColor.orange
+
     var color: WebCatalogColor {
-        WebCatalogColor(rawValue: colorRawValue) ?? .orange
+        WebCatalogColor(rawValue: colorRawValue) ?? Self.defaultColor
     }
 
     var formattedSpaceName: String {
@@ -104,7 +135,7 @@ struct CustomCircle: Codable, Identifiable, Hashable, Sendable {
         case 2: "c"
         default: ""
         }
-        return "\(blockName)\(String(format: "%02d", spaceNumber))\(suffix)"
+        return "\(MapArea.code(block: blockName, number: spaceNumber))\(suffix)"
     }
 }
 
@@ -118,6 +149,13 @@ struct CustomSpaceSelection: Identifiable, Hashable, Sendable {
     var spaceNumberSuffix: Int = -1
 
     var id: String { "\(eventID.uuidString)-\(mapID)-\(blockID)-\(spaceNumber)" }
+}
+
+struct MapEditRequest: Identifiable, Sendable {
+    let eventID: UUID
+    let mapID: Int
+
+    var id: String { "\(eventID.uuidString)-\(mapID)" }
 }
 
 enum MapImportPickerType: Sendable {
@@ -135,6 +173,16 @@ enum MapImportSource: Identifiable, Sendable {
         case .images(let data): "images:\(data.count):\(data.first?.count ?? 0)"
         }
     }
+}
+
+struct SharedMapImportRequest: Identifiable, Sendable {
+    enum Source: Sendable {
+        case file(URL)
+        case link(MapLinkAddress)
+    }
+
+    let id = UUID()
+    let source: Source
 }
 
 struct AddCircleRequest: Identifiable, Equatable, Sendable {

@@ -35,14 +35,13 @@ final class CustomEventStore {
     private static let baseEventNumber = 100_001
 
     @ObservationIgnored private let rootURL: URL
-    @ObservationIgnored private let mapImagesURL: URL
-    @ObservationIgnored private let cutImagesURL: URL
+    @ObservationIgnored let mapImagesURL: URL
+    @ObservationIgnored let cutImagesURL: URL
     @ObservationIgnored private let databasesURL: URL
     @ObservationIgnored private let manifestURL: URL
 
-    init() {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        rootURL = documents.appending(path: "CustomEvents", directoryHint: .isDirectory)
+    init(rootURL: URL = .documentsDirectory.appending(path: "CustomEvents", directoryHint: .isDirectory)) {
+        self.rootURL = rootURL
         mapImagesURL = rootURL.appending(path: "Maps", directoryHint: .isDirectory)
         cutImagesURL = rootURL.appending(path: "Cuts", directoryHint: .isDirectory)
         databasesURL = rootURL.appending(path: "Databases", directoryHint: .isDirectory)
@@ -132,8 +131,7 @@ final class CustomEventStore {
         } else {
             let trimmed = eventName.trimmingCharacters(in: .whitespacesAndNewlines)
             let finalName = trimmed.isEmpty ? String(localized: "CustomEvents.UntitledEvent") : trimmed
-            targetEvent = CustomEvent(eventNumber: nextEventNumber, name: finalName)
-            nextEventNumber += 1
+            targetEvent = CustomEvent(eventNumber: takeEventNumber(), name: finalName)
             isNewEvent = true
         }
 
@@ -189,6 +187,7 @@ final class CustomEventStore {
         }
 
         guard let firstAddedMap else { return nil }
+        if !isNewEvent { targetEvent.revision = (targetEvent.revision ?? 1) + 1 }
 
         if isNewEvent {
             events.append(targetEvent)
@@ -227,9 +226,11 @@ final class CustomEventStore {
         var event = events[idx]
 
         let circleID: Int
+        var sourceID: Int?
         var previousCutFilename: String?
         if let existingCircleID, let existing = event.circles.first(where: { $0.id == existingCircleID }) {
             circleID = existing.id
+            sourceID = existing.sourceID
             previousCutFilename = existing.cutImageFilename
         } else {
             circleID = event.nextCircleID
@@ -257,6 +258,7 @@ final class CustomEventStore {
 
         let circle = CustomCircle(
             id: circleID,
+            sourceID: sourceID,
             dayID: dayID,
             mapID: mapID,
             blockID: blockID,
@@ -317,6 +319,50 @@ final class CustomEventStore {
         revision += 1
     }
 
+    func mapImage(for map: CustomMap) -> UIImage? {
+        UIImage(contentsOfFile: mapImagesURL.appending(path: "\(map.filename).png").path(percentEncoded: false))
+    }
+
+    func updateSpaces(in eventID: UUID, mapID: Int, areas: [MapArea]) async {
+        guard let idx = events.firstIndex(where: { $0.id == eventID }),
+              let mapIdx = events[idx].maps.firstIndex(where: { $0.id == mapID }) else { return }
+        var event = events[idx]
+        var builder = CustomMapSpaceBuilder(nextBlockID: event.nextBlockID, existing: event.maps[mapIdx].spaces)
+        var movedSpaces: [String: CustomMapSpace] = [:]
+
+        for area in areas.filter(\.keepsOrigin) + areas.filter({ !$0.keepsOrigin }) {
+            let identifier = area.identifier ?? (blockName: "?", spaceNumber: 1)
+            let space = builder.add(
+                rect: area.rect,
+                blockID: area.keepsOrigin ? area.origin?.blockID : nil,
+                blockName: identifier.blockName,
+                spaceNumber: identifier.spaceNumber,
+                name: area.name,
+                layoutTypeRaw: area.layoutTypeRaw
+            )
+            if let origin = area.origin, let blockID = origin.blockID {
+                movedSpaces["\(blockID)-\(origin.spaceNumber)"] = space
+            }
+        }
+
+        event.maps[mapIdx].spaces = builder.spaces
+        event.nextBlockID = builder.nextBlockID
+        event.revision = (event.revision ?? 1) + 1
+        for circleIdx in event.circles.indices where event.circles[circleIdx].mapID == mapID {
+            let circle = event.circles[circleIdx]
+            guard let space = movedSpaces["\(circle.blockID)-\(circle.spaceNumber)"] else { continue }
+            event.circles[circleIdx].blockID = space.blockID
+            event.circles[circleIdx].blockName = space.blockName
+            event.circles[circleIdx].spaceNumber = space.spaceNumber
+            if space.spaceNumber == 0 { event.circles[circleIdx].spaceNumberSuffix = -1 }
+        }
+
+        events[idx] = event
+        saveManifest()
+        await rebuildDatabases(for: event, includeImages: false)
+        revision += 1
+    }
+
     func deleteMap(in eventID: UUID, mapID: Int) async {
         guard let idx = events.firstIndex(where: { $0.id == eventID }) else { return }
         var event = events[idx]
@@ -324,6 +370,7 @@ final class CustomEventStore {
             try? FileManager.default.removeItem(at: mapImagesURL.appending(path: "\(map.filename).png"))
         }
         event.maps.removeAll(where: { $0.id == mapID })
+        event.revision = (event.revision ?? 1) + 1
         let removedCircles = event.circles.filter { $0.mapID == mapID }
         for circle in removedCircles {
             if let cut = circle.cutImageFilename {
@@ -365,6 +412,29 @@ final class CustomEventStore {
         revision += 1
     }
 
+    func setSharedLink(_ link: CustomEventLink?, for eventID: UUID) {
+        guard let index = events.firstIndex(where: { $0.id == eventID }) else { return }
+        events[index].sharedLink = link
+        saveManifest()
+    }
+
+    func takeEventNumber() -> Int {
+        defer { nextEventNumber += 1 }
+        return nextEventNumber
+    }
+
+    func finishSharedImport(_ event: CustomEvent, at index: Int?) async {
+        if let index {
+            events[index] = event
+        } else {
+            events.append(event)
+        }
+        activeEventID = event.id
+        saveManifest()
+        await rebuildDatabases(for: event, includeImages: true)
+        revision += 1
+    }
+
     func ensureDatabasesExist(for event: CustomEvent) async {
         let fm = FileManager.default
         let textURL = textDatabaseURL(for: event.eventNumber)
@@ -399,7 +469,12 @@ final class CustomEventStore {
               let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else {
             return
         }
-        events = manifest.events
+        events = manifest.events.map { event in
+            var event = event
+            event.shareID = event.shareID ?? event.id
+            event.revision = event.revision ?? 1
+            return event
+        }
         activeEventID = manifest.activeEventID ?? manifest.events.first?.id
         nextEventNumber = max(manifest.nextEventNumber, Self.baseEventNumber)
     }

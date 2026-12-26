@@ -28,12 +28,17 @@ struct MapPopoverDetail: View {
         VStack(alignment: .leading, spacing: 8.0) {
             if let circles {
                 HStack(alignment: .center, spacing: 8.0) {
-                    if let spaceName = spaceName(of: circles) {
-                        Text(spaceName)
-                            .font(.body.weight(.semibold))
-                    } else if let emptySpaceName = emptyCustomSpaceName() {
-                        Text(emptySpaceName)
-                            .font(.body.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 0.0) {
+                        if let spaceName = spaceName(of: circles) ?? customSpace?.displayName {
+                            Text(spaceName)
+                                .font(.body.weight(.semibold))
+                        }
+                        if let subtitle = customSpace?.subtitle {
+                            Text(subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
                     Spacer(minLength: 8.0)
                     if !circles.isEmpty && authenticator.isUsingWithoutAccount {
@@ -131,19 +136,17 @@ struct MapPopoverDetail: View {
             .filter { letters.indices.contains($0) }
             .map { letters[$0] }
             .joined()
-        return "\(hall)\(block.name)\(String(format: "%02d", first.spaceNumber))\(suffixes)"
+        let number = first.spaceNumber == 0 ? "" : String(format: "%02d", first.spaceNumber)
+        return "\(hall)\(block.name)\(number)\(suffixes)"
     }
 
-    func emptyCustomSpaceName() -> String? {
-        guard authenticator.isUsingWithoutAccount,
-              let selection,
-              let mapID = selections.map?.id,
-              let space = customEvents.customSpace(
-                  mapID: mapID,
-                  blockID: selection.layout.blockID,
-                  spaceNumber: selection.layout.spaceNumber
-              ) else { return nil }
-        return space.displayName
+    var customSpace: CustomMapSpace? {
+        guard authenticator.isUsingWithoutAccount, let selection, let mapID = selections.map?.id else { return nil }
+        return customEvents.customSpace(
+            mapID: mapID,
+            blockID: selection.layout.blockID,
+            spaceNumber: selection.layout.spaceNumber
+        )
     }
 
     func openAddCircleForSelectedSpace() {

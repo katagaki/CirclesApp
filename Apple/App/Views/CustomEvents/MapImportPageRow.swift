@@ -1,18 +1,4 @@
-import CoreGraphics
 import SwiftUI
-import UIKit
-
-struct MapImportDraftPage: Identifiable {
-    let id = UUID()
-    let pageNumber: Int
-    let cgImage: CGImage
-    let thumbnail: UIImage
-    let detection: DetectionResult
-    var isIncluded: Bool
-    var dayNumber: Int
-    var hallName: String
-    var supportsSubspaces: Bool
-}
 
 struct MapImportPageRow: View {
 
@@ -36,7 +22,9 @@ struct MapImportPageRow: View {
                 VStack(alignment: .leading, spacing: 4.0) {
                     Text("CustomEvents.Import.Page.\(page.pageNumber)")
                         .font(.headline)
-                    if page.detection.cells.isEmpty {
+                    if page.isDetecting {
+                        ProgressView()
+                    } else if page.detection.cells.isEmpty {
                         Text("CustomEvents.Import.NoSpacesDetected")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -54,6 +42,11 @@ struct MapImportPageRow: View {
             }
 
             if page.isIncluded {
+                MapImportKindPicker(page: $page)
+
+                MapImportEditButton(page: $page)
+                    .disabled(page.isDetecting)
+
                 Stepper(value: $page.dayNumber, in: 1...14) {
                     HStack {
                         Text("CustomEvents.Import.Day")
