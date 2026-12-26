@@ -1,4 +1,5 @@
 import Foundation
+import ORBiT
 import UIKit
 
 extension CustomEventStore {
@@ -45,6 +46,14 @@ extension CustomEventStore {
         }
 
         await finishSharedImport(event, at: existingIndex)
+    }
+
+    func withdraw(_ eventID: UUID, using sharedBuys: SharedBuysSession) async throws {
+        guard let event = events.first(where: { $0.id == eventID }) else { return }
+        if let link = event.sharedLink, !link.isExpired {
+            try await sharedBuys.mapLinkRelay().delete(link.link)
+            setSharedLink(nil, for: eventID)
+        }
     }
 
     private func writeMapImages(of package: SharedMapPackage) async throws {
