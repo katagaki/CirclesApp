@@ -2,6 +2,8 @@ package com.tsubuzaki.circlesgo.ui.circledetail
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -101,7 +104,8 @@ fun CircleDetailAttachmentsSection(
                 }
                 attachmentsCache.add(eventNumber, circleID, bitmap)
             } catch (e: Exception) {
-                // Ignore unreadable images
+                Log.w("Attachments", "Failed to import image", e)
+                Toast.makeText(context, R.string.attachments_add_failed, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -180,7 +184,9 @@ fun CircleDetailAttachmentsSection(
     }
 
     viewerFile?.let { file ->
-        val bitmap = thumbnails[file.path]
+        val bitmap by produceState(thumbnails[file.path], file) {
+            value = withContext(Dispatchers.IO) { attachmentsCache.load(file, maxDimension = 2048) } ?: value
+        }
         Dialog(
             onDismissRequest = { viewerFile = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -191,12 +197,12 @@ fun CircleDetailAttachmentsSection(
                     .clickable { viewerFile = null },
                 contentAlignment = Alignment.Center
             ) {
-                if (bitmap != null) {
+                bitmap?.let { shown ->
                     val scope = rememberCoroutineScope()
                     val zoomScale = remember { Animatable(1f) }
                     val panOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
                     Image(
-                        bitmap = bitmap.asImageBitmap(),
+                        bitmap = shown.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier

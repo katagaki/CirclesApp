@@ -26,7 +26,6 @@
     <string name="clear">クリア</string>
     <string name="search_min_characters">2文字以上入力して検索してください。</string>
     <string name="no_filter_selected">サークルを閲覧するには、ジャンルまたは棟を選択してください。</string>
-    <string name="no_circles_found">該当するサークルがありません</string>
     <string name="no_circles_found_filters">該当するサークルがありません\nジャンルおよび棟の設定、または検索キーワードを改めてご確認ください。</string>
 
     <!-- Circle Detail -->
@@ -182,6 +181,7 @@
     <string name="attachments_title">添付ファイル</string>
     <string name="attachments_add">添付ファイルを追加</string>
     <string name="attachments_delete">添付ファイルを削除</string>
+    <string name="attachments_add_failed">この画像を追加できませんでした。</string>
 
     <!-- Tags -->
     <string name="tags_label">タグ</string>
@@ -191,6 +191,7 @@
     <string name="cut_web">ウェブ版</string>
 
     <!-- Web Catalog Favorites Notice -->
+    <string name="favorites_save_failed">お気に入りを保存できませんでした。通信環境を確認して、もう一度お試しください。</string>
     <string name="favorites_web_catalog_notice_title">Webカタログからの登録について</string>
     <string name="favorites_web_catalog_notice_description">Webカタログの18色を選択した場合、アプリ内では正しく表示されません。お手数ですが、再度アプリで色を選択してください。</string>
 

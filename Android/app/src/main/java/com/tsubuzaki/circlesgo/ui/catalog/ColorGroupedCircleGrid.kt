@@ -46,8 +46,6 @@ fun ColorGroupedCircleGrid(
     favorites: FavoritesState,
     showSpaceName: Boolean = false,
     showDay: Boolean = false,
-    showsOverlayWhenEmpty: Boolean = true,
-    showUncoloredNotice: Boolean = false,
     onSelect: (ComiketCircle) -> Unit,
     isPrivacyMode: Boolean = false,
     showWebCuts: Boolean = false
@@ -67,7 +65,7 @@ fun ColorGroupedCircleGrid(
         ) {
             for (color in WebCatalogColor.entries) {
                 val circles = groups[color.value.toString()] ?: continue
-                if (showUncoloredNotice && color == WebCatalogColor.UNCOLORED) {
+                if (color == WebCatalogColor.UNCOLORED) {
                     item(
                         key = "uncolored_notice",
                         span = { GridItemSpan(maxLineSpan) },
@@ -99,20 +97,6 @@ fun ColorGroupedCircleGrid(
                         )
                     }
                 }
-            }
-        }
-
-        if (groups.isEmpty() && showsOverlayWhenEmpty) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.no_circles_found),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
             }
         }
     }

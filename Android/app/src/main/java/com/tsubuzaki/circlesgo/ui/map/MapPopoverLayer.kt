@@ -52,7 +52,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MapPopoverLayer(
     popoverData: PopoverData,
-    zoomScale: Float,
     canvasWidth: Dp,
     canvasHeight: Dp,
     mapper: Mapper,
@@ -70,9 +69,6 @@ fun MapPopoverLayer(
             val circleIDs = fetcher.circlesWithWebCatalogIDs(popoverData.ids)
             circles = database.circles(circleIDs, reversed = popoverData.reversed)
         }
-        mapper.setPopoverPosition(
-            PointF(popoverData.sourceRect.centerX(), popoverData.sourceRect.centerY())
-        )
     }
 
     val position = calculatePopoverPosition(
@@ -83,7 +79,6 @@ fun MapPopoverLayer(
         popoverHeight = mapper.popoverHeight,
         popoverDistance = mapper.popoverDistance,
         popoverEdgePadding = mapper.popoverEdgePadding,
-        zoomScale = zoomScale
     )
 
     var visible by remember(popoverData.id) { mutableStateOf(false) }
@@ -200,15 +195,14 @@ private fun calculatePopoverPosition(
     popoverHeight: Float,
     popoverDistance: Float,
     popoverEdgePadding: Float,
-    zoomScale: Float
 ): PointF {
     val cw = canvasWidth.value
     val ch = canvasHeight.value
 
-    val pw = popoverWidth / zoomScale
-    val ph = popoverHeight / zoomScale
-    val dist = popoverDistance / zoomScale
-    val pad = popoverEdgePadding / zoomScale
+    val pw = popoverWidth
+    val ph = popoverHeight
+    val dist = popoverDistance
+    val pad = popoverEdgePadding
 
     val effectiveHeight = maxOf(ph, 150f)
     val cx = sourceRect.centerX()

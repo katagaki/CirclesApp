@@ -181,10 +181,13 @@ fun UnifiedView(
         }
     }
 
-    // Restore the sheet to its standard size when circle detail is pushed
+    // Restore the sheet to its standard size when a detail is pushed
     // (e.g. from the map popover)
     LaunchedEffect(sheetPath) {
-        if (sheetPath.lastOrNull() == UnifiedPath.CIRCLE_DETAIL && isSheetMinimized) {
+        val isDetail = sheetPath.lastOrNull().let {
+            it == UnifiedPath.CIRCLE_DETAIL || it == UnifiedPath.CORPORATE_DETAIL
+        }
+        if (isDetail && isSheetMinimized) {
             isSheetMinimized = false
         }
     }

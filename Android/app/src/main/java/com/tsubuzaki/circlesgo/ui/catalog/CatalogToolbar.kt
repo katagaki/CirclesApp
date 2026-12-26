@@ -24,7 +24,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +40,7 @@ import com.tsubuzaki.circlesgo.state.GridDisplayMode
 import com.tsubuzaki.circlesgo.state.ListDisplayMode
 import com.tsubuzaki.circlesgo.state.UserSelections
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CatalogToolbar(
@@ -53,7 +52,6 @@ fun CatalogToolbar(
     val selectedGenres by selections.genres.collectAsState()
     val selectedBlocks by selections.blocks.collectAsState()
 
-    val scope = rememberCoroutineScope()
 
     var allGenres by remember { mutableStateOf(emptyList<ComiketGenre>()) }
     var allBlocks by remember { mutableStateOf(emptyList<ComiketBlock>()) }
@@ -68,14 +66,13 @@ fun CatalogToolbar(
         val mapID = selectedMap?.id
         val dayID = selectedDate?.id
         if (mapID != null && dayID != null) {
-            scope.launch(Dispatchers.IO) {
-                val freshGenres = database.genres()
-                allGenres = freshGenres
-                val genreIDs = CatalogCache.fetchGenreIDs(mapID, dayID, database)
-                selectableGenres = freshGenres
-                    .filter { it.id in genreIDs }
-                    .sortedBy { it.name }
+            val (freshGenres, genreIDs) = withContext(Dispatchers.IO) {
+                database.genres() to CatalogCache.fetchGenreIDs(mapID, dayID, database)
             }
+            allGenres = freshGenres
+            selectableGenres = freshGenres
+                .filter { it.id in genreIDs }
+                .sortedBy { it.name }
         } else {
             selectableGenres = null
         }
@@ -87,14 +84,13 @@ fun CatalogToolbar(
         if (mapID != null && dayID != null) {
             val genreIDs = if (selectedGenres.isEmpty()) null
             else selectedGenres.map { it.id }
-            scope.launch(Dispatchers.IO) {
-                val freshBlocks = database.blocks()
-                allBlocks = freshBlocks
-                val blockIDs = CatalogCache.fetchBlockIDs(mapID, dayID, genreIDs, database)
-                selectableBlocks = freshBlocks
-                    .filter { it.id in blockIDs }
-                    .sortedBy { it.name }
+            val (freshBlocks, blockIDs) = withContext(Dispatchers.IO) {
+                database.blocks() to CatalogCache.fetchBlockIDs(mapID, dayID, genreIDs, database)
             }
+            allBlocks = freshBlocks
+            selectableBlocks = freshBlocks
+                .filter { it.id in blockIDs }
+                .sortedBy { it.name }
         } else {
             selectableBlocks = null
         }

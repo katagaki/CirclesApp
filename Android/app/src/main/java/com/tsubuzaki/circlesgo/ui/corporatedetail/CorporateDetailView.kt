@@ -2,8 +2,6 @@ package com.tsubuzaki.circlesgo.ui.corporatedetail
 
 import android.graphics.PointF
 import android.graphics.RectF
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -56,10 +53,12 @@ import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
+import com.tsubuzaki.circlesgo.ui.shared.InfoSection
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.buys.BuysEditView
 import com.tsubuzaki.circlesgo.ui.circledetail.CircleDetailBuysSection
 import com.tsubuzaki.circlesgo.data.local.BuysCache
+import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
 
 @Composable
 fun CorporateDetailView(
@@ -70,7 +69,7 @@ fun CorporateDetailView(
     selections: UserSelections,
     mapper: Mapper,
     eventNumber: Int,
-    buysCache: BuysCache? = null,
+    buysCache: BuysCache,
     visibleHeight: Dp? = null
 ) {
     val context = LocalContext.current
@@ -90,7 +89,7 @@ fun CorporateDetailView(
 
     var isEditingBuys by remember { mutableStateOf(false) }
     var collapsesAfterEditing by remember { mutableStateOf(false) }
-    if (isEditingBuys && buysCache != null) {
+    if (isEditingBuys) {
         BuysEditView(
             session = LocalSharedBuys.current,
             circleId = BuysCache.corporateEntryID(booth.id),
@@ -106,14 +105,7 @@ fun CorporateDetailView(
         return
     }
 
-    fun openURL(url: String) {
-        CustomTabsIntent.Builder()
-            .setDefaultColorSchemeParams(
-                CustomTabColorSchemeParams.Builder().setToolbarColor(primaryColor).build()
-            )
-            .build()
-            .launchUrl(context, url.toUri())
-    }
+    fun openURL(url: String) = openCustomTab(context, url, primaryColor)
 
     fun showOnMap() {
         val rects = floor?.layouts?.filter { it.boothID == booth.id }?.map { it.rect }.orEmpty()
@@ -199,25 +191,23 @@ fun CorporateDetailView(
             }
             if (booth.summary.isNotBlank()) {
                 HorizontalDivider()
-                CorporateDetailSection(stringResource(R.string.corporate_about), booth.summary)
+                InfoSection(stringResource(R.string.corporate_about), booth.summary)
             }
             if (booth.products.isNotBlank()) {
                 HorizontalDivider()
-                CorporateDetailSection(stringResource(R.string.corporate_products), booth.products)
+                InfoSection(stringResource(R.string.corporate_products), booth.products)
             }
-            if (buysCache != null) {
-                HorizontalDivider()
-                CircleDetailBuysSection(
-                    circleID = BuysCache.corporateEntryID(booth.id),
-                    eventNumber = eventNumber,
-                    buysCache = buysCache,
-                    onEdit = {
-                        collapsesAfterEditing = visibleHeight != null
-                        isEditingBuys = true
-                        unifier.requestSheetExpand()
-                    }
-                )
-            }
+            HorizontalDivider()
+            CircleDetailBuysSection(
+                circleID = BuysCache.corporateEntryID(booth.id),
+                eventNumber = eventNumber,
+                buysCache = buysCache,
+                onEdit = {
+                    collapsesAfterEditing = visibleHeight != null
+                    isEditingBuys = true
+                    unifier.requestSheetExpand()
+                }
+            )
             Spacer(modifier = Modifier.height(24.dp))
         }
 

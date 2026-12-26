@@ -1,9 +1,6 @@
 package com.tsubuzaki.circlesgo.ui.circledetail
 
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,30 +18,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -69,13 +60,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.ui.shared.InfoSection
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.buys.BuysEditView
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogAPI
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogCircle
 import com.tsubuzaki.circlesgo.api.OnlineState
@@ -96,8 +88,10 @@ import com.tsubuzaki.circlesgo.ui.shared.CircleCutImage
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
+import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CircleDetailView(
@@ -108,11 +102,11 @@ fun CircleDetailView(
     favoritesAPI: FavoritesAPI,
     authenticator: Authenticator,
     selections: UserSelections,
-    visitsState: VisitsState? = null,
-    buysCache: BuysCache? = null,
-    events: Events? = null,
-    mapper: Mapper? = null,
-    attachmentsCache: AttachmentsCache? = null,
+    visitsState: VisitsState,
+    buysCache: BuysCache,
+    events: Events,
+    mapper: Mapper,
+    attachmentsCache: AttachmentsCache,
     /** Ordered circle IDs constraining previous/next navigation (e.g. within
      *  a favorite color group); null falls back to circle.id ± 1. */
     navigationCircleIDs: List<Int>? = null,
@@ -148,17 +142,37 @@ fun CircleDetailView(
     var memo by remember { mutableStateOf(existingFavorite?.favorite?.memo ?: "") }
     var isSaving by remember { mutableStateOf(false) }
 
-    LaunchedEffect(existingFavorite) {
+    LaunchedEffect(existingFavorite, circle.id) {
         selectedColor = existingFavorite?.favorite?.webCatalogColor()
             ?.takeIf { it != WebCatalogColor.UNCOLORED }
             ?: WebCatalogColor.ORANGE
         memo = existingFavorite?.favorite?.memo ?: ""
     }
 
+    fun saveFavoriteChange(token: OpenIDToken, change: suspend () -> Boolean) {
+        isSaving = true
+        scope.launch {
+            val success = withContext(Dispatchers.IO) {
+                change().also { isChanged ->
+                    if (isChanged) {
+                        val (items, wcIDMapped) = favoritesAPI.all(token)
+                        favorites.setItems(items)
+                        favorites.setWcIDMappedItems(wcIDMapped)
+                    }
+                }
+            }
+            isSaving = false
+            if (success) {
+                isEditing = false
+            } else {
+                Toast.makeText(context, R.string.favorites_save_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     LaunchedEffect(circle.genreID) {
-        scope.launch(Dispatchers.IO) {
-            val fetcher = DataFetcher(database.getTextDatabase())
-            genre = fetcher.genre(circle.genreID)
+        genre = withContext(Dispatchers.IO) {
+            DataFetcher(database.getTextDatabase()).genre(circle.genreID)
         }
     }
 
@@ -172,12 +186,9 @@ fun CircleDetailView(
         val token = authToken ?: return@LaunchedEffect
         val wcID = circle.extendedInformation?.webCatalogID ?: return@LaunchedEffect
         if (isDemo) return@LaunchedEffect
-        scope.launch(Dispatchers.IO) {
-            val response = WebCatalogAPI.circle(wcID, token)
-            tags = response?.response?.circle?.tag?.takeIf { it.isNotBlank() }
-            onlineStores = response?.response?.circle?.onlineStores.orEmpty()
-                .filter { it.link.isNotBlank() }
-        }
+        val details = withContext(Dispatchers.IO) { WebCatalogAPI.circle(wcID, token) }?.response?.circle
+        tags = details?.tag?.takeIf { it.isNotBlank() }
+        onlineStores = details?.onlineStores.orEmpty().filter { it.link.isNotBlank() }
     }
 
     val extInfo = circle.extendedInformation
@@ -186,7 +197,7 @@ fun CircleDetailView(
     // A null height means the sheet is already full, so it stays that way on the way back.
     var collapsesAfterEditing by remember { mutableStateOf(false) }
     val contentScroll = rememberScrollState()
-    if (isEditingBuys && buysCache != null && events != null) {
+    if (isEditingBuys) {
         BuysEditView(
             session = LocalSharedBuys.current,
             circleId = circle.id,
@@ -221,7 +232,6 @@ fun CircleDetailView(
         ) {
             IconButton(onClick = {
                 unifier.popSheetPath()
-                unifier.clearCircleDetail()
             }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -246,8 +256,6 @@ fun CircleDetailView(
                     )
                 }
             }
-            // Previous / next circle navigation; walks the navigation list
-            // when one is set, otherwise circle.id ± 1
             fun navigate(step: Int, boundaryMessage: Int) {
                 scope.launch(Dispatchers.IO) {
                     val targetID = if (navigationCircleIDs != null) {
@@ -283,17 +291,15 @@ fun CircleDetailView(
                     contentDescription = stringResource(R.string.next_circle)
                 )
             }
-            if (mapper != null) {
-                IconButton(onClick = {
-                    mapper.setHighlightTarget(circle)
-                    unifier.requestSheetCollapse()
-                }) {
-                    Icon(
-                        imageVector = Icons.Outlined.PinDrop,
-                        contentDescription = stringResource(R.string.show_on_map),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            IconButton(onClick = {
+                mapper.setHighlightTarget(circle)
+                unifier.requestSheetCollapse()
+            }) {
+                Icon(
+                    imageVector = Icons.Outlined.PinDrop,
+                    contentDescription = stringResource(R.string.show_on_map),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -309,7 +315,6 @@ fun CircleDetailView(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Start
         ) {
-            // Cut image; tapping toggles between the catalog and web cut
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val isPrivacyMode by selections.isPrivacyMode.collectAsState()
                 val showWebCuts by selections.showWebCuts.collectAsState()
@@ -340,28 +345,26 @@ fun CircleDetailView(
                     )
                     // Invisible tap target over the checkmark corner that
                     // toggles visited, like the iOS hero cut
-                    if (visitsState != null && events != null) {
-                        val haptics = LocalHapticFeedback.current
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .align(Alignment.TopStart)
-                                .clickable(
-                                    interactionSource = remember {
-                                        MutableInteractionSource()
-                                    },
-                                    indication = null,
-                                    onClickLabel = stringResource(R.string.mark_visited)
-                                ) {
-                                    haptics.performHapticFeedback(
-                                        HapticFeedbackType.LongPress
-                                    )
-                                    visitsState.toggleVisit(
-                                        circle.id, events.activeEventNumber
-                                    )
-                                }
-                        )
-                    }
+                    val haptics = LocalHapticFeedback.current
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .align(Alignment.TopStart)
+                            .clickable(
+                                interactionSource = remember {
+                                    MutableInteractionSource()
+                                },
+                                indication = null,
+                                onClickLabel = stringResource(R.string.mark_visited)
+                            ) {
+                                haptics.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                visitsState.toggleVisit(
+                                    circle.id, events.activeEventNumber
+                                )
+                            }
+                    )
                 }
                 if (canToggleCut) {
                     Text(
@@ -454,30 +457,26 @@ fun CircleDetailView(
             HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
         }
 
-        if (buysCache != null && events != null) {
-            CircleDetailBuysSection(
-                circleID = circle.id,
-                eventNumber = events.activeEventNumber,
-                buysCache = buysCache,
-                onEdit = {
-                    collapsesAfterEditing = visibleHeight != null
-                    isEditingBuys = true
-                    unifier.requestSheetExpand()
-                },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-        }
+        CircleDetailBuysSection(
+            circleID = circle.id,
+            eventNumber = events.activeEventNumber,
+            buysCache = buysCache,
+            onEdit = {
+                collapsesAfterEditing = visibleHeight != null
+                isEditingBuys = true
+                unifier.requestSheetExpand()
+            },
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
 
-        if (attachmentsCache != null && events != null) {
-            CircleDetailAttachmentsSection(
-                circleID = circle.id,
-                eventNumber = events.activeEventNumber,
-                attachmentsCache = attachmentsCache,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-        }
+        CircleDetailAttachmentsSection(
+            circleID = circle.id,
+            eventNumber = events.activeEventNumber,
+            attachmentsCache = attachmentsCache,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -488,13 +487,7 @@ fun CircleDetailView(
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 8.dp)
                         .clickable {
-                            val colorSchemeParams = CustomTabColorSchemeParams.Builder()
-                                .setToolbarColor(primaryColor)
-                                .build()
-                            val customTabsIntent = CustomTabsIntent.Builder()
-                                .setDefaultColorSchemeParams(colorSchemeParams)
-                                .build()
-                            customTabsIntent.launchUrl(context, url.toUri())
+                            openCustomTab(context, url, primaryColor)
                         },
 
                     verticalAlignment = Alignment.CenterVertically
@@ -520,8 +513,6 @@ fun CircleDetailView(
         Spacer(modifier = Modifier.height(32.dp))
         } // end scrollable content
 
-        // Persistent bottom toolbar: favorite action on the leading edge,
-        // SNS links trailing, mirroring the iOS circle detail bottom bar
         HorizontalDivider()
         Row(
             modifier = Modifier
@@ -532,8 +523,7 @@ fun CircleDetailView(
         ) {
             // Favorites can only be edited for the latest event while online
             val onlineState by authenticator.onlineState.collectAsState()
-            val isActiveEventLatest = events?.isActiveEventLatestFlow
-                ?.collectAsState()?.value ?: true
+            val isActiveEventLatest by events.isActiveEventLatestFlow.collectAsState()
             val canShowFavoriteAction = webCatalogID != null &&
                     isActiveEventLatest &&
                     (isDemo || onlineState == OnlineState.ONLINE)
@@ -565,15 +555,7 @@ fun CircleDetailView(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            fun openURL(url: String) {
-                val colorSchemeParams = CustomTabColorSchemeParams.Builder()
-                    .setToolbarColor(primaryColor)
-                    .build()
-                CustomTabsIntent.Builder()
-                    .setDefaultColorSchemeParams(colorSchemeParams)
-                    .build()
-                    .launchUrl(context, url.toUri())
-            }
+            fun openURL(url: String) = openCustomTab(context, url, primaryColor)
 
             if (onlineStores.isNotEmpty()) {
                 var linksExpanded by remember { mutableStateOf(false) }
@@ -647,37 +629,19 @@ fun CircleDetailView(
             onSave = {
                 val token = authToken
                 if (token != null) {
-                    isSaving = true
-                    scope.launch(Dispatchers.IO) {
-                        val success = if (isFavorited) {
+                    saveFavoriteChange(token) {
+                        if (isFavorited) {
                             favoritesAPI.update(webCatalogID, selectedColor, memo, token)
                         } else {
                             favoritesAPI.add(webCatalogID, selectedColor, memo, token)
                         }
-                        if (success) {
-                            val (items, wcIDMapped) = favoritesAPI.all(token)
-                            favorites.setItems(items)
-                            favorites.setWcIDMappedItems(wcIDMapped)
-                        }
-                        isSaving = false
-                        isEditing = false
                     }
                 }
             },
             onRemove = {
                 val token = authToken
                 if (token != null) {
-                    isSaving = true
-                    scope.launch(Dispatchers.IO) {
-                        val success = favoritesAPI.delete(webCatalogID, token)
-                        if (success) {
-                            val (items, wcIDMapped) = favoritesAPI.all(token)
-                            favorites.setItems(items)
-                            favorites.setWcIDMappedItems(wcIDMapped)
-                        }
-                        isSaving = false
-                        isEditing = false
-                    }
+                    saveFavoriteChange(token) { favoritesAPI.delete(webCatalogID, token) }
                 }
             },
             onDismiss = { if (!isSaving) isEditing = false }
@@ -697,30 +661,6 @@ fun CircleDetailView(
     }
 }
 
-@Composable
-private fun InfoSection(
-    title: String,
-    content: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = content,
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
-}
-
-/**
- * Round-rect, icon-only SNS button for the circle detail bottom toolbar,
- * matching the iOS SNSButton with showsLabel disabled.
- */
 @Composable
 private fun SNSIconButton(
     label: String,

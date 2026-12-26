@@ -29,7 +29,6 @@ fun CircleList(
     favorites: FavoritesState,
     showSpaceName: Boolean = false,
     showDay: Boolean = false,
-    showsOverlayWhenEmpty: Boolean = true,
     isLoadingMore: Boolean = false,
     onSelect: (ComiketCircle) -> Unit,
     onLoadMore: () -> Unit = {},
@@ -112,7 +111,7 @@ fun CircleList(
             }
         }
 
-        if (circles.isEmpty() && showsOverlayWhenEmpty) {
+        if (circles.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center

@@ -1,7 +1,5 @@
 package com.tsubuzaki.circlesgo.ui.login
 
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIcon
 import com.tsubuzaki.circlesgo.ui.route.RouteOnboardingIconKind
 import com.tsubuzaki.circlesgo.ui.shared.OnboardingRow
+import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
 
 @Composable
 fun LoginView(
@@ -86,14 +84,7 @@ fun LoginView(
             Button(
                 onClick = {
                     onLoginTapped()
-                    val colorSchemeParams = CustomTabColorSchemeParams.Builder()
-                        .setToolbarColor(primaryColor)
-                        .build()
-
-                    val customTabsIntent = CustomTabsIntent.Builder()
-                        .setDefaultColorSchemeParams(colorSchemeParams)
-                        .build()
-                    customTabsIntent.launchUrl(context, authURL().toUri())
+                    openCustomTab(context, authURL(), primaryColor)
                 },
                 modifier = Modifier
                     .fillMaxWidth()

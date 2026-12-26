@@ -44,41 +44,20 @@ fun MapFavoritesLayer(
         withContext(Dispatchers.IO) {
             val fetcher = DataFetcher(database.getTextDatabase())
 
-            val wcIDToLayout = mutableMapOf<Int, LayoutCatalogMapping>()
-            for ((layout, ids) in layouts) {
-                for (id in ids) {
-                    wcIDToLayout[id] = layout
-                }
-            }
-
-            val layoutFavorites =
-                mutableMapOf<LayoutCatalogMapping, MutableMap<Int, WebCatalogColor?>>()
-            for ((layout, ids) in layouts) {
-                layoutFavorites[layout] =
-                    ids.associateWith { null as WebCatalogColor? }.toMutableMap()
-            }
-            for ((wcID, item) in favoriteItems) {
-                val layout = wcIDToLayout[wcID] ?: continue
-                layoutFavorites[layout]?.put(wcID, WebCatalogColor.fromValue(item.favorite.color))
-            }
-
             val allWCIDs = layouts.values.flatten().toSet().toList()
             val suffixes = fetcher.spaceNumberSuffixes(allWCIDs)
 
             val result = mutableMapOf<WebCatalogColor, MutableList<RectF>>()
 
-            for ((layout, mapping) in layoutFavorites) {
-                val sortedIDs = mapping.keys.sortedBy { suffixes[it] ?: 0 }
-                val orderedIDs = when (layout.layoutType) {
-                    LayoutType.A_ON_BOTTOM, LayoutType.A_ON_RIGHT -> sortedIDs.reversed()
-                    else -> sortedIDs
-                }
+            for ((layout, ids) in layouts) {
+                val orderedIDs = orderedBySpace(ids, layout, suffixes)
 
                 val count = orderedIDs.size
                 if (count == 0) continue
 
                 for ((index, id) in orderedIDs.withIndex()) {
-                    val color = mapping[id] ?: continue
+                    val item = favoriteItems[id] ?: continue
+                    val color = WebCatalogColor.fromValue(item.favorite.color) ?: continue
                     val rect = getGenericRect(layout, index, count, spaceSize)
                     result.getOrPut(color) { mutableListOf() }.add(rect)
                 }
@@ -103,6 +82,18 @@ fun MapFavoritesLayer(
                 )
             }
         }
+    }
+}
+
+fun orderedBySpace(
+    ids: List<Int>,
+    layout: LayoutCatalogMapping,
+    suffixes: Map<Int, Int>
+): List<Int> {
+    val sortedIDs = ids.sortedBy { suffixes[it] ?: 0 }
+    return when (layout.layoutType) {
+        LayoutType.A_ON_BOTTOM, LayoutType.A_ON_RIGHT -> sortedIDs.reversed()
+        else -> sortedIDs
     }
 }
 

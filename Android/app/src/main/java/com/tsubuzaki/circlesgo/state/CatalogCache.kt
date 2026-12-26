@@ -22,12 +22,6 @@ class CatalogCache {
 
     var invalidationID: String = ""
 
-    val hasMoreDisplayedCircles: Boolean
-        get() = _displayedCircles.value.size < allFilterResultIDs.size
-
-    val hasMoreSearchedCircles: Boolean
-        get() = _searchedCircles.value?.let { it.size < (allSearchResultIDs?.size ?: 0) } ?: false
-
     private var allFilterResultIDs: List<Int> = emptyList()
     private var allSearchResultIDs: List<Int>? = null
     private val pageSize = 50

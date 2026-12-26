@@ -32,10 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 
-/**
- * Popover-style dialog for adding or editing a favorite, with the 18-color
- * palette grid and a memo field.
- */
 @Composable
 fun FavoriteEditorDialog(
     isFavorited: Boolean,

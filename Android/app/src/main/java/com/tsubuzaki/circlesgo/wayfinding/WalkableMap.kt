@@ -163,18 +163,7 @@ class WalkableMap(
             val open = BooleanArray(edgeMask.size) { !edgeMask[it] }
             val maximumArea = 4 * 40 * 40
             val labels = GridLabels.label(open, height, width)
-            val area = IntArray(labels.count + 1)
-            val touchesBorder = BooleanArray(labels.count + 1)
-            for (row in 0 until height) {
-                for (column in 0 until width) {
-                    val label = labels.values[row * width + column]
-                    if (label <= 0) continue
-                    area[label] += 1
-                    if (row == 0 || column == 0 || row == height - 1 || column == width - 1) {
-                        touchesBorder[label] = true
-                    }
-                }
-            }
+            val (area, touchesBorder) = labels.measured(height, width)
             val enclosed = BooleanArray(width * height) {
                 val label = labels.values[it]
                 label > 0 && !touchesBorder[label] && area[label] < maximumArea
@@ -195,18 +184,7 @@ class WalkableMap(
             }
             val open = BooleanArray(rows * columns) { !sealed[it] && !zones[it] }
             val labels = GridLabels.label(open, rows, columns)
-            val area = IntArray(labels.count + 1)
-            val touchesBorder = BooleanArray(labels.count + 1)
-            for (row in 0 until rows) {
-                for (column in 0 until columns) {
-                    val label = labels.values[row * columns + column]
-                    if (label <= 0) continue
-                    area[label] += 1
-                    if (row == 0 || column == 0 || row == rows - 1 || column == columns - 1) {
-                        touchesBorder[label] = true
-                    }
-                }
-            }
+            val (area, touchesBorder) = labels.measured(rows, columns)
             val hall = (1..labels.count).filter { !touchesBorder[it] }.maxByOrNull { area[it] }
                 ?: return BooleanArray(rows * columns) { true }
             val outsideOfHall = BooleanArray(rows * columns) { labels.values[it] != hall }

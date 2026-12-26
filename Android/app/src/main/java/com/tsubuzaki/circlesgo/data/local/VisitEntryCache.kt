@@ -27,10 +27,6 @@ class VisitEntryCache(context: Context) {
         return loadAll()
     }
 
-    fun getVisits(eventNumber: Int, circleID: Int): List<VisitEntry> {
-        return loadAll().filter { it.eventNumber == eventNumber && it.circleID == circleID }
-    }
-
     fun insert(entry: VisitEntry) {
         val all = loadAll().toMutableList()
         all.add(entry)
