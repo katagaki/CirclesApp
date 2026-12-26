@@ -12,6 +12,7 @@ struct CustomMapPickerMenu: View {
 
     @State private var listContentHeight: CGFloat = 0.0
     @State private var mapPendingDeletion: (eventID: UUID, map: CustomMap)?
+    @State private var eventPendingDeletion: CustomEvent?
 
     var maxListHeight: CGFloat {
         let bottomReserve: CGFloat
@@ -146,6 +147,7 @@ struct CustomMapPickerMenu: View {
         } message: { _ in
             Text("CustomEvents.DeleteMap.Message")
         }
+        .customEventDeletion($eventPendingDeletion)
     }
 
     @ViewBuilder
@@ -183,7 +185,11 @@ struct CustomMapPickerMenu: View {
                 edit(map, in: event, close: close)
             }
             Button("Shared.Delete", systemImage: "trash", role: .destructive) {
-                mapPendingDeletion = (eventID: event.id, map: map)
+                if event.maps.count == 1 {
+                    eventPendingDeletion = event
+                } else {
+                    mapPendingDeletion = (eventID: event.id, map: map)
+                }
             }
         }
     }

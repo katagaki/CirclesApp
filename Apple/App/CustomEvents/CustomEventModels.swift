@@ -42,6 +42,10 @@ struct CustomEvent: Codable, Identifiable, Hashable, Sendable {
         self.revision = 1
     }
 
+    var isPublished: Bool {
+        sharedLink?.isExpired == false
+    }
+
     mutating func advanceNextIDs() {
         nextMapID = max(nextMapID, (maps.map(\.id).max() ?? 0) + 1)
         nextCircleID = max(nextCircleID, (circles.map(\.id).max() ?? 0) + 1)

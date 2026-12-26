@@ -104,27 +104,7 @@ struct CustomEventPickerMenu: View {
                 CustomMapImportActions(close: close)
             }
         }
-        .alert(
-            "CustomEvents.DeleteEvent.Title",
-            isPresented: Binding(
-                get: { eventPendingDeletion != nil },
-                set: { if !$0 { eventPendingDeletion = nil } }
-            ),
-            presenting: eventPendingDeletion
-        ) { event in
-            Button("Shared.Cancel", role: .cancel) {
-                eventPendingDeletion = nil
-            }
-            Button("Shared.Delete", role: .destructive) {
-                let eventID = event.id
-                eventPendingDeletion = nil
-                Task {
-                    await customEvents.deleteEvent(eventID)
-                }
-            }
-        } message: { _ in
-            Text("CustomEvents.DeleteEvent.Message")
-        }
+        .customEventDeletion($eventPendingDeletion)
     }
 
     @ViewBuilder
