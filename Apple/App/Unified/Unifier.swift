@@ -1,4 +1,5 @@
 import Observation
+import ORBiT
 import SwiftUI
 import AXiS
 
@@ -88,6 +89,9 @@ class Unifier {
     var isMapPhotoPickerPresenting: Bool = false
     var pendingMapImportSource: MapImportSource?
     var addCircleRequest: AddCircleRequest?
+    var mapEditRequest: MapEditRequest?
+    var sharedMapImportRequest: SharedMapImportRequest?
+    var eventToShare: CustomEvent?
     var isCustomMapRequiredAlertPresented: Bool = false
 
     // Date and hall menus, drawn as overlays so the panel stays open
@@ -108,6 +112,45 @@ class Unifier {
     var isDataReady: Bool = false
 
     var animatesReload: Bool = true
+
+    @MainActor
+    func openMapFile(_ url: URL) {
+        eventToShare = nil
+        if url.isSharedMap {
+            sharedMapImportRequest = SharedMapImportRequest(source: .file(url))
+        } else {
+            pendingMapImportSource = .file(url)
+        }
+    }
+
+    @MainActor
+    func openMapLink(_ address: MapLinkAddress) {
+        eventToShare = nil
+        sharedMapImportRequest = SharedMapImportRequest(source: .link(address))
+    }
+
+    @MainActor
+    func openGalleryMap(id: String) {
+        eventToShare = nil
+        sharedMapImportRequest = SharedMapImportRequest(source: .gallery(id: id))
+    }
+
+    @MainActor
+    func showCustomEvents(authenticator: Authenticator, sharedBuys: SharedBuysSession) async {
+        guard !authenticator.isUsingWithoutAccount else { return }
+        sheetPath = []
+        try? await Task.sleep(for: .seconds(0.4))
+        sharedBuys.isGuest = false
+        authenticator.enterWithoutAccount()
+    }
+
+    @MainActor
+    func share(_ event: CustomEvent) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            eventToShare = event
+        }
+    }
 
     @MainActor
     func show(animated: Bool = true) {

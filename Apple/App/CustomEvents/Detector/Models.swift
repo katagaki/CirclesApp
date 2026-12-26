@@ -9,6 +9,13 @@ public enum DetectionMode: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
+public enum MapKind: String, CaseIterable, Identifiable, Sendable {
+    case doujin
+    case general
+
+    public var id: String { rawValue }
+}
+
 public enum ABConvention: String, CaseIterable, Identifiable, Sendable {
     case comitia = "COMITIA (a right, b left)"
     case reversed = "Reversed (a left, b right)"
@@ -76,6 +83,9 @@ public struct DetectedCell: Identifiable, Sendable {
     public var islandID: Int = -1
     public var blockName: String?
     public var spaceNumber: Int?
+    public var name: String?
+    public var isChecked: Bool = false
+    public var isUncertain: Bool = false
     public var layout: SpaceLayoutType = .unknown
     public var confidence: NumberingConfidence = .unnumbered
 
@@ -123,4 +133,5 @@ public struct DetectionResult: Sendable {
     public let textObservations: [TextObservation]
     public let diagnostics: [String]
     public let elapsedMs: Double
+    public var kind: MapKind = .doujin
 }

@@ -9,5 +9,5 @@ fun isCircleVisited(circleID: Int): Boolean {
     val visitsState = LocalVisitsState.current ?: return false
     val events = LocalEvents.current ?: return false
     val visits by visitsState.visits.collectAsState()
-    return visits.any { it.circleID == circleID && it.eventNumber == events.activeEventNumber }
+    return visits.any { it.circleID == circleID && it.eventNumber == events.displayedEventNumber }
 }

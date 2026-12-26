@@ -50,10 +50,7 @@ enum CustomEventDatabaseBuilder {
             return nil
         }
 
-        var blockNameToID: [String: Int] = [:]
-        var nextBlockID = startingBlockID
-        var usedKeys = Set<String>()
-        var spaces: [CustomMapSpace] = []
+        var builder = CustomMapSpaceBuilder(nextBlockID: startingBlockID)
 
         var fallbackCounter = 1
         var numberedCounters: [String: Int] = [:]
@@ -66,24 +63,11 @@ enum CustomEventDatabaseBuilder {
         }
 
         for cell in sortedCells {
-            let blockName: String
-            if let detected = cell.blockName?.trimmingCharacters(in: .whitespacesAndNewlines), !detected.isEmpty {
-                blockName = detected
-            } else {
-                blockName = "?"
-            }
+            let trimmedBlock = cell.blockName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "?"
+            let blockName = trimmedBlock.isEmpty && cell.spaceNumber == nil ? "?" : trimmedBlock
 
-            let blockID: Int
-            if let existing = blockNameToID[blockName] {
-                blockID = existing
-            } else {
-                blockID = nextBlockID
-                blockNameToID[blockName] = blockID
-                nextBlockID += 1
-            }
-
-            var spaceNumber: Int
-            if let detected = cell.spaceNumber, detected > 0 {
+            let spaceNumber: Int
+            if let detected = cell.spaceNumber, detected >= 0 {
                 spaceNumber = detected
             } else if blockName == "?" {
                 spaceNumber = fallbackCounter
@@ -94,28 +78,12 @@ enum CustomEventDatabaseBuilder {
                 spaceNumber = nextNum
             }
 
-            while usedKeys.contains("\(blockID)-\(spaceNumber)") {
-                spaceNumber += 1
-            }
-            usedKeys.insert("\(blockID)-\(spaceNumber)")
-
-            let x = Int((cell.rect.minX * scale).rounded())
-            let y = Int((cell.rect.minY * scale).rounded())
-            let w = max(6, Int((cell.rect.width * scale).rounded()))
-            let h = max(6, Int((cell.rect.height * scale).rounded()))
-            let layoutRaw = cell.layout.rawValue > 0 ? cell.layout.rawValue : ComiketLayout.LayoutType.aOnLeft.rawValue
-
-            spaces.append(
-                CustomMapSpace(
-                    blockID: blockID,
-                    blockName: blockName,
-                    spaceNumber: spaceNumber,
-                    x: x,
-                    y: y,
-                    width: w,
-                    height: h,
-                    layoutTypeRaw: layoutRaw
-                )
+            builder.add(
+                rect: cell.rect.applying(.init(scaleX: scale, y: scale)),
+                blockName: blockName,
+                spaceNumber: spaceNumber,
+                name: cell.name,
+                layoutTypeRaw: cell.layout.rawValue
             )
         }
 
@@ -124,12 +92,12 @@ enum CustomEventDatabaseBuilder {
             width: outW,
             height: outH,
             spaceSize: spaceSize,
-            spaces: spaces
+            spaces: builder.spaces
         )
-        return (asset, nextBlockID)
+        return (asset, builder.nextBlockID)
     }
 
-    nonisolated private static func renderOpaquePNG(cgImage: CGImage, width: Int, height: Int) -> Data? {
+    nonisolated static func renderOpaquePNG(cgImage: CGImage, width: Int, height: Int) -> Data? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
             data: nil,

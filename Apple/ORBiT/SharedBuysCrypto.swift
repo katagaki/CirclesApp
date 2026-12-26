@@ -389,14 +389,14 @@ extension Data {
         self = Data(bytes)
     }
 
-    var base64URL: String {
+    public var base64URL: String {
         base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }
 
-    init?(base64URL: String) {
+    public init?(base64URL: String) {
         var text = base64URL
             .replacingOccurrences(of: "-", with: "+")
             .replacingOccurrences(of: "_", with: "/")

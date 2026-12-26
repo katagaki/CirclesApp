@@ -85,7 +85,9 @@ import com.tsubuzaki.circlesgo.state.VisitsState
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPillSize
 import com.tsubuzaki.circlesgo.ui.shared.CircleCutImage
+import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
@@ -126,6 +128,8 @@ fun CircleDetailView(
 
     val wcIDMappedItems by favorites.wcIDMappedItems.collectAsState()
     val authToken by authenticator.token.collectAsState()
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+    val customEvents = LocalCustomEventStore.current
     val webCatalogID = circle.extendedInformation?.webCatalogID
 
     val existingFavorite = webCatalogID?.let { wcIDMappedItems?.get(it) }
@@ -185,7 +189,7 @@ fun CircleDetailView(
         onlineStores = emptyList()
         val token = authToken ?: return@LaunchedEffect
         val wcID = circle.extendedInformation?.webCatalogID ?: return@LaunchedEffect
-        if (isDemo) return@LaunchedEffect
+        if (isDemo || isUsingWithoutAccount) return@LaunchedEffect
         val details = withContext(Dispatchers.IO) { WebCatalogAPI.circle(wcID, token) }?.response?.circle
         tags = details?.tag?.takeIf { it.isNotBlank() }
         onlineStores = details?.onlineStores.orEmpty().filter { it.link.isNotBlank() }
@@ -201,7 +205,7 @@ fun CircleDetailView(
         BuysEditView(
             session = LocalSharedBuys.current,
             circleId = circle.id,
-            eventNumber = events.activeEventNumber,
+            eventNumber = events.displayedEventNumber,
             buysCache = buysCache,
             circleName = circle.circleName,
             circleSpace = circle.spaceName(),
@@ -361,7 +365,7 @@ fun CircleDetailView(
                                     HapticFeedbackType.LongPress
                                 )
                                 visitsState.toggleVisit(
-                                    circle.id, events.activeEventNumber
+                                    circle.id, events.displayedEventNumber
                                 )
                             }
                     )
@@ -459,7 +463,7 @@ fun CircleDetailView(
 
         CircleDetailBuysSection(
             circleID = circle.id,
-            eventNumber = events.activeEventNumber,
+            eventNumber = events.displayedEventNumber,
             buysCache = buysCache,
             onEdit = {
                 collapsesAfterEditing = visibleHeight != null
@@ -472,7 +476,7 @@ fun CircleDetailView(
 
         CircleDetailAttachmentsSection(
             circleID = circle.id,
-            eventNumber = events.activeEventNumber,
+            eventNumber = events.displayedEventNumber,
             attachmentsCache = attachmentsCache,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
@@ -618,7 +622,15 @@ fun CircleDetailView(
     }
 
     // Favorite editor, shown as a popover dialog like the iOS favorite popover
-    if (isEditing && webCatalogID != null) {
+    if (isEditing && isUsingWithoutAccount && customEvents != null) {
+        val customCircle = customEvents.customCircle(circle.id)
+        LaunchedEffect(isEditing, customCircle) {
+            if (customCircle != null) {
+                unifier.requestAddCircle(AddCircleRequest(editingCircle = customCircle))
+            }
+            isEditing = false
+        }
+    } else if (isEditing && webCatalogID != null) {
         FavoriteEditorDialog(
             isFavorited = isFavorited,
             selectedColor = selectedColor,

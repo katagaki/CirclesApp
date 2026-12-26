@@ -25,28 +25,61 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketDate
 import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.shared.LocalAuthenticator
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
 fun UnifiedControl(
     database: CatalogDatabase,
-    selections: UserSelections
+    selections: UserSelections,
+    onImportMapClick: () -> Unit = {},
+    onImportPackageClick: () -> Unit = {},
+    onShareEventClick: (eventId: String) -> Unit = {},
+    onBrowseGalleryClick: () -> Unit = {},
+    onEditMapClick: (eventId: String, mapId: Int) -> Unit = { _, _ -> }
 ) {
+    val authenticator = LocalAuthenticator.current
+    val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+    val customEvents = LocalCustomEventStore.current
     val selectedDate by selections.date.collectAsState()
     val selectedMap by selections.map.collectAsState()
     val isCorporate by selections.isCorporate.collectAsState()
     val corporateLoadCount by database.corporate.loadCount.collectAsState()
     val isCorporateAvailable = remember(corporateLoadCount) { database.corporate.hasData }
 
-    if (selectedDate != null && selectedMap != null) {
+    if (isUsingWithoutAccount && customEvents != null) {
+        val customEventList by customEvents.events.collectAsState()
+        val activeEventId by customEvents.activeEventId.collectAsState()
+        val activeEvent = customEventList.firstOrNull { it.id == activeEventId } ?: customEventList.firstOrNull()
+
+        CustomEventPickerButton(
+            customEvents = customEvents,
+            onImportMapClick = onImportMapClick,
+            onImportPackageClick = onImportPackageClick,
+            onShareEventClick = onShareEventClick,
+            onBrowseGalleryClick = onBrowseGalleryClick
+        )
+        if (activeEvent != null && activeEvent.maps.isNotEmpty() && selectedMap != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            CustomMapPickerButton(
+                customEvents = customEvents,
+                database = database,
+                selections = selections,
+                onEditMapClick = onEditMapClick
+            )
+        }
+    } else if (selectedDate != null && selectedMap != null) {
         DatePickerButton(
             selectedDate = selectedDate,
             database = database,
@@ -94,6 +127,8 @@ private fun DatePickerButton(
                 text = selectedDate?.let { stringResource(R.string.day_format, it.id) }
                     ?: stringResource(R.string.no_day),
                 fontSize = 17.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
@@ -152,6 +187,8 @@ private fun HallPickerButton(
                 },
                 color = Color.White,
                 fontSize = 17.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }

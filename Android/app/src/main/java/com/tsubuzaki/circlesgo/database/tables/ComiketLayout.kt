@@ -13,6 +13,8 @@ data class ComiketLayout(
     val layout: LayoutType,
     val mapID: Int,
     val hallID: Int,
+    val width: Int? = null,
+    val height: Int? = null,
 ) {
     companion object {
         const val TABLE_NAME = "ComiketLayoutWC"
@@ -32,8 +34,13 @@ data class ComiketLayout(
                 ),
                 layout = LayoutType.fromValue(cursor.getInt(cursor.getColumnIndexOrThrow("layout"))),
                 mapID = cursor.getInt(cursor.getColumnIndexOrThrow("mapId")),
-                hallID = cursor.getInt(cursor.getColumnIndexOrThrow("hallId"))
+                hallID = cursor.getInt(cursor.getColumnIndexOrThrow("hallId")),
+                width = cursor.getIntOrNull("w"),
+                height = cursor.getIntOrNull("h")
             )
         }
+
+        private fun Cursor.getIntOrNull(column: String): Int? =
+            getColumnIndex(column).takeIf { it >= 0 && !isNull(it) }?.let(::getInt)
     }
 }

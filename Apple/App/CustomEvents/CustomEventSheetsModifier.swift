@@ -33,11 +33,11 @@ struct CustomEventSheetsModifier: ViewModifier {
                     get: { isOwner && unifier.isMapFileImporterPresenting },
                     set: { if !$0 { unifier.isMapFileImporterPresenting = false } }
                 ),
-                allowedContentTypes: [.pdf, .image],
+                allowedContentTypes: [.pdf, .image, .circlesMap],
                 allowsMultipleSelection: false
             ) { result in
                 if case .success(let urls) = result, let url = urls.first {
-                    unifier.pendingMapImportSource = .file(url)
+                    unifier.openMapFile(url)
                 }
             }
             .photosPicker(
@@ -76,6 +76,12 @@ struct CustomEventSheetsModifier: ViewModifier {
                 set: { if $0 == nil { unifier.addCircleRequest = nil } }
             )) { request in
                 AddCircleSheet(request: request)
+            }
+            .fullScreenCover(item: Binding(
+                get: { isOwner ? unifier.mapEditRequest : nil },
+                set: { if $0 == nil { unifier.mapEditRequest = nil } }
+            )) { request in
+                SavedMapEditorView(request: request)
             }
             .alert(
                 "CustomEvents.Import.AccuracyAlert.Title",

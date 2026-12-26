@@ -36,6 +36,16 @@ A client asks for a slot over its attested socket, which returns a random 128-bi
 
 Create the bucket before deploying: `npx wrangler r2 bucket create circles-relay-images`.
 
+## Map links
+
+A shared custom map is a `.circlesmap` file sealed by the app and stored under `m/<id>/<upload>` in the same R2 bucket, with one `Drop` Durable Object per link holding its owner key and expiry. The decryption key is the fragment of the link, `https://circles.ktgk.app/m/<id>#<key>`, so browsers never send it here.
+
+`PUT`, `GET` and `DELETE /m/<id>` need an `X-Circles-Drop` claim and attestation bound to it. A `GET` without a claim is a browser, and gets a page that opens the app instead of the file, so the relay cannot be used as a file host. The sharer picks the expiry, up to 90 days; the object's alarm deletes the file then. The owner key lets the sharer replace the map behind an existing link, or delete it early. Every upload writes its own object and is published only if the map was not deleted or replaced while it was in flight; the alarm sweeps objects left behind. Files over 10 MiB are refused from `Content-Length`, and one IP may upload 10 a minute (`DROP_LIMITER`).
+
+`/.well-known/apple-app-site-association` lets iOS open links with a complete key straight in the app, using the `APP_ATTEST_TEAM_ID` and `APP_ATTEST_BUNDLE_ID` vars. The page is for everyone else.
+
+The `v3` migration adds the `DROP` binding and `Drop` class. No new bucket or secret is needed.
+
 ## Device attestation
 
 The WebSocket upgrade must carry `X-Circles-Hello`, the base64url-encoded UTF-8 JSON hello, and `X-Circles-Attest`, the base64url-encoded UTF-8 JSON evidence bound to those exact hello bytes, proving the socket belongs to a genuine build on genuine hardware — App Attest from Apple platforms, Play Integrity from Android. It is a tagged union with no default branch: an unrecognised kind is refused rather than waved through. See `PROTOCOL.html` for the wire format and what each path checks.
@@ -80,3 +90,28 @@ Both clients send the hello in `X-Circles-Hello` instead of sending it as the fi
 The `v2` migration adds the `IDENTITY` binding and SQLite-backed `Identity` class. Identity objects store App Attest enrollment and monotonically increasing assertion counters independently of rooms; only a verified enrollment is persisted, and enrollment of the same key is refused. Play Integrity tokens are decoded once before room routing.
 
 Deploy the updated clients together with the relay protocol change. Existing iOS installations reset their old key on the first HTTP 401 and enroll a fresh key on retry. Old clients that send hello after opening a socket are rejected. Local development overrides remain limited to loopback hosts.
+
+## Map gallery
+
+`/g` is a public, server-rendered website of custom maps people have published: the event name, date, areas and their names, and a link to the organiser's official map. It never holds the map image, circles or notes; `galleryMap.ts` rebuilds every upload from known fields. Readers get the official map themselves, and the app lines the areas up with it using the small fingerprint stored with each map.
+
+| Path | What it returns |
+| --- | --- |
+| `GET /g?q=`, `GET /g/<id>` | Web pages, in the reader's language |
+| `GET /g.json?q=`, `GET /g/<id>.json` | The same as JSON, public, for a future native gallery |
+| `GET /g/<id>/<map>.svg`, `/preview.svg` | Drawings of the areas |
+| `POST /g/<id>/report` | Sends a report to the admin |
+| `PUT`, `GET`, `DELETE /g/<id>` with `X-Circles-Gallery` | Publish, check or withdraw, for the publisher's app only, attested like map links |
+
+Everything lives in one `Gallery` Durable Object. A new or updated map waits as a draft until it is approved, and an approved version stays up while its update waits.
+
+### Admin
+
+Maps are approved and reports handled at `/admin`, protected by Cloudflare Access:
+
+1. Create a self-hosted Access application for `circles.ktgk.app/admin` with a policy allowing your email.
+2. Set `ACCESS_AUD` in `wrangler.jsonc` to the application's AUD tag. `ACCESS_TEAM_DOMAIN` is already set.
+
+The Worker verifies the `Cf-Access-Jwt-Assertion` token on every admin request, and `/admin` returns 404 while `ACCESS_AUD` is empty. Locally, put an `ADMIN_DEV_TOKEN` of at least 32 characters in `.dev.vars`, leave `ACCESS_AUD` empty, and open `http://127.0.0.1:8787/admin?dev=<ADMIN_DEV_TOKEN>` once.
+
+The `v4` migration adds the `GALLERY` binding and `Gallery` class.

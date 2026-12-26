@@ -1,7 +1,6 @@
 package com.tsubuzaki.circlesgo.state
 
 import android.graphics.PointF
-import android.graphics.RectF
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
@@ -46,6 +45,10 @@ class Mapper {
 
     fun setLayouts(layouts: Layouts) {
         _layouts.value = layouts
+        val popover = _popoverData.value ?: return
+        if (layouts[popover.layout] != popover.webCatalogIDs) {
+            _popoverData.value = null
+        }
     }
 
     fun removeAllLayouts() {
@@ -87,36 +90,12 @@ class Mapper {
         val count = webCatalogIDs.size
         if (count == 0) return false
 
-        val xMin = layout.positionX.toFloat()
-        val yMin = layout.positionY.toFloat()
-        val scaledSpaceSize = spaceSize.toFloat()
-
         var circleIndex = spaceNumberSuffix
         if (layout.layoutType == LayoutType.A_ON_BOTTOM || layout.layoutType == LayoutType.A_ON_RIGHT) {
             circleIndex = count - 1 - spaceNumberSuffix
         }
 
-        val highlightRect: RectF = when (layout.layoutType) {
-            LayoutType.A_ON_LEFT, LayoutType.A_ON_RIGHT, LayoutType.UNKNOWN -> {
-                val rectWidth = scaledSpaceSize / count.toFloat()
-                RectF(
-                    xMin + circleIndex * rectWidth,
-                    yMin,
-                    xMin + circleIndex * rectWidth + rectWidth,
-                    yMin + scaledSpaceSize
-                )
-            }
-
-            LayoutType.A_ON_TOP, LayoutType.A_ON_BOTTOM -> {
-                val rectHeight = scaledSpaceSize / count.toFloat()
-                RectF(
-                    xMin,
-                    yMin + circleIndex * rectHeight,
-                    xMin + scaledSpaceSize,
-                    yMin + circleIndex * rectHeight + rectHeight
-                )
-            }
-        }
+        val highlightRect = layout.rect(spaceSize, circleIndex, count)
 
         val scrollPosition = PointF(highlightRect.centerX(), highlightRect.centerY())
 
@@ -130,3 +109,8 @@ class Mapper {
         return true
     }
 }
+
+/** The space at a point. Areas can sit inside others, so the smallest one wins. */
+fun Mapper.Layouts.layoutAt(x: Float, y: Float, spaceSize: Int): LayoutCatalogMapping? =
+    keys.filter { it.rect(spaceSize).contains(x, y) }
+        .minByOrNull { layout -> layout.rect(spaceSize).let { it.width() * it.height() } }

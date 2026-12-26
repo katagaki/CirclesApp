@@ -12,6 +12,7 @@ struct CustomMapPickerMenu: View {
 
     @State private var listContentHeight: CGFloat = 0.0
     @State private var mapPendingDeletion: (eventID: UUID, map: CustomMap)?
+    @State private var eventPendingDeletion: CustomEvent?
 
     var maxListHeight: CGFloat {
         let bottomReserve: CGFloat
@@ -24,8 +25,14 @@ struct CustomMapPickerMenu: View {
         return min(360.0, max(80.0, available - 16.0))
     }
 
+    let editRowHeight: CGFloat = 52.0
+
     var isListScrollable: Bool {
-        listContentHeight > maxListHeight + 1.0
+        listContentHeight > maxListHeight - editRowHeight + 1.0
+    }
+
+    var selectedMap: CustomMap? {
+        activeMaps.first { $0.id == selections.map?.id }
     }
 
     var activeEvent: CustomEvent? {
@@ -38,6 +45,13 @@ struct CustomMapPickerMenu: View {
             if lhs.dayID != rhs.dayID { return lhs.dayID < rhs.dayID }
             return lhs.id < rhs.id
         }
+    }
+
+    var selectedMapAnchor: UnitPoint {
+        guard activeMaps.count > 1,
+              let index = activeMaps.firstIndex(where: { $0.id == selections.map?.id })
+        else { return .top }
+        return UnitPoint(x: 0.5, y: Double(index) / Double(activeMaps.count - 1))
     }
 
     var body: some View {
@@ -70,7 +84,8 @@ struct CustomMapPickerMenu: View {
                             listContentHeight = height
                         }
                     }
-                    .frame(height: min(max(listContentHeight, 60.0), maxListHeight))
+                    .frame(height: min(max(listContentHeight, 60.0), maxListHeight - editRowHeight))
+                    .defaultScrollAnchor(selectedMapAnchor)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .mask {
@@ -89,6 +104,12 @@ struct CustomMapPickerMenu: View {
                             )
                             .frame(height: 16.0)
                         }
+                    }
+
+                    if let selectedMap {
+                        Divider()
+                            .padding(.horizontal, ControlMenuMetrics.padding)
+                        CustomMapEditAction { edit(selectedMap, in: event, close: close) }
                     }
                 } else {
                     VStack(spacing: 6.0) {
@@ -126,6 +147,7 @@ struct CustomMapPickerMenu: View {
         } message: { _ in
             Text("CustomEvents.DeleteMap.Message")
         }
+        .customEventDeletion($eventPendingDeletion)
     }
 
     @ViewBuilder
@@ -159,9 +181,24 @@ struct CustomMapPickerMenu: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button("Shared.Delete", systemImage: "trash", role: .destructive) {
-                mapPendingDeletion = (eventID: event.id, map: map)
+            Button("CustomEvents.Editor.Title", systemImage: "square.and.pencil") {
+                edit(map, in: event, close: close)
             }
+            Button("Shared.Delete", systemImage: "trash", role: .destructive) {
+                if event.maps.count == 1 {
+                    eventPendingDeletion = event
+                } else {
+                    mapPendingDeletion = (eventID: event.id, map: map)
+                }
+            }
+        }
+    }
+
+    func edit(_ map: CustomMap, in event: CustomEvent, close: () -> Void) {
+        close()
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            unifier.mapEditRequest = MapEditRequest(eventID: event.id, mapID: map.id)
         }
     }
 

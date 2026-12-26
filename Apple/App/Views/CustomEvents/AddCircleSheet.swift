@@ -59,6 +59,10 @@ struct AddCircleSheet: View {
         return event.maps.first
     }
 
+    var savedSuffix: Int {
+        selectedSpace?.spaceNumber == 0 ? -1 : spaceSuffix
+    }
+
     var canSave: Bool {
         guard !isSaving, !isParsingImportedText, activeEvent != nil, selectedMap != nil, selectedSpace != nil else {
             return false
@@ -229,7 +233,7 @@ struct AddCircleSheet: View {
                 }
             }
 
-            if selectedSpace != nil {
+            if let selectedSpace, selectedSpace.spaceNumber != 0 {
                 Picker("CustomEvents.AddCircle.Subspace", selection: $spaceSuffix) {
                     Text("CustomEvents.AddCircle.Subspace.None").tag(-1)
                     Text(verbatim: "a").tag(0)
@@ -286,7 +290,7 @@ struct AddCircleSheet: View {
     }
 
     func formattedSelectedSpace(_ space: CustomMapSpace) -> String {
-        let suffix = switch spaceSuffix {
+        let suffix = switch savedSuffix {
         case 0: "a"
         case 1: "b"
         default: ""
@@ -385,7 +389,7 @@ struct AddCircleSheet: View {
             blockID: space.blockID,
             blockName: space.blockName,
             spaceNumber: space.spaceNumber,
-            spaceNumberSuffix: spaceSuffix,
+            spaceNumberSuffix: savedSuffix,
             circleName: circleName,
             penName: "",
             descriptionText: descriptionText,

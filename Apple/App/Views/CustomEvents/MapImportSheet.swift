@@ -24,7 +24,8 @@ struct MapImportSheet: View {
     }
 
     var canImport: Bool {
-        guard !isAnalyzing, !isSaving, !includedPages.isEmpty else { return false }
+        guard !isAnalyzing, !isSaving, !includedPages.isEmpty,
+              !pages.contains(where: \.isDetecting) else { return false }
         if selectedEventID == nil {
             return !eventName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
@@ -122,7 +123,7 @@ struct MapImportSheet: View {
         case .file(let url):
             await analyzeFile(url)
         case .images(let dataList):
-            await analyzeImages(dataList)
+            await analyze(dataList.map { .photo($0) }) { "CustomEvents.MapNumber.\($0)" }
         }
 
         if pages.isEmpty && errorMessage == nil {
@@ -145,108 +146,36 @@ struct MapImportSheet: View {
         }
 
         let isPDF = url.pathExtension.lowercased() == "pdf"
-        if isPDF {
-            let pageCount = min(VectorPDFDetector.pageCount(url: url), 24)
-            guard pageCount > 0 else {
-                errorMessage = String(localized: "CustomEvents.Import.CouldNotReadFile")
-                return
-            }
-            totalCount = pageCount
-            analyzedCount = 0
-
-            var drafts: [MapImportDraftPage] = []
-            for idx in 0..<pageCount {
-                let detected: (DetectionResult, CGImage)? = await Task.detached(priority: .userInitiated) {
-                    var config = DetectionConfig()
-                    config.pageIndex = idx
-                    config.pdfRenderScale = 2.0
-                    return SpaceDetectionEngine.detect(url: url, config: config)
-                }.value
-                analyzedCount = idx + 1
-
-                if let (result, cgImage) = detected {
-                    let thumb = Self.makeThumbnail(from: cgImage)
-                    let defaultHall = pageCount == 1
-                        ? String(localized: "CustomEvents.Import.DefaultHall")
-                        : String(localized: "CustomEvents.Import.Page.\(idx + 1)")
-                    drafts.append(
-                        MapImportDraftPage(
-                            pageNumber: idx + 1,
-                            cgImage: cgImage,
-                            thumbnail: thumb,
-                            detection: result,
-                            isIncluded: pageCount == 1 || !result.cells.isEmpty,
-                            dayNumber: 1,
-                            hallName: defaultHall,
-                            supportsSubspaces: Self.guessSupportsSubspaces(result)
-                        )
-                    )
-                }
-            }
-            if !drafts.isEmpty && drafts.allSatisfy({ !$0.isIncluded }) {
-                drafts[0].isIncluded = true
-            }
-            pages = drafts
-        } else {
-            totalCount = 1
-            analyzedCount = 0
-            let detected: (DetectionResult, CGImage)? = await Task.detached(priority: .userInitiated) {
-                SpaceDetectionEngine.detect(url: url, config: DetectionConfig())
-            }.value
-            analyzedCount = 1
-            if let (result, cgImage) = detected {
-                pages = [
-                    MapImportDraftPage(
-                        pageNumber: 1,
-                        cgImage: cgImage,
-                        thumbnail: Self.makeThumbnail(from: cgImage),
-                        detection: result,
-                        isIncluded: true,
-                        dayNumber: 1,
-                        hallName: String(localized: "CustomEvents.Import.DefaultHall"),
-                        supportsSubspaces: Self.guessSupportsSubspaces(result)
-                    )
-                ]
-            }
-        }
+        let pageCount = isPDF ? min(VectorPDFDetector.pageCount(url: url), 24) : 1
+        await analyze((0..<pageCount).map { .file(url, pageIndex: $0) }) { "CustomEvents.Import.Page.\($0)" }
     }
 
-    func analyzeImages(_ dataList: [Data]) async {
-        totalCount = max(dataList.count, 1)
+    func analyze(
+        _ sources: [MapDetector.Source], hallName: (Int) -> String.LocalizationValue
+    ) async {
+        totalCount = max(sources.count, 1)
         analyzedCount = 0
 
         var drafts: [MapImportDraftPage] = []
-        for (idx, data) in dataList.enumerated() {
-            let detected: (DetectionResult, CGImage)? = await Task.detached(priority: .userInitiated) {
-                guard let uiImage = UIImage(data: data),
-                      let cg = SpaceDetectionEngine.normalizedCGImage(from: uiImage) else {
-                    return nil
-                }
-                return SpaceDetectionEngine.detect(
-                    cgImage: cg,
-                    sourceName: "Photo \(idx + 1)",
-                    config: DetectionConfig()
+        for (index, source) in sources.enumerated() {
+            let reading = await MapImportDraftPage.Reading.detect(source)
+            analyzedCount = index + 1
+            guard let reading else { continue }
+            let number = index + 1
+            drafts.append(
+                MapImportDraftPage(
+                    pageNumber: number,
+                    source: source,
+                    reading: reading,
+                    isIncluded: sources.count == 1 || reading.looksLikeMap,
+                    hallName: sources.count == 1
+                        ? String(localized: "CustomEvents.Import.DefaultHall")
+                        : String(localized: hallName(number))
                 )
-            }.value
-            analyzedCount = idx + 1
-
-            if let (result, cgImage) = detected {
-                let defaultHall = dataList.count == 1
-                    ? String(localized: "CustomEvents.Import.DefaultHall")
-                    : String(localized: "CustomEvents.MapNumber.\(idx + 1)")
-                drafts.append(
-                    MapImportDraftPage(
-                        pageNumber: idx + 1,
-                        cgImage: cgImage,
-                        thumbnail: Self.makeThumbnail(from: cgImage),
-                        detection: result,
-                        isIncluded: true,
-                        dayNumber: 1,
-                        hallName: defaultHall,
-                        supportsSubspaces: Self.guessSupportsSubspaces(result)
-                    )
-                )
-            }
+            )
+        }
+        if !drafts.isEmpty && drafts.allSatisfy({ !$0.isIncluded }) {
+            drafts[0].isIncluded = true
         }
         pages = drafts
     }
@@ -273,29 +202,6 @@ struct MapImportSheet: View {
             dismiss()
         } else {
             isSaving = false
-        }
-    }
-
-    private static func guessSupportsSubspaces(_ result: DetectionResult) -> Bool {
-        // Events like Bunfuri have large cell counts with 3-digit numbers and no a/b split;
-        // COMITIA-style maps default to a/b split when spaces are <= 60 per block.
-        let maxNum = result.cells.compactMap(\.spaceNumber).max() ?? 0
-        return maxNum <= 60
-    }
-
-    private static func makeThumbnail(from cgImage: CGImage) -> UIImage {
-        let maxDim: CGFloat = 180.0
-        let w = CGFloat(cgImage.width)
-        let h = CGFloat(cgImage.height)
-        let scale = min(1.0, maxDim / max(w, h, 1.0))
-        let size = CGSize(width: max(1, (w * scale).rounded()), height: max(1, (h * scale).rounded()))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1.0
-        let renderer = UIGraphicsImageRenderer(size: size, format: format)
-        return renderer.image { ctx in
-            UIColor.white.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-            UIImage(cgImage: cgImage).draw(in: CGRect(origin: .zero, size: size))
         }
     }
 }

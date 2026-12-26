@@ -1,6 +1,9 @@
 package com.tsubuzaki.circlesgo.state
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.auth.OpenIDToken
@@ -17,6 +20,7 @@ class Events(private val context: Context) {
         private const val PREFS_NAME = "circles_prefs"
         private const val ACTIVE_EVENT_NUMBER_KEY = "Events.Active.Number"
         private const val ACTIVE_EVENT_IS_LATEST_KEY = "Events.Active.IsLatest"
+        private const val NO_CUSTOM_EVENT = 0
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -33,6 +37,20 @@ class Events(private val context: Context) {
 
     var activeEventNumber: Int = prefs.getInt(ACTIVE_EVENT_NUMBER_KEY, -1)
         private set
+
+    private var customEventNumber by mutableStateOf<Int?>(null)
+
+    /** The event on screen. Notes, buys and visits belong to this one, not to the catalog left selected. */
+    val displayedEventNumber: Int
+        get() = customEventNumber ?: activeEventNumber
+
+    fun displayCustomEvent(number: Int?) {
+        customEventNumber = number ?: NO_CUSTOM_EVENT
+    }
+
+    fun displayCatalog() {
+        customEventNumber = null
+    }
 
     private val _isActiveEventLatestFlow = MutableStateFlow(
         prefs.getBoolean(ACTIVE_EVENT_IS_LATEST_KEY, false)

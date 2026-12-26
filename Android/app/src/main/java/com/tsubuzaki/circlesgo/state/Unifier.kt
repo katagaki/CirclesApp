@@ -1,5 +1,8 @@
 package com.tsubuzaki.circlesgo.state
 
+import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
+import com.tsubuzaki.circlesgo.customevents.MapEditRequest
+import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +32,51 @@ class Unifier {
 
     fun setIsEventDataPresenting(value: Boolean) {
         _isEventDataPresenting.value = value
+    }
+
+    private val _addCircleRequest = MutableStateFlow<AddCircleRequest?>(null)
+    val addCircleRequest: StateFlow<AddCircleRequest?> = _addCircleRequest
+
+    fun requestAddCircle(request: AddCircleRequest = AddCircleRequest()) {
+        _addCircleRequest.value = request
+    }
+
+    fun clearAddCircleRequest() {
+        _addCircleRequest.value = null
+    }
+
+    private val _mapEditRequest = MutableStateFlow<MapEditRequest?>(null)
+    val mapEditRequest: StateFlow<MapEditRequest?> = _mapEditRequest
+
+    fun requestMapEdit(eventId: String, mapId: Int) {
+        _mapEditRequest.value = MapEditRequest(eventId, mapId)
+    }
+
+    fun clearMapEditRequest() {
+        _mapEditRequest.value = null
+    }
+
+    private val _shareEventId = MutableStateFlow<String?>(null)
+    val shareEventId: StateFlow<String?> = _shareEventId
+
+    fun requestShareEvent(eventId: String) {
+        _shareEventId.value = eventId
+    }
+
+    fun clearShareEvent() {
+        _shareEventId.value = null
+    }
+
+    private val _sharedMapImportRequest = MutableStateFlow<SharedMapImportRequest?>(null)
+    val sharedMapImportRequest: StateFlow<SharedMapImportRequest?> = _sharedMapImportRequest
+
+    fun requestSharedMapImport(request: SharedMapImportRequest) {
+        _shareEventId.value = null
+        _sharedMapImportRequest.value = request
+    }
+
+    fun clearSharedMapImport(request: SharedMapImportRequest) {
+        _sharedMapImportRequest.compareAndSet(request, null)
     }
 
     private val _dataUpdateRequest = MutableStateFlow(0)

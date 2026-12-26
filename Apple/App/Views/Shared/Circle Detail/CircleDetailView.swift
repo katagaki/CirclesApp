@@ -160,7 +160,7 @@ struct CircleDetailView: View {
                 await prepareCircle()
             }
         }
-        .onChange(of: customEvents.revision) {
+        .onChange(of: customEvents.loadedRevision) {
             if authenticator.isUsingWithoutAccount,
                let refreshed = database.circles([circle.id]).first {
                 circle = refreshed

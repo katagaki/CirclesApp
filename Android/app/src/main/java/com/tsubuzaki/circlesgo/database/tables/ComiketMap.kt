@@ -18,12 +18,15 @@ data class ComiketMap(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is ComiketMap) return false
-        return id == other.id && eventNumber == other.eventNumber
+        return id == other.id && eventNumber == other.eventNumber && name == other.name &&
+            filename == other.filename && allFilename == other.allFilename && rotation == other.rotation &&
+            configuration == other.configuration && hdConfiguration == other.hdConfiguration
     }
 
     override fun hashCode(): Int {
         var result = id
         result = 31 * result + eventNumber
+        result = 31 * result + filename.hashCode()
         return result
     }
 

@@ -232,6 +232,10 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         adoptIdentity()
     }
 
+    fun stepOutOfGuestMode() {
+        isGuest = false
+    }
+
     fun exitGuestMode() {
         leave()
         context.getSharedPreferences("circles", Context.MODE_PRIVATE)

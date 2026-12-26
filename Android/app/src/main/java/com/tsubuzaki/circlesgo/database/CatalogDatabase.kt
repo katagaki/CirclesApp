@@ -337,7 +337,7 @@ class CatalogDatabase(private val context: Context) {
 
     fun mapImage(hall: String, day: Int, usingHighDefinition: Boolean): Bitmap? {
         val prefix = if (usingHighDefinition) "LWMP" else "WMP"
-        return commonImage("$prefix$day$hall")
+        return commonImage("$prefix$day$hall") ?: commonImage(hall)
     }
 
     fun genreImage(hall: String, day: Int, usingHighDefinition: Boolean): Bitmap? {

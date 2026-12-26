@@ -3,6 +3,11 @@ package com.tsubuzaki.circlesgo.ui.unified
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideInHorizontally
@@ -19,9 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -39,7 +41,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -47,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
+import com.tsubuzaki.circlesgo.customevents.MapSource
+import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -61,8 +67,15 @@ import com.tsubuzaki.circlesgo.state.Oasis
 import com.tsubuzaki.circlesgo.state.UnifiedPath
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.customevents.AddCircleSheet
+import com.tsubuzaki.circlesgo.ui.customevents.CustomMapEmptyView
+import com.tsubuzaki.circlesgo.ui.customevents.MapEditorScreen
+import com.tsubuzaki.circlesgo.ui.customevents.MapImportSheet
+import com.tsubuzaki.circlesgo.ui.customevents.ShareMapSheet
 import com.tsubuzaki.circlesgo.ui.map.MapView
 import com.tsubuzaki.circlesgo.ui.more.EventDataView
+import com.tsubuzaki.circlesgo.ui.more.SettingsSheet
+import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.ProgressOverlay
 import kotlinx.coroutines.launch
@@ -74,7 +87,7 @@ private val standardSheetHeight = 400.dp
  *  are visible, so the map is left as clear as possible. */
 private val minimizedSheetHeight = 76.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnifiedView(
     unifier: Unifier,
@@ -271,6 +284,48 @@ fun UnifiedView(
         }
 
         var toolbarAreaHeight by remember { mutableStateOf(0.dp) }
+        var isSettingsShowing by remember { mutableStateOf(false) }
+        var pendingImport by remember { mutableStateOf<MapSource?>(null) }
+        val context = LocalContext.current
+        val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+        val isUsingWithoutAccount by authenticator.isUsingWithoutAccount.collectAsState()
+        val customEvents = LocalCustomEventStore.current
+        val customEventList = customEvents?.events?.collectAsState()?.value ?: emptyList()
+        val activeCustomEventId = customEvents?.activeEventId?.collectAsState()?.value
+        val activeCustomEvent = customEventList.firstOrNull { it.id == activeCustomEventId }
+            ?: customEventList.firstOrNull()
+
+        val mapFileLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) pendingImport = MapSource.from(context, uri)
+        }
+
+        val packageFileLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                unifier.requestSharedMapImport(SharedMapImportRequest.FileUri(uri))
+            }
+        }
+
+        val launchMapImport: () -> Unit = {
+            mapFileLauncher.launch(arrayOf("application/pdf", "image/*"))
+        }
+
+        val launchPackageImport: () -> Unit = {
+            packageFileLauncher.launch(arrayOf("*/*"))
+        }
+
+        val launchBrowseGallery: () -> Unit = {
+            val colorSchemeParams = CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(primaryColor)
+                .build()
+            CustomTabsIntent.Builder()
+                .setDefaultColorSchemeParams(colorSchemeParams)
+                .build()
+                .launchUrl(context, "https://circles.ktgk.app/g".toUri())
+        }
 
         BottomSheetScaffold(
             scaffoldState = scaffoldState,
@@ -342,14 +397,20 @@ fun UnifiedView(
             ) {
                 val isCorporate by selections.isCorporate.collectAsState()
                 val corporate = LocalCorporate.current
-                if (isCorporate && corporate != null) {
+                if (isUsingWithoutAccount && activeCustomEvent == null) {
+                    CustomMapEmptyView(
+                        onImportMapClick = launchMapImport,
+                        onBrowseGalleryClick = launchBrowseGallery,
+                        modifier = Modifier.padding(top = toolbarAreaHeight)
+                    )
+                } else if (isCorporate && corporate != null) {
                     CorporateMapView(
                         database = database,
                         corporate = corporate,
                         mapper = mapper,
                         selections = selections,
                         unifier = unifier,
-                        eventNumber = events.activeEventNumber,
+                        eventNumber = events.displayedEventNumber,
                         topInset = toolbarAreaHeight
                     )
                 } else {
@@ -371,27 +432,47 @@ fun UnifiedView(
             }
         }
 
-        // Floating toolbar, docked at the top like the iOS navigation bar so the
-        // bottom area stays clear for the sheet
         if (scaffoldState.bottomSheetState.targetValue != SheetValue.Expanded) {
-            HorizontalFloatingToolbar(
+            UnifiedTopBar(
+                database = database,
+                selections = selections,
+                onSettingsClick = { isSettingsShowing = true },
+                onImportMapClick = launchMapImport,
+                onImportPackageClick = launchPackageImport,
+                onShareEventClick = { eventId -> unifier.requestShareEvent(eventId) },
+                onBrowseGalleryClick = launchBrowseGallery,
+                onEditMapClick = { eventId, mapId -> unifier.requestMapEdit(eventId, mapId) },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { toolbarAreaHeight = with(density) { it.height.toDp() } }
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-                expanded = true,
-                content = {
-                    UnifiedControl(
-                        database = database,
-                        selections = selections
-                    )
-                    UnifiedMoreMenu(
-                        unifier = unifier,
-                        selections = selections
-                    )
-                }
+            )
+        }
+
+        if (isSettingsShowing) {
+            SettingsSheet(
+                unifier = unifier,
+                selections = selections,
+                onDismiss = { isSettingsShowing = false }
+            )
+        }
+
+        val importSource = pendingImport
+        if (importSource != null && customEvents != null) {
+            MapImportSheet(
+                source = importSource,
+                customEvents = customEvents,
+                onDismiss = { pendingImport = null }
+            )
+        }
+
+        val addCircleRequest by unifier.addCircleRequest.collectAsState()
+        val pendingAddCircle = addCircleRequest
+        if (pendingAddCircle != null && customEvents != null) {
+            AddCircleSheet(
+                request = pendingAddCircle,
+                customEvents = customEvents,
+                selections = selections,
+                onDismiss = { unifier.clearAddCircleRequest() }
             )
         }
 
@@ -415,6 +496,31 @@ fun UnifiedView(
         }
         if (isEventDataPresenting) {
             BackHandler { unifier.setIsEventDataPresenting(false) }
+        }
+
+        val shareEventId by unifier.shareEventId.collectAsState()
+        val pendingShareEventId = shareEventId
+        if (pendingShareEventId != null && customEvents != null) {
+            ShareMapSheet(
+                eventId = pendingShareEventId,
+                customEvents = customEvents,
+                onDismiss = { unifier.clearShareEvent() }
+            )
+        }
+
+        val mapEditRequest by unifier.mapEditRequest.collectAsState()
+        val activeMapEdit = mapEditRequest
+        if (activeMapEdit != null && customEvents != null) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                MapEditorScreen(
+                    request = activeMapEdit,
+                    customEvents = customEvents,
+                    onClose = { unifier.clearMapEditRequest() }
+                )
+            }
         }
 
         ProgressOverlay(oasis = oasis)

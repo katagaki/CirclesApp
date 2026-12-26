@@ -30,6 +30,8 @@ class Authenticator(
 
     companion object {
         private const val TAG = "Authenticator"
+        private const val PREFS_NAME = "circles_prefs"
+        private const val USING_WITHOUT_ACCOUNT_KEY = "Auth.UsingWithoutAccount"
         private val json by lazy { Json { ignoreUnknownKeys = true } }
 
         fun loadClient(context: Context): OpenIDClient {
@@ -41,7 +43,30 @@ class Authenticator(
 
     private val client: OpenIDClient by lazy { client ?: loadClient(context) }
 
+    private val prefs by lazy {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
     private val tokenStore = TokenStore(context)
+
+    private val _isUsingWithoutAccount = MutableStateFlow(
+        prefs.getBoolean(USING_WITHOUT_ACCOUNT_KEY, false)
+    )
+    val isUsingWithoutAccount: StateFlow<Boolean> = _isUsingWithoutAccount
+
+    fun enterWithoutAccount() {
+        prefs.edit().putBoolean(USING_WITHOUT_ACCOUNT_KEY, true).apply()
+        _isUsingWithoutAccount.value = true
+        _isAuthenticating.value = false
+    }
+
+    fun exitWithoutAccount() {
+        prefs.edit().putBoolean(USING_WITHOUT_ACCOUNT_KEY, false).apply()
+        _isUsingWithoutAccount.value = false
+        if (_token.value == null) {
+            _isAuthenticating.value = true
+        }
+    }
 
     private val _isAuthenticating = MutableStateFlow(false)
     val isAuthenticating: StateFlow<Boolean> = _isAuthenticating
@@ -281,6 +306,8 @@ class Authenticator(
         return try {
             val token = json.decodeFromString(OpenIDToken.serializer(), responseBody)
             _token.value = token
+            prefs.edit().putBoolean(USING_WITHOUT_ACCOUNT_KEY, false).apply()
+            _isUsingWithoutAccount.value = false
             updateTokenExpiryDate(token)
             tokenStore.saveToken(token)
             true

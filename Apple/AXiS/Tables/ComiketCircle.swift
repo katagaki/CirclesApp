@@ -4,6 +4,8 @@ import SQLite
 public final class ComiketCircle: SQLiteable, Identifiable, Hashable {
     public static func == (lhs: ComiketCircle, rhs: ComiketCircle) -> Bool {
         return lhs.id == rhs.id && lhs.eventNumber == rhs.eventNumber
+            && lhs.blockID == rhs.blockID && lhs.spaceNumber == rhs.spaceNumber
+            && lhs.spaceNumberSuffix == rhs.spaceNumberSuffix && lhs.circleName == rhs.circleName
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -106,7 +108,7 @@ public final class ComiketCircle: SQLiteable, Identifiable, Hashable {
     }
 
     public func spaceNumberCombined() -> String {
-        var combinedSpaceNumber = String(format: "%02d", spaceNumber)
+        var combinedSpaceNumber = spaceNumber == 0 ? "" : String(format: "%02d", spaceNumber)
         switch spaceNumberSuffix {
         case 0: combinedSpaceNumber += "a"
         case 1: combinedSpaceNumber += "b"
