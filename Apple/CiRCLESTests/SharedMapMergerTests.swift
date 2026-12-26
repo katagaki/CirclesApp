@@ -67,7 +67,9 @@ struct SharedMapMergerTests {
     }
 
     @Test func followsSourceIDsAcrossRevisionsWhenLocalIDsDiffer() async throws {
-        let local = event([circle(1, "First", booth: 1), circle(2, "Mine", booth: 9, memo: "mine")], importedRevision: 1)
+        let local = event([
+            circle(1, "First", booth: 1), circle(2, "Mine", booth: 9, memo: "mine")
+        ], importedRevision: 1)
         var merged = SharedMapMerger(
             package: try await package([
                 circle(1, "First", booth: 1), circle(2, "Same", booth: 2), circle(3, "Same", booth: 3)
