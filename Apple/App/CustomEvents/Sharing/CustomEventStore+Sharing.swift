@@ -35,13 +35,11 @@ extension CustomEventStore {
 
         for (incomingID, circleID) in circleIDs {
             guard let data = package.cutImages[incomingID],
-                  let index = event.circles.firstIndex(where: { $0.id == circleID }) else { continue }
+                  let index = event.circles.firstIndex(where: { $0.id == circleID }),
+                  !hasCutImage(event.circles[index]) else { continue }
             let filename = "CUT_\(event.eventNumber)_\(circleID)_\(UUID().uuidString.prefix(8)).jpg"
             let url = cutImagesURL.appending(path: filename)
             guard (try? data.write(to: url, options: .atomic)) != nil else { continue }
-            if let previous = event.circles[index].cutImageFilename {
-                try? FileManager.default.removeItem(at: cutImagesURL.appending(path: previous))
-            }
             event.circles[index].cutImageFilename = filename
         }
 
@@ -54,6 +52,13 @@ extension CustomEventStore {
             try await sharedBuys.mapLinkRelay().delete(link.link)
             setSharedLink(nil, for: eventID)
         }
+    }
+
+    private func hasCutImage(_ circle: CustomCircle) -> Bool {
+        guard let filename = circle.cutImageFilename else { return false }
+        return FileManager.default.fileExists(
+            atPath: cutImagesURL.appending(path: filename).path(percentEncoded: false)
+        )
     }
 
     private func writeMapImages(of package: SharedMapPackage) async throws {
