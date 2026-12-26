@@ -78,7 +78,7 @@ fun MapFilterLayer(
                 if (count == 0) continue
                 for ((index, id) in orderedIDs.withIndex()) {
                     if (!filteredWCIDs.contains(id)) {
-                        result.add(getGenericRect(layout, index, count, spaceSize))
+                        result.add(layout.rect(spaceSize, index, count))
                     }
                 }
             }

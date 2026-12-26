@@ -75,7 +75,7 @@ fun MapVisitedLayer(
                 if (count == 0) continue
                 for ((index, id) in orderedIDs.withIndex()) {
                     if (visitedWCIDs.contains(id)) {
-                        val rect = getGenericRect(layout, index, count, spaceSize)
+                        val rect = layout.rect(spaceSize, index, count)
                         if (favoriteItems.containsKey(id)) {
                             favoriteResult.add(rect)
                         } else {

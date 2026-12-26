@@ -218,8 +218,10 @@ class UserSelections(context: Context) {
 
     fun setMap(map: ComiketMap?) {
         setIsCorporate(false)
-        if (_map.value != map) {
+        val previous = _map.value
+        if (previous != map) {
             _map.value = map
+            if (previous?.id == map?.id && previous?.eventNumber == map?.eventNumber) return
             prefs.edit { putInt(SELECTED_MAP_KEY, map?.id ?: 0) }
             _genres.value = emptySet()
             prefs.edit { putStringSet(SELECTED_GENRES_KEY, emptySet()) }

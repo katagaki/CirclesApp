@@ -1,7 +1,6 @@
 package com.tsubuzaki.circlesgo.ui.map
 
 import android.graphics.PointF
-import android.graphics.RectF
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,6 +32,7 @@ import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
 import com.tsubuzaki.circlesgo.database.types.LayoutType
 import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.PopoverData
+import com.tsubuzaki.circlesgo.state.layoutAt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -164,7 +164,7 @@ fun MapGestureLayer(
                     offset = getCoercedOffset(newOffset)
                 }
             }
-            .pointerInput(layouts, density, currentZoom, offset) {
+            .pointerInput(layouts, spaceSize, density, currentZoom, offset) {
                 detectTapGestures(onLongPress = { pressOffset ->
                     val mapX = (pressOffset.x - offset.x) / currentZoom / density.density
                     val mapY = (pressOffset.y - offset.y) / currentZoom / density.density
@@ -180,35 +180,17 @@ fun MapGestureLayer(
 
                     if (currentOnTapIntercept(mapXDp, mapYDp)) return@detectTapGestures
 
-                    val x = mapXDp.toInt()
-                    val y = mapYDp.toInt()
-
-                    for ((layout, webCatalogIDs) in layouts) {
-                        val xMin = layout.positionX
-                        val xMax = layout.positionX + spaceSize
-                        val yMin = layout.positionY
-                        val yMax = layout.positionY + spaceSize
-
-                        if (x in xMin until xMax && y in yMin until yMax) {
-                            val newPopover = PopoverData(
-                                layout = layout,
-                                webCatalogIDs = webCatalogIDs,
-                                reversed = layout.layoutType == LayoutType.A_ON_BOTTOM ||
-                                        layout.layoutType == LayoutType.A_ON_RIGHT,
-                                sourceRect = RectF(
-                                    xMin.toFloat(), yMin.toFloat(),
-                                    xMax.toFloat(), yMax.toFloat()
-                                )
-                            )
-                            if (currentPopoverData?.id == newPopover.id) {
-                                mapper.setPopoverData(null)
-                            } else {
-                                mapper.setPopoverData(newPopover)
-                            }
-                            return@detectTapGestures
-                        }
+                    val layout = layouts.layoutAt(mapXDp, mapYDp, spaceSize)
+                    val newPopover = layout?.let {
+                        PopoverData(
+                            layout = it,
+                            webCatalogIDs = layouts[it].orEmpty(),
+                            reversed = it.layoutType == LayoutType.A_ON_BOTTOM ||
+                                    it.layoutType == LayoutType.A_ON_RIGHT,
+                            sourceRect = it.rect(spaceSize)
+                        )
                     }
-                    mapper.setPopoverData(null)
+                    mapper.setPopoverData(newPopover?.takeIf { it.id != currentPopoverData?.id })
                 }
             }
     ) {
