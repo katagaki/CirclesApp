@@ -8,11 +8,21 @@ export const DROP_SKEW_SECONDS = 300;
 
 const METHODS: { [method: string]: string } = { PUT: "put", GET: "get", DELETE: "del" };
 const RECORD_KEY = "drop";
+const UPLOAD_PREFIX = "upload:";
+const UPLOAD_SWEEP_MS = 60 * 60 * 1000;
 
 interface DropRecord {
+  id: string;
   owner: Uint8Array;
   expires: number;
-  stored: boolean;
+  started: number;
+  published: number;
+  object?: string;
+}
+
+interface Upload {
+  sweep: number;
+  record?: string;
 }
 
 function owner(claim: JsonObject): Uint8Array | null {
@@ -39,69 +49,129 @@ export function checkDrop(request: Request, claim: JsonObject): Response | null 
 }
 
 export class Drop extends DurableObject<{ IMAGES: R2Bucket }> {
-  private get key(): string {
-    return `m/${this.ctx.id.name ?? this.ctx.id.toString()}`;
+  private get kv(): SyncKvStorage {
+    return this.ctx.storage.kv;
+  }
+
+  private get record(): DropRecord | undefined {
+    return this.kv.get<DropRecord>(RECORD_KEY);
   }
 
   override async fetch(request: Request): Promise<Response> {
     const claim = readDrop(request)?.frame;
     if (!claim) return rejection(400, "proto", "claim required");
-    const record = await this.ctx.storage.get<DropRecord>(RECORD_KEY);
-    if (request.method === "GET") return this.serve(record);
+    if (request.method === "GET") return this.serve();
     const key = owner(claim);
     if (!key) return rejection(400, "proto", "bad owner key");
+    const record = this.record;
     if (record && !timingSafeEqual(record.owner, key)) return rejection(409, "owner", "not the owner of this map");
-    if (request.method === "PUT") return this.store(request, record, key, (claim.e as number) * 1000);
+    if (request.method === "PUT") return this.store(request, key, (claim.e as number) * 1000);
     if (!record) return rejection(404, "unknown", "no such map");
-    await this.clear();
+    this.kv.delete(RECORD_KEY);
+    await this.discard(record.object);
     return new Response(null, { status: 204 });
   }
 
   override async alarm(): Promise<void> {
-    const record = await this.ctx.storage.get<DropRecord>(RECORD_KEY);
-    if (record && record.expires > Date.now()) {
-      await this.ctx.storage.setAlarm(record.expires);
-      return;
+    const now = Date.now();
+    const swept: string[] = [];
+    for (const [key, upload] of this.kv.list<Upload>({ prefix: UPLOAD_PREFIX })) {
+      if (upload.sweep > now) continue;
+      this.kv.put(key, { sweep: upload.sweep });
+      swept.push(key);
     }
-    await this.clear();
+    const record = this.record;
+    if (record && record.expires <= now) {
+      this.kv.put(RECORD_KEY, { ...record, object: undefined });
+      if (record.object) {
+        this.kv.put(UPLOAD_PREFIX + record.object, { sweep: now });
+        swept.push(UPLOAD_PREFIX + record.object);
+      }
+    }
+    if (swept.length > 0) await this.env.IMAGES.delete(swept.map((key) => key.slice(UPLOAD_PREFIX.length)));
+    for (const key of swept) this.kv.delete(key);
+    await this.schedule();
   }
 
-  private async serve(record: DropRecord | undefined): Promise<Response> {
-    const object = record?.stored && record.expires > Date.now() ? await this.env.IMAGES.get(this.key) : null;
-    if (!object) return rejection(404, "unknown", "no such map");
-    return new Response(object.body, {
-      headers: { "Content-Length": String(object.size), "Cache-Control": "no-store" },
-    });
+  private async serve(): Promise<Response> {
+    let name: string | undefined;
+    while (true) {
+      const record = this.record;
+      if (!record?.object || record.expires <= Date.now() || record.object === name) break;
+      name = record.object;
+      const object = await this.env.IMAGES.get(name);
+      if (!object) continue;
+      return new Response(object.body, {
+        headers: { "Content-Length": String(object.size), "Cache-Control": "no-store" },
+      });
+    }
+    return rejection(404, "unknown", "no such map");
   }
 
-  private async store(
-    request: Request,
-    record: DropRecord | undefined,
-    key: Uint8Array,
-    expires: number,
-  ): Promise<Response> {
+  private async store(request: Request, key: Uint8Array, expires: number): Promise<Response> {
     if (!request.body) return rejection(400, "proto", "body required");
-    if (!record) await this.save({ owner: key, expires, stored: false });
+    const name = `m/${this.ctx.id.name ?? this.ctx.id.toString()}/${crypto.randomUUID()}`;
+    const { id, started } = this.begin(name, key, expires);
+    await this.schedule();
     const verified = new FixedLengthStream(Number(request.headers.get("Content-Length")));
     const piped = request.body.pipeTo(verified.writable);
     try {
-      await Promise.all([this.env.IMAGES.put(this.key, verified.readable), piped]);
+      await Promise.all([this.env.IMAGES.put(name, verified.readable), piped]);
     } catch {
-      if (!record?.stored) await this.clear();
+      // A failed write can still land in the bucket later, so the sweep checks for it.
+      this.kv.put(UPLOAD_PREFIX + name, { sweep: Date.now() + UPLOAD_SWEEP_MS });
+      await this.schedule();
       return rejection(400, "proto", "body did not match its length");
     }
-    await this.save({ owner: key, expires, stored: true });
+    const record = this.record;
+    const isCurrent = record?.id === id && this.kv.get<Upload>(UPLOAD_PREFIX + name)?.record === id;
+    if (!isCurrent) {
+      await this.discard(name);
+      return rejection(409, "stale", "map was deleted during the upload");
+    }
+    if (record.published > started) {
+      await this.discard(name);
+      return new Response(null, { status: 204 });
+    }
+    this.kv.put(RECORD_KEY, { ...record, expires, published: started, object: name });
+    this.kv.delete(UPLOAD_PREFIX + name);
+    await this.discard(record.object);
     return new Response(null, { status: 204 });
   }
 
-  private async save(record: DropRecord): Promise<void> {
-    await this.ctx.storage.put(RECORD_KEY, record);
-    await this.ctx.storage.setAlarm(record.expires);
+  private begin(name: string, key: Uint8Array, expires: number): DropRecord {
+    const current = this.record ?? { id: crypto.randomUUID(), owner: key, expires, started: 0, published: 0 };
+    const record = { ...current, started: current.started + 1 };
+    this.kv.put(RECORD_KEY, record);
+    this.kv.put(UPLOAD_PREFIX + name, { sweep: Date.now() + UPLOAD_SWEEP_MS, record: record.id });
+    return record;
   }
 
-  private async clear(): Promise<void> {
-    await this.env.IMAGES.delete(this.key);
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
+  private isUploading(record: DropRecord): boolean {
+    return [...this.kv.list<Upload>({ prefix: UPLOAD_PREFIX })].some(([, upload]) => upload.record === record.id);
+  }
+
+  /** Lists the object for sweeping before deleting it, so the alarm retries if the bucket fails. */
+  private async discard(name: string | undefined): Promise<void> {
+    if (name) this.kv.put(UPLOAD_PREFIX + name, { sweep: Date.now() + UPLOAD_SWEEP_MS });
+    await this.schedule();
+    if (!name) return;
+    try {
+      await this.env.IMAGES.delete(name);
+    } catch (error) {
+      console.warn(`relay: map cleanup deferred: ${error}`);
+      return;
+    }
+    this.kv.delete(UPLOAD_PREFIX + name);
+    await this.schedule();
+  }
+
+  private async schedule(): Promise<void> {
+    const record = this.record;
+    const times = [...this.kv.list<Upload>({ prefix: UPLOAD_PREFIX })].map(([, upload]) => upload.sweep);
+    if (record?.object) times.push(record.expires);
+    else if (record && !this.isUploading(record)) this.kv.delete(RECORD_KEY);
+    if (times.length > 0) await this.ctx.storage.setAlarm(Math.min(...times));
+    else await this.ctx.storage.deleteAll();
   }
 }
