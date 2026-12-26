@@ -34,6 +34,10 @@ final class BoothEvent {
         days.sorted { $0.date < $1.date }
     }
 
+    var defaultDay: BoothEventDay? {
+        sortedDays.first { Calendar.current.isDateInToday($0.date) } ?? sortedDays.first
+    }
+
     // Derived from the event's days; falls back to the manual flag when no days exist.
     var timing: BoothEventTiming {
         let calendar = Calendar.current

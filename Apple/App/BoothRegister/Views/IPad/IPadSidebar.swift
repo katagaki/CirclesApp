@@ -68,7 +68,7 @@ struct IPadSidebar: View {
         .searchable(text: $searchText, prompt: Text("Register.Common.Search"))
         .onChange(of: selectedEventID) { _, newID in
             if let event = events.first(where: { $0.persistentModelID == newID }) {
-                selectedDayID = event.sortedDays.first?.persistentModelID
+                selectedDayID = event.defaultDay?.persistentModelID
             }
         }
         .onAppear {
@@ -144,7 +144,7 @@ struct IPadSidebar: View {
         activeEvent?.sortedDays.first { $0.persistentModelID == selectedDayID }
     }
 
-    // CSV exports the selected day; falls back to the event's first day for non-active rows.
+    // CSV exports the selected day; falls back to the event's default day for non-active rows.
     private func exportDay(for event: BoothEvent) -> BoothEventDay? {
         event.persistentModelID == selectedEventID ? activeDay : nil
     }
@@ -167,7 +167,7 @@ struct IPadSidebar: View {
     }
 
     private func subNavRows(for event: BoothEvent) -> [SubNavRow] {
-        let day = event.persistentModelID == selectedEventID ? activeDay : event.sortedDays.first
+        let day = event.persistentModelID == selectedEventID ? activeDay : event.defaultDay
         let txCount = day?.transactions.count
         let resCount = day?.reservations.count
         return [

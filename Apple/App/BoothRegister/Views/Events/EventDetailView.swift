@@ -151,13 +151,13 @@ struct EventDetailView: View {
         }
         .onAppear {
             if selectedDayID == nil {
-                selectedDayID = event.sortedDays.first?.persistentModelID
+                selectedDayID = event.defaultDay?.persistentModelID
             }
         }
     }
 
     private var currentDay: BoothEventDay? {
-        event.sortedDays.first { $0.persistentModelID == selectedDayID } ?? event.sortedDays.first
+        event.sortedDays.first { $0.persistentModelID == selectedDayID } ?? event.defaultDay
     }
 }
 

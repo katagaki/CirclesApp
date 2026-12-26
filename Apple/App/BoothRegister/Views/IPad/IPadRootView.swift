@@ -44,7 +44,7 @@ struct IPadRootView: View {
             selectedEventID = preferred?.persistentModelID
         }
         if currentDay == nil {
-            selectedDayID = currentEvent?.sortedDays.first?.persistentModelID
+            selectedDayID = currentEvent?.defaultDay?.persistentModelID
         }
     }
 
