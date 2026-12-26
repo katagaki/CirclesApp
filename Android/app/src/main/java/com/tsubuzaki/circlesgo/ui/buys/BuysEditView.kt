@@ -116,7 +116,7 @@ object BuyImageEncoder {
         return null
     }
 
-    private fun upright(bitmap: Bitmap, bytes: ByteArray): Bitmap {
+    fun upright(bitmap: Bitmap, bytes: ByteArray): Bitmap {
         val orientation = runCatching {
             ExifInterface(ByteArrayInputStream(bytes))
                 .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)

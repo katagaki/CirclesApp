@@ -1,7 +1,11 @@
 package com.tsubuzaki.circlesgo.ui.circledetail
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,10 +67,22 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
+import com.tsubuzaki.circlesgo.ui.buys.BuyImageEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private fun decodeUpright(context: Context, uri: Uri): Bitmap {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, _, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    }
+    val bytes = checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
+    val bitmap = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+    return BuyImageEncoder.upright(bitmap, bytes)
+}
 
 @Composable
 fun CircleDetailAttachmentsSection(
@@ -98,11 +114,7 @@ fun CircleDetailAttachmentsSection(
     ) { uri ->
         if (uri != null) {
             try {
-                val source = ImageDecoder.createSource(context.contentResolver, uri)
-                val bitmap = ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
-                attachmentsCache.add(eventNumber, circleID, bitmap)
+                attachmentsCache.add(eventNumber, circleID, decodeUpright(context, uri))
             } catch (e: Exception) {
                 Log.w("Attachments", "Failed to import image", e)
                 Toast.makeText(context, R.string.attachments_add_failed, Toast.LENGTH_LONG).show()
