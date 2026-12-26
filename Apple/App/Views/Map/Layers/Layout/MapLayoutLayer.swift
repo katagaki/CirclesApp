@@ -3,9 +3,7 @@ import AXiS
 
 struct MapLayoutLayer: View {
 
-    @Environment(Database.self) var database
     @Environment(Mapper.self) var mapper
-    @Environment(Unifier.self) var unifier
     @Environment(Navigator.self) var navigator
 
     let spaceSize: Int

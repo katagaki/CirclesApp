@@ -11,7 +11,10 @@ extension CircleEntity {
         let token = UUID().uuidString
         let identifier = Self.customCirclePrefix + token
         Self.storeCustomCircleText(text, for: identifier)
+        self.init(customCircleIdentifier: identifier, text: text)
+    }
 
+    private init(customCircleIdentifier identifier: String, text: String) {
         let previewLine = text
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -29,20 +32,10 @@ extension CircleEntity {
 
     init?(customCircleIdentifier identifier: String) {
         guard identifier.hasPrefix(Self.customCirclePrefix) else { return nil }
-        let storedText = Self.storedCustomCircleText(for: identifier) ?? ""
-        let previewLine = storedText
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty }
-            ?? String(localized: "Intents.AddCustomCircle.Subtitle")
-
-        self.id = identifier
-        self.name = String(localized: "Intents.AddCustomCircle.Title")
-        self.penName = ""
-        self.spaceName = previewLine
-        self.cut = Self.customCircleCardImage()
-        self.nothingFound = nil
-        self.customCircleText = storedText
+        self.init(
+            customCircleIdentifier: identifier,
+            text: Self.storedCustomCircleText(for: identifier) ?? ""
+        )
     }
 
     static func storeCustomCircleText(_ text: String, for identifier: String) {

@@ -7,7 +7,7 @@ struct CircleDetailBuysSection: View {
     @Environment(Events.self) var planner
     @Environment(SharedBuysSession.self) var sharedBuys
 
-    let circle: ComiketCircle
+    let entryID: Int
 
     @State private var buyEntry: BuyEntry?
 
@@ -53,6 +53,9 @@ struct CircleDetailBuysSection: View {
         .onAppear {
             reloadEntry()
         }
+        .onChange(of: entryID) {
+            reloadEntry()
+        }
         .onChange(of: isEditingBuys) {
             reloadEntry()
         }
@@ -63,15 +66,10 @@ struct CircleDetailBuysSection: View {
     }
 
     var sharedItems: [SharedBuyItem] {
-        sharedBuys.isActive ? sharedBuys.items.filter { $0.circleID == circle.id } : []
+        sharedBuys.isActive ? sharedBuys.items.filter { $0.circleID == entryID } : []
     }
 
     func reloadEntry() {
-        buyEntry = BuysDatabase.shared.entry(for: circle.id, eventNumber: planner.activeEventNumber)
+        buyEntry = BuysDatabase.shared.entry(for: entryID, eventNumber: planner.activeEventNumber)
     }
-}
-
-struct BuyImageViewerItem: Identifiable {
-    let id = UUID()
-    let image: UIImage
 }

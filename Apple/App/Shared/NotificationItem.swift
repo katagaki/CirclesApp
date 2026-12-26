@@ -56,25 +56,18 @@ struct NotificationItem: Identifiable {
         }
     }
 
-    var timeString: LocalizedStringKey {
-        var hour: Int?
-        var minutes: Int?
+    static func entryTime(for participation: String) -> (hour: Int, minute: Int)? {
         switch participation {
-        case "Early":
-            hour = 10
-            minutes = 30
-        case "ChangingRoom", "AM":
-            hour = 11
-            minutes = 0
-        case "PM":
-            hour = 12
-            minutes = 30
-        case "Circle":
-            hour = 8
-            minutes = 0
-        default: break
+        case "Early": (10, 30)
+        case "ChangingRoom", "AM": (11, 0)
+        case "PM": (12, 30)
+        case "Circle": (8, 0)
+        default: nil
         }
-        if let hour, let minutes {
+    }
+
+    var timeString: LocalizedStringKey {
+        if let (hour, minutes) = Self.entryTime(for: participation) {
             switch time {
             case .hoursPrior4:
                 return "\(String(format: "%02d", hour - 4)):\(String(format: "%02d", minutes))"
@@ -138,6 +131,7 @@ struct NotificationItem: Identifiable {
         }
         contents.sound = UNNotificationSound.default
 
+        let entry = Self.entryTime(for: participation) ?? (hour: 10, minute: 30)
         var trigger: UNCalendarNotificationTrigger?
         let calendar = Calendar.current
         var dateComponents: DateComponents = calendar.dateComponents(
@@ -146,40 +140,19 @@ struct NotificationItem: Identifiable {
         )
         switch time {
         case .hoursPrior4, .hoursPrior3, .hoursPrior2, .hoursPrior1, .minutesPrior30:
-            dateComponents.hour = 10
-            dateComponents.minute = 30
-            switch time {
-            case .hoursPrior4:
-                if let hour = dateComponents.hour {
-                    dateComponents.hour = hour - 4
-                }
-            case .hoursPrior3:
-                if let hour = dateComponents.hour {
-                    dateComponents.hour = hour - 3
-                }
-            case .hoursPrior2:
-                if let hour = dateComponents.hour {
-                    dateComponents.hour = hour - 2
-                }
-            case .hoursPrior1:
-                if let hour = dateComponents.hour {
-                    dateComponents.hour = hour - 1
-                }
-            case .minutesPrior30:
-                if let hour = dateComponents.hour,
-                    let minutes = dateComponents.minute {
-                    if minutes >= 30 {
-                        dateComponents.minute = minutes - 30
-                    } else {
-                        dateComponents.hour = hour - 1
-                        dateComponents.minute = (minutes + 60) - 30
-                    }
-                }
-            default: break
+            let leadMinutes = switch time {
+            case .hoursPrior4: 240
+            case .hoursPrior3: 180
+            case .hoursPrior2: 120
+            case .hoursPrior1: 60
+            default: 30
             }
+            let minutes = entry.hour * 60 + entry.minute - leadMinutes
+            dateComponents.hour = minutes / 60
+            dateComponents.minute = minutes % 60
         case .start:
-            dateComponents.hour = 10
-            dateComponents.minute = 30
+            dateComponents.hour = entry.hour
+            dateComponents.minute = entry.minute
         case .endCircles:
             dateComponents.hour = 16
             dateComponents.minute = 0

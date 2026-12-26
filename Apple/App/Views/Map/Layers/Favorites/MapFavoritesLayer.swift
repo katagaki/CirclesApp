@@ -4,7 +4,6 @@ import AXiS
 
 struct MapFavoritesLayer: View {
 
-    @Environment(\.colorScheme) var colorScheme
     @Environment(Database.self) var database
     @Environment(Favorites.self) var favorites
     @Environment(Mapper.self) var mapper
@@ -12,8 +11,6 @@ struct MapFavoritesLayer: View {
     @State var favoritePaths: [WebCatalogColor: Path] = [:]
 
     let spaceSize: Int
-
-    @AppStorage(wrappedValue: true, "Customization.UseDarkModeMaps") var useDarkModeMaps: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -57,54 +54,18 @@ struct MapFavoritesLayer: View {
         let customSpaceSize = await MainActor.run { mapper.customSpaceSize }
         let customSpaceSizes = await MainActor.run { mapper.customSpaceSizes }
 
-        func getGenericRect(layout: LayoutCatalogMapping, index: Int, total: Int) -> CGRect {
-            let size = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
-                ?? customSpaceSize
-                ?? CGSize(width: CGFloat(spaceSize), height: CGFloat(spaceSize))
-            let rectWidth: CGFloat
-            let rectHeight: CGFloat
-
-            switch layout.layoutType {
-            case .aOnLeft, .aOnRight, .unknown:
-                rectWidth = size.width / CGFloat(total)
-                rectHeight = size.height
-            case .aOnTop, .aOnBottom:
-                rectWidth = size.width
-                rectHeight = size.height / CGFloat(total)
-            }
-
-            let baseX = CGFloat(layout.positionX)
-            let baseY = CGFloat(layout.positionY)
-            let idx = CGFloat(index)
-
-            if layout.layoutType == .aOnLeft || layout.layoutType == .aOnRight || layout.layoutType == .unknown {
-                return CGRect(x: baseX + idx * rectWidth, y: baseY, width: rectWidth, height: rectHeight)
-            } else {
-                return CGRect(x: baseX, y: baseY + idx * rectHeight, width: rectWidth, height: rectHeight)
-            }
-        }
-
         for (layout, mapping) in layoutFavoriteWebCatalogIDMappings {
-            let sortedIDs = mapping.keys.sorted {
-                let lhsSuffix = spaceNumberSuffixes[$0] ?? 0
-                let rhsSuffix = spaceNumberSuffixes[$1] ?? 0
-                return lhsSuffix < rhsSuffix
-            }
-
-            let orderedIDs: [Int]
-            switch layout.layoutType {
-            case .aOnBottom, .aOnRight:
-                orderedIDs = sortedIDs.reversed()
-            default:
-                orderedIDs = sortedIDs
-            }
+            let orderedIDs = layout.ordered(mapping.keys, suffixes: spaceNumberSuffixes)
 
             let count = orderedIDs.count
             guard count > 0 else { continue }
 
             for (index, id) in orderedIDs.enumerated() {
                 guard let color = mapping[id], let safeColor = color else { continue }
-                let rect = getGenericRect(layout: layout, index: index, total: count)
+                let cellSize = customSpaceSizes["\(layout.blockID)-\(layout.spaceNumber)"]
+                    ?? customSpaceSize
+                    ?? CGSize(width: CGFloat(spaceSize), height: CGFloat(spaceSize))
+                let rect = layout.rect(index: index, total: count, cellSize: cellSize)
                 if colorRects[safeColor] == nil {
                     colorRects[safeColor] = Path()
                 }
@@ -114,10 +75,8 @@ struct MapFavoritesLayer: View {
 
         let finalPaths = colorRects
 
-        await MainActor.run {
-            withAnimation(.smooth.speed(2.0)) {
-                self.favoritePaths = finalPaths
-            }
+        withAnimation(.smooth.speed(2.0)) {
+            self.favoritePaths = finalPaths
         }
     }
 

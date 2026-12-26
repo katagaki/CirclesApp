@@ -6,7 +6,6 @@ struct MyCircleAppearancePreviewCut: View {
     var center: SIMD2<Float>
     var spaceName: String
     var day: Int
-    var pillSize: CircleBlockPillSize
     var isVisited: Bool
     var showsColor: Bool
     var showsSpaceName: Bool
@@ -60,10 +59,10 @@ struct MyCircleAppearancePreviewCut: View {
             if showsSpaceName || showsDay {
                 VStack(alignment: .trailing, spacing: 2.0) {
                     if showsDay {
-                        CircleBlockPill("Shared.\(day)th.Day", size: pillSize)
+                        CircleBlockPill("Shared.\(day)th.Day")
                     }
                     if showsSpaceName {
-                        CircleBlockPill(LocalizedStringKey(spaceName), size: pillSize)
+                        CircleBlockPill(LocalizedStringKey(spaceName))
                     }
                 }
                 .padding(2.0)

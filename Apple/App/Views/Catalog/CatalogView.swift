@@ -4,9 +4,7 @@ import AXiS
 
 struct CatalogView: View {
 
-    @Environment(Authenticator.self) var authenticator
     @Environment(CatalogCache.self) var catalogCache
-    @Environment(Favorites.self) var favorites
     @Environment(Database.self) var database
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
@@ -43,12 +41,7 @@ struct CatalogView: View {
             let doubleTapAction = isDoubleTapToVisitEnabled ? toggleVisitState : nil
             if selections.isCorporate {
                 let corporateDoubleTap: ((CorporateBooth) -> Void)? = isDoubleTapToVisitEnabled ? { booth in
-                    let boothID = booth.id
-                    let eventNumber = planner.activeEventNumber
-                    Task.detached {
-                        let actor = VisitActor(modelContainer: sharedModelContainer)
-                        await actor.toggleCorporateVisit(boothID: boothID, eventNumber: eventNumber)
-                    }
+                    VisitActor.toggleInBackground(boothID: booth.id, eventNumber: planner.activeEventNumber)
                 } : nil
                 CorporateGrid(
                     booths: displayedCorporateBooths,
@@ -258,12 +251,7 @@ struct CatalogView: View {
     }
 
     func toggleVisitState(circle: ComiketCircle) {
-        let circleID = circle.id
-        let eventNumber = planner.activeEventNumber
-        Task.detached {
-            let actor = VisitActor(modelContainer: sharedModelContainer)
-            await actor.toggleVisit(circleID: circleID, eventNumber: eventNumber)
-        }
+        VisitActor.toggleInBackground(circleID: circle.id, eventNumber: planner.activeEventNumber)
     }
 
     func searchCircles() async {

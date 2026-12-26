@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Colours and pieces shared by the hand-drawn icons.
 enum IconDrawing {
 
     static func cornerRadius(for shortEdge: CGFloat) -> CGFloat {
@@ -53,7 +52,6 @@ enum IconDrawing {
         fillOutlined(in: &context, bag, in: bodyRect, top: top, bottom: bottom, lineWidth: lineWidth)
     }
 
-    /// Fills `path` with a top-to-bottom gradient across `rect`, then outlines it.
     static func fillOutlined(
         in context: inout GraphicsContext, _ path: Path, in rect: CGRect,
         top: Color, bottom: Color, lineWidth: CGFloat

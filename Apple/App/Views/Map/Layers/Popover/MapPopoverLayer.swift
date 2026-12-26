@@ -42,8 +42,6 @@ struct MapPopoverLayer<Content: View>: View {
                 }
             } else if let newValue {
                 currentItem = newValue
-            } else {
-                currentItem = nil
             }
         }
     }
@@ -52,7 +50,6 @@ struct MapPopoverLayer<Content: View>: View {
         if let current = currentItem {
             dismissingItem = current
             currentItem = nil
-            mapper.popoverData = nil
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 dismissingItem = nil

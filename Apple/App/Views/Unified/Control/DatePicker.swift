@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 import AXiS
 

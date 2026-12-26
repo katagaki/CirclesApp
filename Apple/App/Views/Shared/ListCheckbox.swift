@@ -5,17 +5,7 @@ struct ListCheckbox: View {
     var title: LocalizedStringKey
     var description: LocalizedStringKey
     var isChecked: Bool
-    var onCheckChange: (Bool) -> Void = { _ in }
-
-    init(
-        _ title: LocalizedStringKey,
-        description: LocalizedStringKey,
-        isChecked: Bool
-    ) {
-        self.title = title
-        self.description = description
-        self.isChecked = isChecked
-    }
+    var onCheckChange: (Bool) -> Void
 
     init(
         _ title: LocalizedStringKey,

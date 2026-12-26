@@ -27,8 +27,8 @@ struct CorporateDetailView: View {
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
             }
             if sharedBuys.isFeatureEnabled {
-                CorporateDetailBuysSection(
-                    booth: booth,
+                CircleDetailBuysSection(
+                    entryID: BuysDatabase.corporateEntryID(for: booth.id),
                     buysViewerImage: $buysViewerImage,
                     isEditingBuys: $isEditingBuys,
                     sharedAssigningItem: $sharedAssigningItem
@@ -42,13 +42,15 @@ struct CorporateDetailView: View {
             }
         }
         .fullScreenCover(item: Binding(
-            get: { buysViewerImage.map { BuyImageViewerItem(image: $0) } },
+            get: { buysViewerImage.map { ExpandedBuyImage(image: $0) } },
             set: { if $0 == nil { buysViewerImage = nil } }
         )) { item in
             BuyItemImageViewer(image: item.image)
         }
-        .modifier(CorporateBuysEditPresenter(
-            booth: booth,
+        .modifier(BuysEditPresenter(
+            circleID: BuysDatabase.corporateEntryID(for: booth.id),
+            circleName: booth.name,
+            circleSpace: String(booth.boothNumber),
             isEditing: $isEditingBuys,
             assigningItem: $sharedAssigningItem
         ))

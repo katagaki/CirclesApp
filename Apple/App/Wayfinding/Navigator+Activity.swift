@@ -56,21 +56,9 @@ extension Navigator {
             } else {
                 image = await database.circleImageAsync(for: stop.circleID)
             }
-            guard let image, let data = Self.activityCutData(from: image) else { continue }
+            guard let image, let data = SharedBuysActivityImageStore.thumbnail(of: image) else { continue }
             RouteCutStore.save(data, for: stop.circleID)
         }
-    }
-
-    private static func activityCutData(from image: UIImage) -> Data? {
-        let largestSide = max(image.size.width, image.size.height)
-        guard largestSide > 0.0 else { return nil }
-        let scale = min(1.0, 200.0 / largestSide)
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1.0
-        return UIGraphicsImageRenderer(size: size, format: format)
-            .image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-            .jpegData(compressionQuality: 0.8)
     }
 
     nonisolated private static func update(_ id: String, with state: RouteAttributes.ContentState) async {
@@ -88,7 +76,7 @@ extension Navigator {
             if isForward {
                 self?.skip()
             } else {
-                self?.previous()
+                self?.previous(database: database)
             }
         }
         RouteIntentBridge.visitedHandler = { [weak self] in

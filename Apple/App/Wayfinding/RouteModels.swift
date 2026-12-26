@@ -35,31 +35,9 @@ nonisolated struct RouteStop: Sendable, Identifiable, Hashable, Codable {
     let spaceCenter: CGPoint
     let colorRawValue: Int
     var isCorporate: Bool = false
+}
 
-    enum CodingKeys: String, CodingKey {
-        case id, circleID, name, spaceName, accessPoint, spaceCenter, colorRawValue, isCorporate
-    }
-
-    init(
-        id: Int,
-        circleID: Int,
-        name: String,
-        spaceName: String,
-        accessPoint: CGPoint,
-        spaceCenter: CGPoint,
-        colorRawValue: Int,
-        isCorporate: Bool = false
-    ) {
-        self.id = id
-        self.circleID = circleID
-        self.name = name
-        self.spaceName = spaceName
-        self.accessPoint = accessPoint
-        self.spaceCenter = spaceCenter
-        self.colorRawValue = colorRawValue
-        self.isCorporate = isCorporate
-    }
-
+nonisolated extension RouteStop {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(Int.self, forKey: .id)

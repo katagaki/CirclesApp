@@ -33,9 +33,7 @@ struct EventDataStorageStats: Sendable {
 }
 
 struct EventDataStorageSegment: Identifiable, Sendable {
-    enum Kind { case circles, other, free }
     let id = UUID()
-    let kind: Kind
     let label: String
     let color: Color
     let bytes: Int64
@@ -59,13 +57,11 @@ struct EventDataStorageBar: View {
         )
         return [
             EventDataStorageSegment(
-                kind: .circles,
                 label: "CiRCLES",
                 color: .accentColor,
                 bytes: breakdown.databaseBytes
             ),
             EventDataStorageSegment(
-                kind: .circles,
                 label: String(localized: "More.DBAdmin.ImageCache"),
                 color: .purple,
                 bytes: breakdown.imageCacheBytes
@@ -79,7 +75,6 @@ struct EventDataStorageBar: View {
         }
         var result: [EventDataStorageSegment] = [
             EventDataStorageSegment(
-                kind: .other,
                 label: String(localized: "More.Storage.OtherApps"),
                 color: .gray,
                 bytes: stats.usedByOtherApps
@@ -87,7 +82,6 @@ struct EventDataStorageBar: View {
         ]
         result.append(contentsOf: circlesSegments)
         result.append(EventDataStorageSegment(
-            kind: .free,
             label: String(localized: "More.Storage.Free"),
             color: Color(.systemGray5),
             bytes: stats.availableCapacity

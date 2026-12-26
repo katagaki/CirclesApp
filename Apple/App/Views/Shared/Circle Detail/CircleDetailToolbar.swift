@@ -19,7 +19,6 @@ struct CircleDetailToolbar: ToolbarContent {
     @State var isFavoritesPopoverPresented: Bool = false
     @State var isCallingFavoritesAPI: Bool = false
     @State var selectedFavoriteColor: WebCatalogColor?
-    @State var isLinksMenuPresented: Bool = false
 
     @AppStorage(wrappedValue: true, "Events.Active.IsLatest") var isActiveEventLatest: Bool
 
@@ -114,10 +113,8 @@ struct CircleDetailToolbar: ToolbarContent {
                 color: color,
                 memo: memo
             )
-            await MainActor.run {
-                selectedFavoriteColor = color
-                favoriteMemo = memo
-            }
+            selectedFavoriteColor = color
+            favoriteMemo = memo
             return
         }
         if let token = authenticator.token {
@@ -128,11 +125,9 @@ struct CircleDetailToolbar: ToolbarContent {
                 await actor.add(webCatalogID, to: color, memo: memo, authToken: token)
             if favoritesSaveResult {
                 let (items, wcIDMappedItems) = await actor.all(authToken: token)
-                await MainActor.run {
-                    favorites.apply(items: items, wcIDMappedItems: wcIDMappedItems)
-                    selectedFavoriteColor = color
-                    favoriteMemo = memo
-                }
+                favorites.apply(items: items, wcIDMappedItems: wcIDMappedItems)
+                selectedFavoriteColor = color
+                favoriteMemo = memo
             }
         }
     }
@@ -141,12 +136,10 @@ struct CircleDetailToolbar: ToolbarContent {
         if authenticator.isUsingWithoutAccount {
             guard let eventID = customEvents.activeEvent?.id else { return }
             await customEvents.deleteCircle(in: eventID, circleID: extendedInformation.id)
-            await MainActor.run {
-                selectedFavoriteColor = nil
-                favoriteMemo = ""
-                if !unifier.sheetPath.isEmpty {
-                    unifier.sheetPath.removeLast()
-                }
+            selectedFavoriteColor = nil
+            favoriteMemo = ""
+            if !unifier.sheetPath.isEmpty {
+                unifier.sheetPath.removeLast()
             }
             return
         }
@@ -158,11 +151,9 @@ struct CircleDetailToolbar: ToolbarContent {
             )
             if favoritesDeleteResult {
                 let (items, wcIDMappedItems) = await actor.all(authToken: token)
-                await MainActor.run {
-                    favorites.apply(items: items, wcIDMappedItems: wcIDMappedItems)
-                    selectedFavoriteColor = nil
-                    favoriteMemo = ""
-                }
+                favorites.apply(items: items, wcIDMappedItems: wcIDMappedItems)
+                selectedFavoriteColor = nil
+                favoriteMemo = ""
             }
         }
     }
@@ -176,21 +167,17 @@ struct CircleDetailToolbar: ToolbarContent {
             onSave: { color, memo in
                 isCallingFavoritesAPI = true
                 let isExisting = favorites.contains(webCatalogID: extendedInformation.webCatalogID)
-                Task.detached {
+                Task {
                     await saveFavorite(color: color, memo: memo, isExisting: isExisting)
-                    await MainActor.run {
-                        isCallingFavoritesAPI = false
-                    }
+                    isCallingFavoritesAPI = false
                 }
                 isFavoritesPopoverPresented = false
             },
             onDelete: {
                 isCallingFavoritesAPI = true
-                Task.detached {
+                Task {
                     await deleteFavorite()
-                    await MainActor.run {
-                        isCallingFavoritesAPI = false
-                    }
+                    isCallingFavoritesAPI = false
                 }
                 isFavoritesPopoverPresented = false
             }

@@ -29,7 +29,6 @@ struct MyCircleAppearancePreview: View {
                     center: cuts[index].center,
                     spaceName: cuts[index].spaceName,
                     day: cuts[index].day,
-                    pillSize: .small,
                     isVisited: isDoubleTapToVisitEnabled && index == 1,
                     showsColor: showsWebCut,
                     showsSpaceName: showsSpaceName,

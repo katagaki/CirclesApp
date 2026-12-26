@@ -3,14 +3,9 @@ import SwiftUI
 struct UnifiedOfflineStatus: View {
 
     @Environment(Authenticator.self) var authenticator
-    @Environment(Oasis.self) var oasis
     @Environment(Unifier.self) var unifier
 
-    var isVisible: Bool {
-        !authenticator.isUsingWithoutAccount
-            && authenticator.effectiveOnlineState == .offline
-            && !authenticator.isAuthenticating && !oasis.isShowing
-    }
+    let isVisible: Bool
 
     var isExpanded: Bool {
         unifier.isOfflineStatusExpanded

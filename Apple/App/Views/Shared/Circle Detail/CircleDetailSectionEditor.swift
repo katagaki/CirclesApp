@@ -41,8 +41,8 @@ struct CircleDetailSectionEditor: View {
             }
         }
         .onAppear {
-            orderedSections = decodeSectionOrder(sectionOrderStorage)
-            hiddenSections = Set(decodeHiddenSections(hiddenSectionsStorage))
+            orderedSections = CircleDetailSection.decodeOrder(sectionOrderStorage)
+            hiddenSections = Set(CircleDetailSection.decodeHidden(hiddenSectionsStorage))
         }
     }
 
@@ -58,25 +58,5 @@ struct CircleDetailSectionEditor: View {
             return String(data: data, encoding: .utf8) ?? ""
         }
         return ""
-    }
-
-    func decodeSectionOrder(_ string: String) -> [CircleDetailSection] {
-        guard !string.isEmpty, let data = string.data(using: .utf8),
-              let rawValues = try? JSONDecoder().decode([Int].self, from: data) else {
-            return CircleDetailSection.defaultOrder
-        }
-        var sections = rawValues.compactMap { CircleDetailSection(rawValue: $0) }
-        for section in CircleDetailSection.allCases where !sections.contains(section) {
-            sections.append(section)
-        }
-        return sections
-    }
-
-    func decodeHiddenSections(_ string: String) -> [CircleDetailSection] {
-        guard !string.isEmpty, let data = string.data(using: .utf8),
-              let rawValues = try? JSONDecoder().decode([Int].self, from: data) else {
-            return []
-        }
-        return rawValues.compactMap { CircleDetailSection(rawValue: $0) }
     }
 }

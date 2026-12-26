@@ -14,7 +14,6 @@ class Favorites {
     var circles: [String: [ComiketCircle]]?
 
     var isGroupedByColor: Bool = true
-    // Display modes are now handled by views via AppStorage
 
     var invalidationID: String = ""
 

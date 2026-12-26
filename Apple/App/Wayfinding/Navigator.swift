@@ -50,7 +50,6 @@ final class Navigator {
     var isNoStopsAlertPresented: Bool = false
     private(set) var isTrapped: Bool = false
     private(set) var isFinished: Bool = false
-    var isStatusExpanded: Bool = false
     var pendingMode: Mode?
     var priorityCounts: [WebCatalogColor: Int] = [:]
     var chosenPriority: [WebCatalogColor]?
@@ -140,20 +139,8 @@ final class Navigator {
     func start(_ context: Context, database: Database) {
         self.context = context
         savedSession = nil
-        isStatusExpanded = false
         remainingStopIDs = nil
         plan(database: database)
-    }
-
-    /// A message the visitor has to see grows out of the pill, so the pill lands at the
-    /// trailing edge first and only then expands, the way a tap would expand it.
-    private func expandAfterAppearing() {
-        Task {
-            try? await Task.sleep(for: .seconds(0.4))
-            withAnimation(.smooth.speed(2.0)) {
-                isStatusExpanded = true
-            }
-        }
     }
 
     var colorPriority: [WebCatalogColor]? {
@@ -196,7 +183,6 @@ final class Navigator {
             if trapped {
                 endActivity()
                 retryWhenClosuresLapse(database: database)
-                expandAfterAppearing()
             } else if planned == nil {
                 endActivity()
             } else if let planned {
@@ -284,7 +270,7 @@ final class Navigator {
 
     /// Loads the halls of the open map, so their boundaries can be closed off before a
     /// route has been planned on it.
-    func loadHalls(inMap mapID: Int, hall: ComiketHall?, day: Int?, database: Database) {
+    func loadHalls(inMap mapID: Int, database: Database) {
         hallLoadTask?.cancel()
         hallLoadTask = Task {
             let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
@@ -372,6 +358,7 @@ final class Navigator {
         halls = []
         walkableMap = nil
         walkableMapKey = nil
+        origin = nil
         pendingPoint = nil
         selectedClosureID = nil
     }
@@ -409,11 +396,15 @@ final class Navigator {
         updateActivity()
     }
 
-    func previous() {
+    func previous(database: Database) {
         if isFinished {
             withAnimation(.smooth) { isFinished = false }
             persist()
-            updateActivity()
+            guard let route, let context else { return }
+            Task {
+                await storeActivityCuts(for: route.stops, database: database)
+                updateActivity(hallName: context.mapName)
+            }
             return
         }
         guard stepIndex > 0 else { return }
@@ -504,24 +495,7 @@ final class Navigator {
             layouts: layouts, favoriteColors: session.favoriteColors,
             visitedCircleIDs: session.visitedCircleIDs, colorPriority: session.colorPriority
         )
-        remainingStopIDs = session.remainingStopIDs
-        closures = session.closures.filter(\.isActive)
-        origin = session.origin
-        guard let route = session.route, !session.isTrapped, !route.steps.isEmpty else {
-            plan(database: database)
-            return
-        }
-        withAnimation(.smooth) {
-            self.route = route
-            stepIndex = min(max(session.stepIndex, 0), route.steps.count - 1)
-            skippedSpaces = session.skippedSpaces
-            isFinished = session.isFinished
-        }
-        guard !session.isFinished else { return }
-        Task {
-            await storeActivityCuts(for: route.stops, database: database)
-            updateActivity(hallName: mapName)
-        }
+        restore(session, mapName: mapName, database: database)
     }
 
     func resumeCorporate(
@@ -539,6 +513,10 @@ final class Navigator {
             visitedCircleIDs: session.visitedCircleIDs, colorPriority: session.colorPriority,
             isCorporate: true, corporateArea: area, corporateBooths: booths, corporateLayouts: layouts
         )
+        restore(session, mapName: mapName, database: database)
+    }
+
+    private func restore(_ session: GuideSession, mapName: String, database: Database) {
         remainingStopIDs = session.remainingStopIDs
         closures = session.closures.filter(\.isActive)
         origin = session.origin
@@ -601,20 +579,6 @@ final class Navigator {
         return await Task.detached(priority: .userInitiated) {
             WalkableMap.buildCorporate(image: cgImage, tables: tables)
         }.value
-    }
-
-    private static func tables(inMap mapID: Int, database: Database) async -> [RouteTable] {
-        let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
-        let layouts = await fetcher.layoutMappings(inMap: mapID, useHighResolutionMaps: true)
-        let blockNames = Dictionary(database.blocks().map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        return layouts.map { layout in
-            RouteTable(
-                rect: CGRect(x: CGFloat(layout.positionX), y: CGFloat(layout.positionY),
-                             width: planningSpaceSize, height: planningSpaceSize),
-                blockName: blockNames[layout.blockID] ?? "",
-                opensSideways: layout.layoutType != .aOnTop && layout.layoutType != .aOnBottom
-            )
-        }
     }
 
     private static func buildMap(

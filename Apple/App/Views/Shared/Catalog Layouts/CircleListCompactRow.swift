@@ -2,9 +2,6 @@ import SwiftUI
 import AXiS
 
 struct CircleListCompactRow: View {
-    @Environment(Database.self) var database
-    @Environment(Favorites.self) var favorites
-
     var circle: ComiketCircle
     var namespace: Namespace.ID
 

@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import AXiS
 
-enum UnifiedPath: Identifiable, CaseIterable, Equatable, Hashable, RawRepresentable {
+enum UnifiedPath: Identifiable, Equatable, Hashable, RawRepresentable {
     case map
     case circles
     case favorites
@@ -25,8 +25,6 @@ enum UnifiedPath: Identifiable, CaseIterable, Equatable, Hashable, RawRepresenta
     case corporateDetail(
         booth: CorporateBooth
     )
-
-    nonisolated(unsafe) static let allCases: [UnifiedPath] = []
 
     typealias RawValue = String
 

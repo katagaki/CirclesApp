@@ -19,22 +19,10 @@ struct URLSchemeHandlerModifier: ViewModifier {
                    !sharedBuys.isFeatureEnabled {
                     return
                 }
-                if url.scheme == "circles-app" && url.host() == "buys-selftest" {
-                    sharedBuys.runSelfTest()
-                    unifier.isSharedBuysDebugPresenting = true
-                } else if url.scheme == "circles-app" && url.host() == "buys-add",
-                   let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
-                    let name = components.queryItems?.first(where: { $0.name == "name" })?.value ?? ""
-                    let cost = Int(components.queryItems?.first(where: { $0.name == "cost" })?.value ?? "") ?? 0
-                    sharedBuys.addItem(name: name, cost: cost, circleID: 1)
-                } else if url.scheme == "circles-app" && url.host() == "buys-cycle",
-                          let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                          let itemID = components.queryItems?.first(where: { $0.name == "item" })?.value,
-                          let item = sharedBuys.items.first(where: { $0.id == itemID }) {
-                    sharedBuys.cycle(item)
-                } else if url.scheme == "circles-app" && url.host() == "buys-debug" {
-                    unifier.isSharedBuysDebugPresenting = true
-                } else if url.scheme == "circles-app" && url.host() == SharedBuysSession.joinHost {
+                #if DEBUG
+                if handleSharedBuysDebugURL(url) { return }
+                #endif
+                if url.scheme == "circles-app" && url.host() == SharedBuysSession.joinHost {
                     sharedBuys.adoptIdentity()
                     sharedBuys.join(url: url, nickname: sharedBuys.nickname)
                     unifier.current = .buys
@@ -58,6 +46,31 @@ struct URLSchemeHandlerModifier: ViewModifier {
 }
 
 extension URLSchemeHandlerModifier {
+
+    #if DEBUG
+    func handleSharedBuysDebugURL(_ url: URL) -> Bool {
+        guard url.scheme == "circles-app",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        let value: (String) -> String? = { name in
+            components.queryItems?.first(where: { $0.name == name })?.value
+        }
+        switch url.host() {
+        case "buys-selftest":
+            sharedBuys.runSelfTest()
+            unifier.isSharedBuysDebugPresenting = true
+        case "buys-debug":
+            unifier.isSharedBuysDebugPresenting = true
+        case "buys-add":
+            sharedBuys.addItem(name: value("name") ?? "", cost: Int(value("cost") ?? "") ?? 0, circleID: 1)
+        case "buys-cycle":
+            guard let item = sharedBuys.items.first(where: { $0.id == value("item") }) else { return false }
+            sharedBuys.cycle(item)
+        default:
+            return false
+        }
+        return true
+    }
+    #endif
 
     /// `circles-app://find-circles?text=…` and `circles-app://circle?id=…[&event=…]`.
     func handleCircleFinderURL(_ url: URL) -> Bool {

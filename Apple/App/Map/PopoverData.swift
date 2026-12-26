@@ -12,9 +12,6 @@ struct PopoverData: Identifiable, Equatable {
     var ids: [Int] {
         idSet.ids
     }
-    var layoutId: String {
-        "Layout.\(layout.blockID).\(layout.spaceNumber)"
-    }
 
     var sourceWidth: CGFloat { sourceRect.width }
     var sourceHeight: CGFloat { sourceRect.height }
@@ -31,9 +28,5 @@ struct WebCatalogIDSet: Identifiable, Equatable {
 
     var id: String {
         ids.description
-    }
-
-    static func == (lhs: WebCatalogIDSet, rhs: WebCatalogIDSet) -> Bool {
-        lhs.ids.description == rhs.ids.description
     }
 }

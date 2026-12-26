@@ -5,7 +5,6 @@ struct RemoteConfig: Sendable {
     var clientID: String?
     var clientSecret: String?
     var redirectURL: String?
-    var broadcastMessage: String?
 }
 
 /// One feature's relay settings, as published in the `RelayConfig` record type.
@@ -16,7 +15,6 @@ struct RemoteConfig: Sendable {
 struct RelayConfig: Sendable {
     var baseURL: String?
     var isFeatureEnabled: Bool
-    var syncRate: Int
 }
 
 enum BroadcastFetchOutcome: Sendable {
@@ -30,27 +28,19 @@ actor RemoteConfigProvider {
     static let shared = RemoteConfigProvider()
 
     static let containerIdentifier: String = "iCloud.com.tsubuzaki.KamiSeries"
-    static let recordType: String = "RemoteConfig"
     static let recordName: String = "production"
     static let relayRecordName: String = "sharedBuys"
 
-    private var cachedContainer: CKContainer?
+    private lazy var container = CKContainer(identifier: RemoteConfigProvider.containerIdentifier)
 
     init() {}
 
-    private func container() -> CKContainer {
-        if let cachedContainer { return cachedContainer }
-        let container = CKContainer(identifier: Self.containerIdentifier)
-        cachedContainer = container
-        return container
-    }
-
     private func database() -> CKDatabase {
-        container().publicCloudDatabase
+        container.publicCloudDatabase
     }
 
     func accountStatus() async -> CKAccountStatus {
-        (try? await container().accountStatus()) ?? .couldNotDetermine
+        (try? await container.accountStatus()) ?? .couldNotDetermine
     }
 
     func fetch() async throws -> RemoteConfig {
@@ -59,8 +49,7 @@ actor RemoteConfigProvider {
         return RemoteConfig(
             clientID: record["clientID"] as? String,
             clientSecret: record["clientSecret"] as? String,
-            redirectURL: record["redirectURL"] as? String,
-            broadcastMessage: Self.broadcastMessage(from: record)
+            redirectURL: record["redirectURL"] as? String
         )
     }
 
@@ -118,7 +107,7 @@ actor RemoteConfigProvider {
     ) async -> RelayConfig? {
         let recordID = CKRecord.ID(recordName: featureID)
         let operation = CKFetchRecordsOperation(recordIDs: [recordID])
-        operation.desiredKeys = ["baseUrl", "featureEnabled", "syncRate"]
+        operation.desiredKeys = ["baseUrl", "featureEnabled"]
         let configuration = CKOperation.Configuration()
         configuration.timeoutIntervalForRequest = timeout
         configuration.timeoutIntervalForResource = timeout
@@ -133,8 +122,7 @@ actor RemoteConfigProvider {
                     baseURL: record["baseUrl"] as? String,
                     // CloudKit hands a checkbox back as Int64, as `authEnabled` already
                     // assumes. A record with the field left empty reads as enabled.
-                    isFeatureEnabled: (record["featureEnabled"] as? Int64 ?? 1) != 0,
-                    syncRate: Int(record["syncRate"] as? Int64 ?? 0)
+                    isFeatureEnabled: (record["featureEnabled"] as? Int64 ?? 1) != 0
                 )
             }
             operation.fetchRecordsResultBlock = { _ in

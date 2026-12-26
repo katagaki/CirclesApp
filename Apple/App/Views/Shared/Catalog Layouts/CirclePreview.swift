@@ -9,7 +9,6 @@ struct CirclePreview: View {
 
     @AppStorage(wrappedValue: true, "Customization.ShowSpaceName") var showSpaceName: Bool
     @AppStorage(wrappedValue: false, "Customization.ShowDay") var showDay: Bool
-    @AppStorage(wrappedValue: false, "Customization.ShowWebCut") var showWebCut: Bool
 
     @Namespace var namespace
 

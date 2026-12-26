@@ -15,91 +15,10 @@ struct MyEventNotifierSheet: View {
         date.formatted(date: .numeric, time: .omitted)
     }
 
-    var notificationsPrior: [String: [NotificationItem]] {
-        if let day {
-            return [
-                "Early": [
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .hoursPrior4),
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .hoursPrior3),
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .hoursPrior2),
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .hoursPrior1),
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .minutesPrior30)
-                ],
-                "AM": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior3),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior2),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior1)
-                ],
-                "ChangingRoom": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior3),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior2),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .hoursPrior1)
-                ],
-                "PM": [
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .hoursPrior3),
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .hoursPrior2),
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .hoursPrior1)
-                ],
-                "Circle": [
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .hoursPrior3),
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .hoursPrior2),
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .hoursPrior1)
-                ]
-            ]
-        } else {
-            return [:]
-        }
-    }
-    var notificationsOnStart: [String: [NotificationItem]] {
-        if let day {
-            return [
-                "Early": [
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .start)
-                ],
-                "AM": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .start)
-                ],
-                "ChangingRoom": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .start)
-                ],
-                "PM": [
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .start)
-                ],
-                "Circle": [
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .start)
-                ]
-            ]
-        } else {
-            return [:]
-        }
-    }
-    var notificationOnEnd: [String: [NotificationItem]] {
-        if let day {
-            return [
-                "Early": [
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .endCircles),
-                    NotificationItem(day: day, eventDate: date, participation: "Early", time: .endCorporate)
-                ],
-                "AM": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .endCircles),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .endCorporate)
-                ],
-                "ChangingRoom": [
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .endCircles),
-                    NotificationItem(day: day, eventDate: date, participation: "AM", time: .endCorporate)
-                ],
-                "PM": [
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .endCircles),
-                    NotificationItem(day: day, eventDate: date, participation: "PM", time: .endCorporate)
-                ],
-                "Circle": [
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .endCircles),
-                    NotificationItem(day: day, eventDate: date, participation: "Circle", time: .endCorporate)
-                ]
-            ]
-        } else {
-            return [:]
-        }
+    var priorTimes: [NotificationItem.Time] {
+        participation == "Early"
+            ? [.hoursPrior4, .hoursPrior3, .hoursPrior2, .hoursPrior1, .minutesPrior30]
+            : [.hoursPrior3, .hoursPrior2, .hoursPrior1]
     }
 
     var body: some View {
@@ -122,53 +41,9 @@ struct MyEventNotifierSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if let participation, participation != "" {
-                    if let notificationsPrior = notificationsPrior[participation] {
-                        Section {
-                            ForEach(notificationsPrior) { notification in
-                                ListCheckbox(
-                                    notification.title,
-                                    description: notification.timeString,
-                                    isChecked: isNotificationAdded(notification)
-                                ) { isChecked in
-                                    updateNotifications(isChecked, notification)
-                                }
-                            }
-                        } header: {
-                            Text("Notifier.BeforeEvent")
-                        }
-                    }
-                    if let notificationsOnStart = notificationsOnStart[participation] {
-                        Section {
-                            ForEach(notificationsOnStart) { notification in
-                                ListCheckbox(
-                                    notification.title,
-                                    description: notification.timeString,
-                                    isChecked: isNotificationAdded(notification)
-                                ) { isChecked in
-                                    updateNotifications(isChecked, notification)
-                                }
-                            }
-                        } header: {
-                            Text("Notifier.StartOfEvent")
-                        }
-                    }
-                    if let notificationOnEnd = notificationOnEnd[participation] {
-                        Section {
-                            ForEach(notificationOnEnd) { notification in
-                                ListCheckbox(
-                                    notification.title,
-                                    description: notification.timeString,
-                                    isChecked: isNotificationAdded(notification)
-                                ) { isChecked in
-                                    updateNotifications(isChecked, notification)
-                                }
-                            }
-                        } header: {
-                            Text("Notifier.EndOfEvent")
-                        }
-                    }
-                }
+                notificationSection("Notifier.BeforeEvent", times: priorTimes)
+                notificationSection("Notifier.StartOfEvent", times: [.start])
+                notificationSection("Notifier.EndOfEvent", times: [.endCircles, .endCorporate])
             }
             .navigationTitle(date.formatted(date: .long, time: .omitted))
             .navigationBarTitleDisplayMode(.inline)
@@ -192,6 +67,39 @@ struct MyEventNotifierSheet: View {
             await reloadNotifications()
         }
         .interactiveDismissDisabled()
+    }
+
+    @ViewBuilder
+    func notificationSection(_ title: LocalizedStringKey, times: [NotificationItem.Time]) -> some View {
+        let notifications = notifications(at: times)
+        if !notifications.isEmpty {
+            Section {
+                ForEach(notifications) { notification in
+                    ListCheckbox(
+                        notification.title,
+                        description: notification.timeString,
+                        isChecked: isNotificationAdded(notification)
+                    ) { isChecked in
+                        updateNotifications(isChecked, notification)
+                    }
+                }
+            } header: {
+                Text(title)
+            }
+        }
+    }
+
+    func notifications(at times: [NotificationItem.Time]) -> [NotificationItem] {
+        guard let day, let participation,
+              ["Early", "AM", "ChangingRoom", "PM", "Circle"].contains(participation) else { return [] }
+        return times.map { time in
+            NotificationItem(
+                day: day,
+                eventDate: date,
+                participation: participation == "ChangingRoom" ? "AM" : participation,
+                time: time
+            )
+        }
     }
 
     func reloadNotifications() async {

@@ -3,7 +3,6 @@ import AXiS
 
 struct CorporateLayoutLayer: View {
 
-    @Environment(Database.self) var database
     @Environment(Mapper.self) var mapper
     @Environment(Navigator.self) var navigator
 

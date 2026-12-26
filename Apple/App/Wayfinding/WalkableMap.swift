@@ -171,18 +171,7 @@ extension WalkableMap {
         let open = edgeMask.map { $0 == 0 }
         let maximumArea = 4 * 40 * 40
         let labels = GridLabels.label(open, rows: height, columns: width)
-        var area = [Int](repeating: 0, count: labels.count + 1)
-        var touchesBorder = [Bool](repeating: false, count: labels.count + 1)
-        for row in 0..<height {
-            for column in 0..<width {
-                let label = Int(labels.values[row * width + column])
-                guard label > 0 else { continue }
-                area[label] += 1
-                if row == 0 || column == 0 || row == height - 1 || column == width - 1 {
-                    touchesBorder[label] = true
-                }
-            }
-        }
+        let (area, touchesBorder) = labels.measured(rows: height, columns: width)
         var enclosed = [UInt8](repeating: 0, count: width * height)
         for index in 0..<(width * height) {
             let label = Int(labels.values[index])
@@ -206,18 +195,7 @@ extension WalkableMap {
         }
         let open = (0..<(rows * columns)).map { !sealed[$0] && !zones[$0] }
         let labels = GridLabels.label(open, rows: rows, columns: columns)
-        var area = [Int](repeating: 0, count: labels.count + 1)
-        var touchesBorder = [Bool](repeating: false, count: labels.count + 1)
-        for row in 0..<rows {
-            for column in 0..<columns {
-                let label = Int(labels.values[row * columns + column])
-                guard label > 0 else { continue }
-                area[label] += 1
-                if row == 0 || column == 0 || row == rows - 1 || column == columns - 1 {
-                    touchesBorder[label] = true
-                }
-            }
-        }
+        let (area, touchesBorder) = labels.measured(rows: rows, columns: columns)
         guard let hall = (1...max(labels.count, 1)).filter({ $0 <= labels.count && !touchesBorder[$0] })
             .max(by: { area[$0] < area[$1] }) else {
             return [Bool](repeating: true, count: rows * columns)
