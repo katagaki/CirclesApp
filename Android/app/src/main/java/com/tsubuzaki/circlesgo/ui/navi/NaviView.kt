@@ -96,7 +96,7 @@ fun NaviView(
     var sharedBuysOnMap by remember { mutableStateOf<List<Int>>(emptyList()) }
 
     val isMapReady = if (isCorporate) corporateFloor != null else selectedMap != null && selectedDate != null
-    val eventNumber = events.activeEventNumber
+    val eventNumber = events.displayedEventNumber
 
     fun favoriteColors(): Map<Int, WebCatalogColor> =
         if (isCorporateGuide) {

@@ -416,7 +416,7 @@ fun UnifiedView(
                         mapper = mapper,
                         selections = selections,
                         unifier = unifier,
-                        eventNumber = events.activeEventNumber,
+                        eventNumber = events.displayedEventNumber,
                         topInset = toolbarAreaHeight
                     )
                 } else {

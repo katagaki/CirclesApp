@@ -60,7 +60,7 @@ fun NaviUpcomingCircle(
     val corporate = LocalCorporate.current
     val events = LocalEvents.current
     val memo = if (stop.isCorporate) {
-        corporate?.favorite(stop.circleID, events?.activeEventNumber ?: 0)?.memo?.trim().orEmpty()
+        corporate?.favorite(stop.circleID, events?.displayedEventNumber ?: 0)?.memo?.trim().orEmpty()
     } else {
         favoriteItems?.get(stop.id)?.favorite?.memo?.trim().orEmpty()
     }

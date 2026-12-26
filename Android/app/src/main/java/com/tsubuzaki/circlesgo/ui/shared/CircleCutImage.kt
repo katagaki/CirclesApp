@@ -185,7 +185,7 @@ fun CircleCutImage(
             val isVisited = if (visitsState != null && events != null) {
                 val visits by visitsState.visits.collectAsState()
                 visits.any {
-                    it.circleID == circle.id && it.eventNumber == events.activeEventNumber
+                    it.circleID == circle.id && it.eventNumber == events.displayedEventNumber
                 }
             } else {
                 false

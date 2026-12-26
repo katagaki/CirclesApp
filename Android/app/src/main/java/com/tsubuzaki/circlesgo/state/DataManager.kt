@@ -17,11 +17,13 @@ import com.tsubuzaki.circlesgo.customevents.CustomEventStore
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.CatalogDatabaseDownloader
 import com.tsubuzaki.circlesgo.demo.DemoData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class DataManager(
@@ -63,8 +65,12 @@ class DataManager(
     private val _isDataUpdateFailed = MutableStateFlow(false)
     val isDataUpdateFailed: StateFlow<Boolean> = _isDataUpdateFailed
 
-    @Volatile
-    private var isReloadingData = false
+    private val isReloading = MutableStateFlow(false)
+    private var isReloadingData: Boolean
+        get() = isReloading.value
+        set(value) {
+            isReloading.value = value
+        }
 
     private var isDatabaseInitialized: Boolean
         get() = prefs.getBoolean(DATABASE_INITIALIZED_KEY, false)
@@ -88,6 +94,7 @@ class DataManager(
             pendingCorporateDownload = null
             _isCorporateDownloadPromptShowing.value = false
             _isCorporateDownloadFailed.value = false
+            events.displayCatalog()
             database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
             database.reset()
             if (forceDownload) {
@@ -172,11 +179,12 @@ class DataManager(
     }
 
     suspend fun reloadCustomEvent(customEvents: CustomEventStore) {
-        if (isReloadingData) return
+        isReloading.first { !it }
         isReloadingData = true
 
         try {
             val event = customEvents.activeEvent
+            events.displayCustomEvent(event?.eventNumber)
             database.reset()
             unifier.clearSheetContent()
 
@@ -184,7 +192,6 @@ class DataManager(
                 selections.resetSelections()
                 favorites.reset()
                 catalogCache.invalidate()
-                isReloadingData = false
                 return
             }
 
@@ -249,6 +256,8 @@ class DataManager(
             if (targetMap != null) selections.setMap(targetMap)
             catalogCache.invalidate()
             unifier.show()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to reload custom event", e)
         } finally {
@@ -263,6 +272,7 @@ class DataManager(
 
         try {
             demoState.selectedDataset = eventNumber
+            events.displayCatalog()
 
             database.useStoreDirectory(CatalogDatabase.DEMO_STORE)
             database.reset()

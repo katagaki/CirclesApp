@@ -194,7 +194,7 @@ fun CircleDetailView(
         BuysEditView(
             session = LocalSharedBuys.current,
             circleId = circle.id,
-            eventNumber = events.activeEventNumber,
+            eventNumber = events.displayedEventNumber,
             buysCache = buysCache,
             circleName = circle.circleName,
             circleSpace = circle.spaceName(),
@@ -361,7 +361,7 @@ fun CircleDetailView(
                                         HapticFeedbackType.LongPress
                                     )
                                     visitsState.toggleVisit(
-                                        circle.id, events.activeEventNumber
+                                        circle.id, events.displayedEventNumber
                                     )
                                 }
                         )
@@ -461,7 +461,7 @@ fun CircleDetailView(
         if (buysCache != null && events != null) {
             CircleDetailBuysSection(
                 circleID = circle.id,
-                eventNumber = events.activeEventNumber,
+                eventNumber = events.displayedEventNumber,
                 buysCache = buysCache,
                 onEdit = {
                     collapsesAfterEditing = visibleHeight != null
@@ -476,7 +476,7 @@ fun CircleDetailView(
         if (attachmentsCache != null && events != null) {
             CircleDetailAttachmentsSection(
                 circleID = circle.id,
-                eventNumber = events.activeEventNumber,
+                eventNumber = events.displayedEventNumber,
                 attachmentsCache = attachmentsCache,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )

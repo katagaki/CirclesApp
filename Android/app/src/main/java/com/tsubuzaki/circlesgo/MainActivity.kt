@@ -254,6 +254,7 @@ class MainActivity : ComponentActivity() {
                                 visitsState = visitsState,
                                 attachmentsCache = attachmentsCache,
                                 onLogout = {
+                                    events.displayCatalog()
                                     database.reset()
                                     favorites.reset()
                                     selections.resetSelections()

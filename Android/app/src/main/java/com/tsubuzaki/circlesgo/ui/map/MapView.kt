@@ -130,7 +130,7 @@ fun MapView(
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
         val hall = ComiketHall.fromValue(map.filename) ?: return@LaunchedEffect
-        val eventNumber = events?.activeEventNumber ?: return@LaunchedEffect
+        val eventNumber = events?.displayedEventNumber ?: return@LaunchedEffect
         navigator?.resume(eventNumber, map.id, map.name, hall, date.id, layouts)
     }
 
@@ -320,7 +320,7 @@ fun MapView(
                             layouts = layouts,
                             visits = visits,
                             favoriteItems = favoriteItems ?: emptyMap(),
-                            eventNumber = events.activeEventNumber,
+                            eventNumber = events.displayedEventNumber,
                             spaceSize = spaceSize,
                             canvasWidth = canvasWidth,
                             canvasHeight = canvasHeight,
