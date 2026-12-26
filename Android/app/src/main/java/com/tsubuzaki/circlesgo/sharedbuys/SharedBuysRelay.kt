@@ -237,11 +237,11 @@ class SharedBuysRelay(private val context: Context, private val scope: Coroutine
         }.toString()
     }
 
-    /** UNATTESTED_SLUG is terminal: with no attestation to send, every retry is refused. */
+    /** UNATTESTED_SLUG is terminal: a device that cannot attest is refused on every retry. */
     private fun errorSlug(code: String): String {
         if (code != "attest") return code
         scope.launch { SharedBuysAttestation.invalidate() }
-        if (sentEvidence) return code
+        if (sentEvidence || SharedBuysAttestation.isTemporarilyUnavailable) return code
         suppressClose = true
         return UNATTESTED_SLUG
     }
