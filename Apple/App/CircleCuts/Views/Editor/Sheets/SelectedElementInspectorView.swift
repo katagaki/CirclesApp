@@ -149,7 +149,6 @@ struct ImagePropertiesSections: View {
     @Binding var element: ImageElement
 
     var body: some View {
-        // Scale
         Section(String(localized: "Cuts.Common.Size")) {
             HStack {
                 Text("Cuts.Image.Scale")
@@ -159,42 +158,8 @@ struct ImagePropertiesSections: View {
             }
         }
 
-        // Rotation
-        Section(String(localized: "Cuts.TextEditor.Rotation")) {
-            HStack {
-                Text("Cuts.TextEditor.Angle")
-                Spacer()
-                Text("\(Int(element.rotation))°")
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: $element.rotation, in: -180...180, step: 1)
-        }
-
-        // Shadow
-        Section(String(localized: "Cuts.TextEditor.Shadow")) {
-            Toggle("Cuts.TextEditor.Shadow", isOn: $element.shadow.enabled.animation(.smooth.speed(2.0)))
-            if element.shadow.enabled {
-                ColorPickerRow(title: String(localized: "Cuts.TextEditor.ShadowColor"), color: $element.shadow.color)
-                HStack {
-                    Text("Cuts.TextEditor.Radius")
-                    Spacer()
-                    Stepper("\(element.shadow.radius, specifier: "%.1f")",
-                            value: $element.shadow.radius, in: 0...20, step: 0.5)
-                }
-                HStack {
-                    Text("Cuts.TextEditor.OffsetX")
-                    Spacer()
-                    Stepper("\(element.shadow.offsetX, specifier: "%.1f")",
-                            value: $element.shadow.offsetX, in: -20...20, step: 0.5)
-                }
-                HStack {
-                    Text("Cuts.TextEditor.OffsetY")
-                    Spacer()
-                    Stepper("\(element.shadow.offsetY, specifier: "%.1f")",
-                            value: $element.shadow.offsetY, in: -20...20, step: 0.5)
-                }
-            }
-        }
+        ElementRotationSection(rotation: $element.rotation)
+        ElementShadowSection(shadow: $element.shadow)
     }
 }
 
@@ -202,7 +167,6 @@ struct ShapePropertiesSections: View {
     @Binding var element: ShapeElement
 
     var body: some View {
-        // Shape type
         Section(String(localized: "Cuts.Shape.Type")) {
             Picker(String(localized: "Cuts.Shape.Type"), selection: $element.shapeKind) {
                 ForEach(ShapeKind.allCases) { kind in
@@ -213,12 +177,10 @@ struct ShapePropertiesSections: View {
             .pickerStyle(.menu)
         }
 
-        // Fill
         Section(String(localized: "Cuts.Shape.Fill")) {
             ColorPickerRow(title: String(localized: "Cuts.Shape.FillColor"), color: $element.fillColor)
         }
 
-        // Stroke
         Section(String(localized: "Cuts.Shape.Stroke")) {
             ColorPickerRow(title: String(localized: "Cuts.Shape.StrokeColor"), color: $element.strokeColor)
             HStack {
@@ -229,7 +191,6 @@ struct ShapePropertiesSections: View {
             }
         }
 
-        // Size
         Section(String(localized: "Cuts.Common.Size")) {
             HStack {
                 Text("Cuts.Common.Width")
@@ -249,15 +210,6 @@ struct ShapePropertiesSections: View {
             }
         }
 
-        // Rotation
-        Section(String(localized: "Cuts.TextEditor.Rotation")) {
-            HStack {
-                Text("Cuts.TextEditor.Angle")
-                Spacer()
-                Text("\(Int(element.rotation))\u{00B0}")
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: $element.rotation, in: -180...180, step: 1)
-        }
+        ElementRotationSection(rotation: $element.rotation)
     }
 }

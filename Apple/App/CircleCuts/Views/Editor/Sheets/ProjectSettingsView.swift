@@ -18,7 +18,6 @@ struct ProjectSettingsView: View {
 
     private var settingsContent: some View {
         Form {
-                // Circle Info
                 Section(String(localized: "Cuts.Document.CircleInfo")) {
                     TextField(String(localized: "Cuts.Document.CircleName"), text: $editor.document.circleName)
                         .autocorrectionDisabled()
@@ -26,7 +25,6 @@ struct ProjectSettingsView: View {
                         .autocorrectionDisabled()
                 }
 
-                // Space Number Style
                 Section(String(localized: "Cuts.SpaceNumber.Style")) {
                     Picker(String(localized: "Cuts.Common.Position"), selection: $editor.document.spaceNumber.position) {
                         ForEach(SpaceNumberPosition.allCases, id: \.self) { pos in
@@ -49,115 +47,44 @@ struct ProjectSettingsView: View {
                     ColorPickerRow(title: String(localized: "Cuts.Common.Color"), color: $editor.document.spaceNumber.color)
                 }
 
-                // Canvas Size
                 Section(String(localized: "Cuts.Project.CanvasSize")) {
-                    HStack {
-                        Text("Cuts.Common.Width")
-                        Spacer()
-                        TextField(
-                            "Cuts.Common.Width",
-                            value: $editor.document.template.canvasSize.width,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
-                    HStack {
-                        Text("Cuts.Common.Height")
-                        Spacer()
-                        TextField(
-                            "Cuts.Common.Height",
-                            value: $editor.document.template.canvasSize.height,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Common.Width", value: $editor.document.template.canvasSize.width)
+                    PixelFieldRow(title: "Cuts.Common.Height", value: $editor.document.template.canvasSize.height)
                 }
 
-                // Outer Outline
                 Section(String(localized: "Cuts.Layers.OuterOutline")) {
-                    HStack {
-                        Text(String(localized: "Cuts.Layers.Thickness"))
-                        Spacer()
-                        TextField(
-                            String(localized: "Cuts.Layers.Thickness"),
-                            value: $editor.document.template.outerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Layers.Thickness", value: $editor.document.template.outerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Cuts.Common.Color"),
                         color: $editor.document.template.outerBorderColor
                     )
                 }
 
-                // Inner Outline
                 Section(String(localized: "Cuts.Layers.InnerOutline")) {
-                    HStack {
-                        Text(String(localized: "Cuts.Layers.Thickness"))
-                        Spacer()
-                        TextField(
-                            String(localized: "Cuts.Layers.Thickness"),
-                            value: $editor.document.template.innerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Layers.Thickness", value: $editor.document.template.innerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Cuts.Common.Color"),
                         color: $editor.document.template.innerBorderColor
                     )
                 }
 
-                // Checkbox Area
                 Section(String(localized: "Cuts.Layers.CheckboxArea")) {
                     Toggle(
                         String(localized: "Cuts.Layers.CheckboxArea.Enabled"),
                         isOn: $editor.document.template.checkboxAreaEnabled
                     )
                     if editor.document.template.checkboxAreaEnabled {
-                        HStack {
-                            Text("Cuts.Common.Width")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Width",
-                                value: $editor.document.template.checkboxAreaSize.width,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
-                        HStack {
-                            Text("Cuts.Common.Height")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Height",
-                                value: $editor.document.template.checkboxAreaSize.height,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
+                        PixelFieldRow(
+                            title: "Cuts.Common.Width",
+                            value: $editor.document.template.checkboxAreaSize.width
+                        )
+                        PixelFieldRow(
+                            title: "Cuts.Common.Height",
+                            value: $editor.document.template.checkboxAreaSize.height
+                        )
                     }
                 }
 
-                // Text Area
                 Section(String(localized: "Cuts.Layers.TextArea")) {
                     Toggle(
                         String(localized: "Cuts.Layers.TextArea.Enabled"),
@@ -172,19 +99,7 @@ struct ProjectSettingsView: View {
                                 Text(pos.localizedName).tag(pos)
                             }
                         }
-                        HStack {
-                            Text("Cuts.Common.Height")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Height",
-                                value: $editor.document.template.textAreaHeight,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
+                        PixelFieldRow(title: "Cuts.Common.Height", value: $editor.document.template.textAreaHeight)
                         Toggle(
                             String(localized: "Cuts.Layers.TextArea.Transparent"),
                             isOn: $editor.document.template.textAreaTransparent

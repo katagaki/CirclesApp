@@ -6,12 +6,10 @@ struct LayerManagerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isInspectorPresentation) private var isInspector
 
-    // Background settings state
     @State private var backgroundPickerItem: PhotosPickerItem?
     @State private var backgroundColor: Color = .white
     @State private var hasBackgroundColor: Bool = false
 
-    // Rename state
     @State private var renamingLayerID: UUID?
     @State private var renameText: String = ""
     @FocusState private var renameFieldFocused: Bool
@@ -32,7 +30,6 @@ struct LayerManagerView: View {
 
     private var layerContent: some View {
         List {
-                // User layers (reorderable)
                 Section {
                     if editor.document.layers.isEmpty {
                         Text(String(localized: "Cuts.Layers.Empty.Description"))
@@ -65,7 +62,6 @@ struct LayerManagerView: View {
                 // Background (bottom-most)
                 Section {
                     DisclosureGroup {
-                        // Color
                         Toggle(
                             String(localized: "Cuts.Toolbar.Background.SetColor"),
                             isOn: $hasBackgroundColor.animation(.smooth.speed(2.0))
@@ -84,7 +80,6 @@ struct LayerManagerView: View {
                                 }
                         }
 
-                        // Image
                         PhotosPicker(selection: $backgroundPickerItem, matching: .images) {
                             Label(String(localized: "Cuts.Toolbar.Background.SelectImage"), systemImage: "photo")
                         }
@@ -99,7 +94,6 @@ struct LayerManagerView: View {
                             }
                         }
 
-                        // Bleed
                         Picker(String(localized: "Cuts.Toolbar.Background.Bleed"), selection: $editor.document.bleedOption) {
                             ForEach(BleedOption.allCases, id: \.self) { option in
                                 Text(option.localizedName).tag(option)
@@ -109,8 +103,7 @@ struct LayerManagerView: View {
                     } label: {
                         fixedLayerLabel(
                             systemImage: "photo.artframe",
-                            label: String(localized: "Cuts.Layers.Background"),
-                            enabled: true
+                            label: String(localized: "Cuts.Layers.Background")
                         )
                     }
                 }
@@ -135,14 +128,14 @@ struct LayerManagerView: View {
         }
     }
 
-    private func fixedLayerLabel(systemImage: String, label: String, enabled: Bool) -> some View {
+    private func fixedLayerLabel(systemImage: String, label: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .frame(width: 24)
-                .foregroundStyle(enabled ? .primary : .tertiary)
+                .foregroundStyle(.primary)
 
             Text(label)
-                .foregroundStyle(enabled ? .primary : .secondary)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
         }
     }
@@ -263,47 +256,9 @@ struct LayerManagerView: View {
                 .padding(2)
                 .rotationEffect(.degrees(txt.rotation))
         case .shape(let shp):
-            shapePreview(element: shp)
+            ShapeDrawingView(element: shp, lineWidth: max(shp.strokeWidth * 0.3, 0.5))
                 .padding(4)
                 .rotationEffect(.degrees(shp.rotation))
-        }
-    }
-
-    @ViewBuilder
-    private func shapePreview(element: ShapeElement) -> some View {
-        let fill = element.fillColor.color
-        let stroke = element.strokeColor.color
-        let lineWidth = max(element.strokeWidth * 0.3, 0.5)
-
-        switch element.shapeKind {
-        case .square, .rectangle:
-            Rectangle()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .circle:
-            Circle()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .ellipse:
-            Ellipse()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .triangle:
-            TriangleShape()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .star:
-            StarShape()
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .pentagon:
-            PolygonShape(sides: 5)
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
-        case .hexagon:
-            PolygonShape(sides: 6)
-                .fill(fill)
-                .strokeBorder(stroke, lineWidth: lineWidth)
         }
     }
 

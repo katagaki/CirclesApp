@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 
 nonisolated extension CircleCutRenderer {
 
@@ -44,20 +44,12 @@ nonisolated extension CircleCutRenderer {
     func drawTextElement(_ element: TextElement, canvasSize: CGSize, context: CGContext) {
         let centerX = element.position.x * canvasSize.width
         let centerY = element.position.y * canvasSize.height
-        let font = UIFont(name: element.fontName, size: element.fontSize) ?? UIFont.systemFont(ofSize: element.fontSize)
 
         context.saveGState()
         context.translateBy(x: centerX, y: centerY)
         context.rotate(by: element.rotation * .pi / 180)
 
-        var attrs = buildTextAttributes(element: element, font: font)
-        let paragraph = NSMutableParagraphStyle()
-        switch element.alignment {
-        case .leading: paragraph.alignment = .left
-        case .trailing: paragraph.alignment = .right
-        default: paragraph.alignment = .center
-        }
-        attrs[.paragraphStyle] = paragraph
+        let attrs = textAttributes(for: element)
         let str = element.content as NSString
         let size = str.boundingRect(
             with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude),
@@ -101,10 +93,18 @@ nonisolated extension CircleCutRenderer {
         context.restoreGState()
     }
 
-    private func buildTextAttributes(element: TextElement, font: UIFont) -> [NSAttributedString.Key: Any] {
+    func textAttributes(for element: TextElement) -> [NSAttributedString.Key: Any] {
+        let font = UIFont(name: element.fontName, size: element.fontSize) ?? UIFont.systemFont(ofSize: element.fontSize)
+        let paragraph = NSMutableParagraphStyle()
+        switch element.alignment {
+        case .leading: paragraph.alignment = .left
+        case .trailing: paragraph.alignment = .right
+        default: paragraph.alignment = .center
+        }
         var attrs: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: element.color.uiColor
+            .foregroundColor: element.color.uiColor,
+            .paragraphStyle: paragraph
         ]
         if element.outline.enabled {
             attrs[.strokeColor] = element.outline.color.uiColor
@@ -127,13 +127,13 @@ nonisolated extension CircleCutRenderer {
         case .circle, .ellipse:
             return CGPath(ellipseIn: rect, transform: nil)
         case .triangle:
-            return trianglePath(in: rect)
+            return TriangleShape().path(in: rect).cgPath
         case .star:
-            return starPath(in: rect, points: 5)
+            return StarShape().path(in: rect).cgPath
         case .pentagon:
-            return polygonPath(in: rect, sides: 5)
+            return PolygonShape(sides: 5).path(in: rect).cgPath
         case .hexagon:
-            return polygonPath(in: rect, sides: 6)
+            return PolygonShape(sides: 6).path(in: rect).cgPath
         }
     }
 }

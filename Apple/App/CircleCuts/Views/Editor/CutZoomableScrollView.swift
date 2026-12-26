@@ -1,25 +1,12 @@
 import SwiftUI
 
 struct CutZoomableScrollView<Content: View>: UIViewRepresentable {
-    var minZoom: CGFloat
-    var maxZoom: CGFloat
+    private let minZoom: CGFloat = 0.1
+    private let maxZoom: CGFloat = 10.0
     var additionalBottomInset: CGFloat
     var focalSize: CGSize?
     var zoomResetToken: Int
     @ViewBuilder var content: () -> Content
-
-    init(minZoom: CGFloat = 0.1, maxZoom: CGFloat = 10.0,
-         additionalBottomInset: CGFloat = 0,
-         focalSize: CGSize? = nil,
-         zoomResetToken: Int = 0,
-         @ViewBuilder content: @escaping () -> Content) {
-        self.minZoom = minZoom
-        self.maxZoom = maxZoom
-        self.additionalBottomInset = additionalBottomInset
-        self.focalSize = focalSize
-        self.zoomResetToken = zoomResetToken
-        self.content = content
-    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -57,9 +44,15 @@ struct CutZoomableScrollView<Content: View>: UIViewRepresentable {
         // Size the hosted view to its intrinsic SwiftUI size, only update if changed
         let size = coordinator.hostingController.sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude,
                                                                          height: CGFloat.greatestFiniteMagnitude))
-        if coordinator.hostingController.view.bounds.size != size {
-            coordinator.hostingController.view.frame = CGRect(origin: .zero, size: size)
-            scrollView.contentSize = size
+        if let view = coordinator.hostingController.view, view.bounds.size != size {
+            let zoom = scrollView.zoomScale
+            let zoomedSize = CGSize(width: size.width * zoom, height: size.height * zoom)
+            view.bounds.size = size
+            view.center = CGPoint(x: zoomedSize.width / 2, y: zoomedSize.height / 2)
+            scrollView.contentSize = zoomedSize
+            if coordinator.hasAppliedInitialZoom {
+                coordinator.centerContent(in: scrollView)
+            }
         }
 
         coordinator.additionalBottomInset = additionalBottomInset

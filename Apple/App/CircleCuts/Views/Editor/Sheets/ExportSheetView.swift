@@ -8,6 +8,7 @@ struct ExportSheetView: View {
     @State private var previewImage: UIImage?
     @State private var lastRenderedSettings: ExportSettings?
     @State private var isExporting: Bool = false
+    @State private var isExportFailedAlertShowing: Bool = false
 
     private let renderer = CircleCutRenderer()
 
@@ -106,6 +107,11 @@ struct ExportSheetView: View {
                 Button(role: .close) { dismiss() }
             }
         }
+        .alert("Cuts.Export.Failed.Title", isPresented: $isExportFailedAlertShowing) {
+            Button("Shared.OK", role: .cancel) {}
+        } message: {
+            Text("Cuts.Export.Failed.Message")
+        }
         .task(id: editor.documentRevision) {
             let settings = editor.document.exportSettings
             if let last = lastRenderedSettings,
@@ -135,7 +141,10 @@ struct ExportSheetView: View {
         let data = await Task.detached(priority: .userInitiated) {
             renderer.exportData(for: document)
         }.value
-        guard let data else { return }
+        guard let data else {
+            isExportFailedAlertShowing = true
+            return
+        }
 
         let rawName = document.circleName.trimmingCharacters(in: .whitespacesAndNewlines)
         let sanitized = rawName
@@ -147,6 +156,7 @@ struct ExportSheetView: View {
         do {
             try data.write(to: fileURL, options: .atomic)
         } catch {
+            isExportFailedAlertShowing = true
             return
         }
 

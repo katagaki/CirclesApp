@@ -4,13 +4,11 @@ struct TextPropertiesSections: View {
     @Binding var element: TextElement
 
     var body: some View {
-        // Content
         Section("Cuts.TextEditor.Content") {
             TextField(String(localized: "Cuts.TextEditor.TextPlaceholder"), text: $element.content, axis: .vertical)
                 .lineLimit(1...5)
         }
 
-        // Font & Size
         Section("Cuts.TextEditor.Font") {
             FontPickerRow(selectedFontName: $element.fontName, label: String(localized: "Cuts.Common.Font"))
             HStack {
@@ -27,12 +25,10 @@ struct TextPropertiesSections: View {
             }
         }
 
-        // Color
         Section("Cuts.Common.Color") {
             ColorPickerRow(title: String(localized: "Cuts.TextEditor.TextColor"), color: $element.color)
         }
 
-        // Outline
         Section("Cuts.TextEditor.Outline") {
             Toggle("Cuts.TextEditor.Outline", isOn: $element.outline.enabled.animation(.smooth.speed(2.0)))
             if element.outline.enabled {
@@ -46,42 +42,8 @@ struct TextPropertiesSections: View {
             }
         }
 
-        // Shadow
-        Section("Cuts.TextEditor.Shadow") {
-            Toggle("Cuts.TextEditor.Shadow", isOn: $element.shadow.enabled.animation(.smooth.speed(2.0)))
-            if element.shadow.enabled {
-                ColorPickerRow(title: String(localized: "Cuts.TextEditor.ShadowColor"), color: $element.shadow.color)
-                HStack {
-                    Text("Cuts.TextEditor.Radius")
-                    Spacer()
-                    Stepper("\(element.shadow.radius, specifier: "%.1f")",
-                            value: $element.shadow.radius, in: 0...20, step: 0.5)
-                }
-                HStack {
-                    Text("Cuts.TextEditor.OffsetX")
-                    Spacer()
-                    Stepper("\(element.shadow.offsetX, specifier: "%.1f")",
-                            value: $element.shadow.offsetX, in: -20...20, step: 0.5)
-                }
-                HStack {
-                    Text("Cuts.TextEditor.OffsetY")
-                    Spacer()
-                    Stepper("\(element.shadow.offsetY, specifier: "%.1f")",
-                            value: $element.shadow.offsetY, in: -20...20, step: 0.5)
-                }
-            }
-        }
-
-        // Rotation
-        Section("Cuts.TextEditor.Rotation") {
-            HStack {
-                Text("Cuts.TextEditor.Angle")
-                Spacer()
-                Text("\(Int(element.rotation))°")
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: $element.rotation, in: -180...180, step: 1)
-        }
+        ElementShadowSection(shadow: $element.shadow)
+        ElementRotationSection(rotation: $element.rotation)
     }
 }
 
@@ -117,12 +79,12 @@ struct FontPickerRow: View {
 
     private func displayName(for fontName: String) -> String {
         if let font = UIFont(name: fontName, size: 12) {
-            return font.familyName + " " + styleName(from: fontName, family: font.familyName)
+            return font.familyName + " " + Self.styleName(from: fontName, family: font.familyName)
         }
         return fontName
     }
 
-    private func styleName(from fontName: String, family: String) -> String {
+    fileprivate static func styleName(from fontName: String, family: String) -> String {
         let stripped = fontName
             .replacingOccurrences(of: family.replacingOccurrences(of: " ", with: ""), with: "")
             .replacingOccurrences(of: "-", with: "")
@@ -159,7 +121,7 @@ struct FontPickerSheet: View {
                                 dismiss()
                             } label: {
                                 HStack {
-                                    Text(styleName(from: fontName, family: family.family))
+                                    Text(FontPickerRow.styleName(from: fontName, family: family.family))
                                         .font(.custom(fontName, size: 17))
                                         .foregroundStyle(.primary)
                                     Spacer()
@@ -184,13 +146,6 @@ struct FontPickerSheet: View {
                 }
             }
         }
-    }
-
-    private func styleName(from fontName: String, family: String) -> String {
-        let stripped = fontName
-            .replacingOccurrences(of: family.replacingOccurrences(of: " ", with: ""), with: "")
-            .replacingOccurrences(of: "-", with: "")
-        return stripped.isEmpty ? String(localized: "Cuts.Fonts.Regular") : stripped
     }
 }
 

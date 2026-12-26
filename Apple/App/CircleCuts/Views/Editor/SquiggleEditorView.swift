@@ -23,7 +23,6 @@ struct SquiggleEditorView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Background: snapshot of the current canvas
                 if let snapshot = backgroundSnapshot {
                     Image(uiImage: snapshot)
                         .resizable()
@@ -87,7 +86,6 @@ struct SquiggleEditorView: View {
     private var toolSelector: some View {
         HStack(spacing: 20) {
             Spacer(minLength: 0)
-            // Pencil
             Button {
                 activeTool = .pencil
             } label: {
@@ -96,7 +94,6 @@ struct SquiggleEditorView: View {
                     .foregroundStyle(activeTool == .pencil ? Color.accentColor : .secondary)
             }
 
-            // Eraser
             Button {
                 activeTool = .eraser
             } label: {
@@ -107,13 +104,11 @@ struct SquiggleEditorView: View {
 
             Divider().frame(height: 24)
 
-            // Stroke color
             ColorPicker("", selection: $strokeColor, supportsOpacity: true)
                 .labelsHidden()
 
             Divider().frame(height: 24)
 
-            // Stroke width
             HStack(spacing: 8) {
                 Image(systemName: "lineweight")
                     .foregroundStyle(.secondary)

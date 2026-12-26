@@ -20,7 +20,7 @@ struct TextElementView: View {
         let boundingH = abs(textSize.width * sin(radians)) + abs(textSize.height * cos(radians))
 
         ZStack {
-            styledText
+            CanvasTextView(element: element)
                 .background(
                     GeometryReader { geo in
                         Color.clear.preference(key: TextSizeKey.self, value: geo.size)
@@ -52,10 +52,6 @@ struct TextElementView: View {
                 : nil
         )
         .onTapGesture(perform: onTap)
-    }
-
-    private var styledText: some View {
-        CanvasTextView(element: element)
     }
 }
 

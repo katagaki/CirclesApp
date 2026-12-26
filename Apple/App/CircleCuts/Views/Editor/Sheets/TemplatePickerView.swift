@@ -6,10 +6,12 @@ struct TemplatePickerView: View {
     @Environment(\.isInspectorPresentation) private var isInspector
 
     @State private var editingTemplate: CircleCutTemplate
+    @State private var originalTemplate: CircleCutTemplate
 
     init(editor: EditorState) {
         self.editor = editor
         _editingTemplate = State(initialValue: editor.document.template)
+        _originalTemplate = State(initialValue: editor.document.template)
     }
 
     var body: some View {
@@ -28,7 +30,6 @@ struct TemplatePickerView: View {
 
     private var templateContent: some View {
         Form {
-                // Predefined templates
                 Section("Cuts.Template.PredefinedTemplates") {
                     ForEach(CircleCutTemplate.predefined) { tmpl in
                         templateRow(tmpl)
@@ -36,75 +37,24 @@ struct TemplatePickerView: View {
                     templateRow(.custom)
                 }
 
-                // Canvas Size
                 Section("Cuts.Template.CanvasSize") {
-                    HStack {
-                        Text("Cuts.Common.Width")
-                        Spacer()
-                        TextField(
-                            "Cuts.Common.Width",
-                            value: $editingTemplate.canvasSize.width,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
-                    HStack {
-                        Text("Cuts.Common.Height")
-                        Spacer()
-                        TextField(
-                            "Cuts.Common.Height",
-                            value: $editingTemplate.canvasSize.height,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Common.Width", value: $editingTemplate.canvasSize.width)
+                    PixelFieldRow(title: "Cuts.Common.Height", value: $editingTemplate.canvasSize.height)
                 }
 
-                // Border
                 Section("Cuts.Template.Border") {
-                    HStack {
-                        Text("Cuts.Template.Outer")
-                        Spacer()
-                        TextField(
-                            "Cuts.Template.Outer",
-                            value: $editingTemplate.outerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Template.Outer", value: $editingTemplate.outerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Cuts.Common.Color"),
                         color: $editingTemplate.outerBorderColor
                     )
-                    HStack {
-                        Text("Cuts.Template.Inner")
-                        Spacer()
-                        TextField(
-                            "Cuts.Template.Inner",
-                            value: $editingTemplate.innerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Cuts.Common.Px")
-                    }
+                    PixelFieldRow(title: "Cuts.Template.Inner", value: $editingTemplate.innerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Cuts.Common.Color"),
                         color: $editingTemplate.innerBorderColor
                     )
                 }
 
-                // Text Area
                 Section("Cuts.Template.TextArea") {
                     Toggle("Cuts.Template.EnableTextArea", isOn: $editingTemplate.textAreaEnabled)
                     if editingTemplate.textAreaEnabled {
@@ -113,57 +63,19 @@ struct TemplatePickerView: View {
                                 Text(pos.localizedName).tag(pos)
                             }
                         }
-                        HStack {
-                            Text("Cuts.Common.Height")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Height",
-                                value: $editingTemplate.textAreaHeight,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
+                        PixelFieldRow(title: "Cuts.Common.Height", value: $editingTemplate.textAreaHeight)
                         Toggle("Cuts.Template.TransparentBackground", isOn: $editingTemplate.textAreaTransparent)
                     }
                 }
 
-                // Checkbox Area
                 Section("Cuts.Template.CheckboxArea") {
                     Toggle("Cuts.Template.EnableCheckboxArea", isOn: $editingTemplate.checkboxAreaEnabled)
                     if editingTemplate.checkboxAreaEnabled {
-                        HStack {
-                            Text("Cuts.Common.Width")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Width",
-                                value: $editingTemplate.checkboxAreaSize.width,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
-                        HStack {
-                            Text("Cuts.Common.Height")
-                            Spacer()
-                            TextField(
-                                "Cuts.Common.Height",
-                                value: $editingTemplate.checkboxAreaSize.height,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Cuts.Common.Px")
-                        }
+                        PixelFieldRow(title: "Cuts.Common.Width", value: $editingTemplate.checkboxAreaSize.width)
+                        PixelFieldRow(title: "Cuts.Common.Height", value: $editingTemplate.checkboxAreaSize.height)
                     }
                 }
 
-                // Header Font
                 Section("Cuts.Template.HeaderFont") {
                     FontPickerRow(
                         selectedFontName: $editingTemplate.headerFontName,
@@ -177,6 +89,7 @@ struct TemplatePickerView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .cancel) {
+                    editor.document.template = originalTemplate
                     dismiss()
                 }
             }
