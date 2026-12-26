@@ -1,25 +1,31 @@
 import { AUTHENTICATED_HEADER, DROP_HEADER, readDrop, readEvidence, readHello, rejection } from "./admission";
 import { Room, HELLO_SKEW_SECONDS, MAX_IMAGE_BYTES } from "./room";
 import { Drop, checkDrop } from "./drop";
+import type { AccessEnv } from "./access";
+import { routeAdmin } from "./admin";
+import { routeGallery } from "./gallery";
+import { Gallery } from "./galleryStore";
 import { appSiteAssociation, landing } from "./landing";
 import { Identity } from "./identity";
 import type { PushEnv } from "./push";
 import { type AttestEnv, type Verified, attestMode, isLoopback, verifyAttestation } from "./attest";
 import { DEVICE_ID, attestInput, b64urlDecode, b64urlEncode, sha256 } from "./proto";
 
-export { Room, Identity, Drop };
+export { Room, Identity, Drop, Gallery };
 
 const ROOM_PATH = /^\/r\/([0-9a-f]{32})$/;
 const IMAGE_PATH = /^\/r\/([0-9a-f]{32})\/i\/[0-9a-f]{32}$/;
 const DROP_PATH = /^\/m\/([0-9a-f]{32})$/;
-const HOMEPAGE = "https://github.com/katagaki/CirclesApp";
+const HOMEPAGE = "https://ktgk.app/circles/";
 
-export interface Env extends PushEnv, AttestEnv {
+export interface Env extends PushEnv, AttestEnv, AccessEnv {
   ROOM: DurableObjectNamespace<Room>;
   IDENTITY: DurableObjectNamespace<Identity>;
   DROP: DurableObjectNamespace<Drop>;
   ATTEST_LIMITER: RateLimit;
   DROP_LIMITER: RateLimit;
+  GALLERY: DurableObjectNamespace<Gallery>;
+  GALLERY_LIMITER: RateLimit;
 }
 
 export default {
@@ -32,6 +38,8 @@ export default {
     if (image) return routeImage(request, env, image[1]);
     const drop = DROP_PATH.exec(url.pathname);
     if (drop) return routeDrop(request, env, drop[1]);
+    if (/^\/admin(\/|$)/.test(url.pathname)) return routeAdmin(request, env, url);
+    if (url.pathname === "/g" || /^\/g[./]/.test(url.pathname)) return routeGallery(request, env, url);
     const match = ROOM_PATH.exec(url.pathname);
     if (!match) return new Response("bad request", { status: 400 });
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -51,7 +59,7 @@ export default {
   },
 };
 
-async function admit(request: Request, env: Env, scope: string, claim: Uint8Array): Promise<Response | null> {
+export async function admit(request: Request, env: Env, scope: string, claim: Uint8Array): Promise<Response | null> {
   const mode = attestMode(env, isLoopback(new URL(request.url).hostname));
   const evidence = readEvidence(request);
   if (mode === "off" || (evidence === undefined && mode !== "required")) return null;
@@ -66,7 +74,7 @@ async function admit(request: Request, env: Env, scope: string, claim: Uint8Arra
   return null;
 }
 
-function clientIP(request: Request): string {
+export function clientIP(request: Request): string {
   return request.headers.get("CF-Connecting-IP") ?? "unknown";
 }
 

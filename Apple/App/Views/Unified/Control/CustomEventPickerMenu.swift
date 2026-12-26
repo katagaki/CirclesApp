@@ -18,7 +18,7 @@ struct CustomEventPickerMenu: View {
             bottomReserve = 48.0
         }
         let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 170.0
+        let importFooterAndPadding: CGFloat = 212.0
         return min(320.0, max(120.0, available - importFooterAndPadding))
     }
 

@@ -21,6 +21,7 @@ struct SharedMapManifest: Codable, Sendable {
         var spaceSize: Int
         var supportsSubspaces: Bool
         var spaces: [Space]
+        var fingerprint: String?
     }
 
     struct Space: Codable, Sendable {
@@ -59,6 +60,8 @@ struct SharedMapManifest: Codable, Sendable {
     var days: [Day]
     var maps: [Map]
     var circles: [Circle]
+    var eventDate: String?
+    var source: String?
 }
 
 extension SharedMapManifest {

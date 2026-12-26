@@ -418,6 +418,12 @@ final class CustomEventStore {
         saveManifest()
     }
 
+    func setGalleryEntry(_ entry: CustomEventGalleryEntry?, for eventID: UUID) {
+        guard let index = events.firstIndex(where: { $0.id == eventID }) else { return }
+        events[index].galleryEntry = entry
+        saveManifest()
+    }
+
     func takeEventNumber() -> Int {
         defer { nextEventNumber += 1 }
         return nextEventNumber

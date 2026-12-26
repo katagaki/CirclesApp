@@ -20,6 +20,10 @@ struct URLSchemeHandlerModifier: ViewModifier {
                     unifier.openMapLink(address)
                     return
                 }
+                if let id = GalleryListing.id(in: url) {
+                    unifier.openGalleryMap(id: id)
+                    return
+                }
                 // Every buys-* link, the join link included, belongs to a feature that may
                 // be switched off; the rest of the schemes are unaffected.
                 if url.scheme == "circles-app", let host = url.host(),

@@ -6321,7 +6321,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 서클은 즐겨찾기와 맵에서 삭제됩니다."
+            "value": "이 서클은 즐겨찾기와 지도에서 삭제됩니다."
           }
         },
         "zh-Hans": {
@@ -6426,7 +6426,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서클을 추가하기 전에 먼저 맵을 가져오세요."
+            "value": "서클을 추가하기 전에 먼저 지도를 가져오세요."
           }
         },
         "zh-Hans": {
@@ -7861,7 +7861,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "+를 탭하여 이 맵에 서클을 추가하세요."
+            "value": "+를 탭하여 이 지도에 서클을 추가하세요."
           }
         },
         "zh-Hans": {
@@ -7874,6 +7874,706 @@
           "stringUnit": {
             "state": "translated",
             "value": "輕點 + 向此地圖新增社團。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Browse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse Map Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップギャラリーを見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도 갤러리 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览地图库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽地圖庫"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event Date"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開催日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개최일"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动日期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活動日期"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.GetOfficial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Official Map"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式マップを入手"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공식 지도 받기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取官方地图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得官方地圖"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maps You Still Need"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ必要なマップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 필요한 지도"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还需要的地图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還需要的地圖"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.NoMatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn't the same map. Get it from the official page and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のマップのようです。公式ページから入手して、もう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 지도가 아닙니다. 공식 페이지에서 받아 다시 시도하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是同一张地图。请从官方页面获取后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這不是同一張地圖。請從官方頁面取得後重試。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.OfficialFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the official map, then choose it here. The areas are added for you."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式マップを保存してからここで選ぶと、エリアが追加されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공식 지도를 저장한 다음 여기에서 선택하면 구역이 추가됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存官方地图，然后在此选择，即可添加区域。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存官方地圖，然後在此選擇，即可加入區域。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publish to Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ギャラリーに公開"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "갤러리에 공개"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布到地图库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "發佈到地圖庫"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Publish.Footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone can use the areas you marked. The map image and your circles aren't published."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録したエリアを誰でも使えるようになります。マップの画像とサークルは公開されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시한 구역을 누구나 사용할 수 있습니다. 지도 이미지와 서클은 공개되지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任何人都可以使用你标注的区域。地图图片和社团不会发布。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任何人都可以使用你標註的區域。地圖圖片和社團不會發佈。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ギャラリーから削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "갤러리에서 제거"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从地图库中移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從地圖庫中移除"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Remove.Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other people will no longer be able to get this map."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの人はこのマップを入手できなくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 사람이 더 이상 이 지도를 받을 수 없습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人将无法再获取此地图。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人將無法再取得此地圖。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official Map Page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式マップのページ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공식 지도 페이지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官方地图页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官方地圖頁面"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Source.Footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other people get the map from this page, so link to the organizer's site."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの人はこのページからマップを入手します。主催者のサイトを入力してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 사람은 이 페이지에서 지도를 받습니다. 주최 측 사이트를 입력하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人将从此页面获取地图，请填写主办方网站的链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人將從此頁面取得地圖，請填寫主辦單位網站的連結。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状況"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Status.Approved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공개 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发布"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已發佈"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Status.Pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Approval"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認待ち"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인 대기 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待批准"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待核准"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Status.Rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Approved"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認されませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인되지 않음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未获批准"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未獲核准"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Submit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submit for Approval"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認を申請"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인 요청"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交审核"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交審核"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.Submit.Footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maps appear in the gallery after they're approved."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認されるとギャラリーに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인되면 갤러리에 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图获批准后会显示在地图库中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地圖獲核准後會顯示在地圖庫中。"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.SubmitUpdate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submit Update"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新を申請"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 요청"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交更新"
+          }
+        }
+      }
+    },
+    "CustomEvents.Gallery.View": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View in Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ギャラリーで見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "갤러리에서 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在地图库中查看"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在地圖庫中檢視"
           }
         }
       }
@@ -8316,7 +9016,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵을 읽을 수 없음"
+            "value": "지도를 읽을 수 없음"
           }
         },
         "zh-Hans": {
@@ -8771,7 +9471,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 가져오기"
+            "value": "지도 가져오기"
           }
         },
         "zh-Hans": {
@@ -8806,7 +9506,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 %lld"
+            "value": "지도 %lld"
           }
         },
         "zh-Hans": {
@@ -8841,7 +9541,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가져온 맵 없음"
+            "value": "가져온 지도 없음"
           }
         },
         "zh-Hans": {
@@ -8876,7 +9576,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "행사장 맵 PDF나 사진을 가져오면 부스 위치를 자동으로 감지하고 서클을 추가할 수 있습니다."
+            "value": "행사장 지도 PDF나 사진을 가져오면 부스 위치를 자동으로 감지하고 서클을 추가할 수 있습니다."
           }
         },
         "zh-Hans": {
@@ -8911,7 +9611,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아래에서 행사 맵 PDF 또는 사진을 가져오세요."
+            "value": "아래에서 행사 지도 PDF 또는 사진을 가져오세요."
           }
         },
         "zh-Hans": {
@@ -9996,7 +10696,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맵 선택"
+            "value": "지도 선택"
           }
         },
         "zh-Hans": {
@@ -10276,7 +10976,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코미케 외 서클을 추가하려면 먼저 행사 맵 PDF나 사진을 가져오세요."
+            "value": "코미케 외 서클을 추가하려면 먼저 행사 지도 PDF나 사진을 가져오세요."
           }
         },
         "zh-Hans": {
@@ -10311,7 +11011,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 맵을 가져오세요"
+            "value": "먼저 지도를 가져오세요"
           }
         },
         "zh-Hans": {
@@ -19290,7 +19990,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 가져온 맵과 서클을 사용 중"
+            "value": "이 기기에 가져온 지도와 서클을 사용 중"
           }
         },
         "zh-Hans": {

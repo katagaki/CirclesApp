@@ -20,6 +20,10 @@ struct MapImportButtons: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+
+            BrowseGalleryAction()
+                .buttonStyle(.borderless)
+                .padding(.top, 6)
         }
         .controlSize(.large)
         .frame(maxWidth: 260)

@@ -24,7 +24,11 @@ struct SharedMapSheetsModifier: ViewModifier {
                 get: { host == activeHost ? unifier.sharedMapImportRequest : nil },
                 set: { if $0 == nil { unifier.sharedMapImportRequest = nil } }
             )) { request in
-                SharedMapImportSheet(request: request)
+                if case .gallery(let id) = request.source {
+                    GalleryImportSheet(id: id)
+                } else {
+                    SharedMapImportSheet(request: request)
+                }
             }
             .sheet(item: Binding(
                 get: { host == activeHost ? unifier.eventToShare : nil },

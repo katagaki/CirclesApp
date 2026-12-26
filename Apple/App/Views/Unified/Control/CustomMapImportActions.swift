@@ -47,6 +47,14 @@ struct CustomMapImportActions: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+
+            BrowseGalleryAction(onOpen: close)
+                .font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12.0)
+                .padding(.vertical, 10.0)
+                .contentShape(.rect)
+                .buttonStyle(.plain)
         }
         .padding(.horizontal, ControlMenuMetrics.padding - 4.0)
         .padding(.top, 8.0)
