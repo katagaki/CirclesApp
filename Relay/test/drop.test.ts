@@ -2,7 +2,7 @@ import { env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test"
 import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 import { ATTEST_HEADER, DROP_HEADER } from "../src/admission";
-import { MAX_DROP_BYTES, MAX_DROP_TTL_SECONDS } from "../src/drop";
+import { Drop, MAX_DROP_BYTES, MAX_DROP_TTL_SECONDS } from "../src/drop";
 import { attestInput, b64urlEncode, sha256 } from "../src/proto";
 import { appIdHash, assertion, assertionKeys } from "./attest";
 import { authKey, encodeJson, roomId } from "./client";
@@ -37,6 +37,7 @@ function send(method: string, id: string, options: Options = {}): Promise<Respon
 }
 
 const bytes = (text: string) => new TextEncoder().encode(text);
+const stored = async (id: string) => (await env.IMAGES.list({ prefix: `m/${id}/` })).objects.length;
 const stub = (id: string) => env.DROP.get(env.DROP.idFromName(id));
 
 describe("map drops", () => {
@@ -50,7 +51,7 @@ describe("map drops", () => {
     expect(await (await send("GET", id)).text()).toBe("second one");
     expect((await send("DELETE", id, { owner })).status).toBe(204);
     expect((await send("GET", id)).status).toBe(404);
-    expect(await env.IMAGES.get(`m/${id}`)).toBeNull();
+    expect(await stored(id)).toBe(0);
     expect((await send("DELETE", id, { owner })).status).toBe(404);
   });
 
@@ -74,9 +75,9 @@ describe("map drops", () => {
       await state.storage.put("drop", { ...record, expires: Date.now() - 1 });
     });
     expect((await send("GET", id)).status).toBe(404);
-    expect(await env.IMAGES.get(`m/${id}`)).not.toBeNull();
+    expect(await stored(id)).toBe(1);
     expect(await runDurableObjectAlarm(stub(id))).toBe(true);
-    expect(await env.IMAGES.get(`m/${id}`)).toBeNull();
+    expect(await stored(id)).toBe(0);
     await runInDurableObject(stub(id), async (_instance, state) => {
       expect((await state.storage.list()).size).toBe(0);
       expect(await state.storage.getAlarm()).toBeNull();
@@ -109,6 +110,134 @@ describe("map drops", () => {
     const fresh = roomId();
     expect((await send("PUT", fresh, { owner, body: bytes("cut"), length: 9, claim: { n: 9 } })).status).toBe(400);
     expect((await send("GET", fresh)).status).toBe(404);
+  });
+
+  function paused(state: DurableObjectState, id: string) {
+    let isPaused = false;
+    let reached!: () => void;
+    let release!: (fails?: boolean) => void;
+    const bucket = {
+      put: async (key: string, body: ReadableStream) => {
+        const data = await new Response(body).arrayBuffer();
+        if (isPaused) {
+          isPaused = false;
+          const gate = new Promise<boolean>((resolve) => { release = (fails = false) => resolve(fails); });
+          reached();
+          if (await gate) throw new Error("bucket timeout");
+        }
+        return env.IMAGES.put(key, data);
+      },
+      get: (key: string) => env.IMAGES.get(key),
+      delete: (keys: string | string[]) => env.IMAGES.delete(keys),
+    };
+    const drop = new Drop(state, { IMAGES: bucket as unknown as R2Bucket });
+    const direct = { ...local, DROP: { idFromName: () => id, get: () => drop } } as unknown as Env;
+    return {
+      drop, bucket, direct,
+      hold: async (options: Options) => {
+        const started = new Promise<void>((resolve) => { reached = resolve; });
+        isPaused = true;
+        const response = send("PUT", id, { ...options, env: direct });
+        await started;
+        return { response, release };
+      },
+      text: async () => {
+        const response = await send("GET", id, { env: direct });
+        return response.status === 200 ? response.text() : response.status;
+      },
+    };
+  }
+
+  for (const fails of [true, false]) {
+    it(`keeps a retry when the first upload ${fails ? "fails" : "finishes"} late`, async () => {
+      const id = roomId();
+      const owner = authKey();
+      await runInDurableObject(stub(id), async (_instance, state) => {
+        const relay = paused(state, id);
+        const first = await relay.hold({ owner, body: bytes("first") });
+        expect((await send("PUT", id, { owner, body: bytes("retry"), env: relay.direct })).status).toBe(204);
+        expect(await relay.text()).toBe("retry");
+        first.release(fails);
+        expect((await first.response).status).toBe(fails ? 400 : 204);
+        expect(await relay.text()).toBe("retry");
+        expect(await stored(id)).toBe(1);
+      });
+    });
+  }
+
+  it("keeps a deleted map deleted when its update finishes late", async () => {
+    const id = roomId();
+    const owner = authKey();
+    await runInDurableObject(stub(id), async (_instance, state) => {
+      const relay = paused(state, id);
+      await send("PUT", id, { owner, body: bytes("original"), env: relay.direct });
+      const update = await relay.hold({ owner, body: bytes("update") });
+      expect(await relay.text()).toBe("original");
+      expect((await send("DELETE", id, { owner, env: relay.direct })).status).toBe(204);
+      expect(await relay.text()).toBe(404);
+      update.release();
+      expect((await update.response).status).toBe(409);
+      expect(await relay.text()).toBe(404);
+      expect(await stored(id)).toBe(0);
+      expect(await state.storage.getAlarm()).toBeNull();
+    });
+  });
+
+  it("does not let an update from before a delete touch the map published after it", async () => {
+    const id = roomId();
+    const owner = authKey();
+    await runInDurableObject(stub(id), async (_instance, state) => {
+      const relay = paused(state, id);
+      const old = await relay.hold({ owner, body: bytes("old") });
+      expect((await send("DELETE", id, { owner, env: relay.direct })).status).toBe(204);
+      expect((await send("PUT", id, { owner, body: bytes("new"), env: relay.direct })).status).toBe(204);
+      old.release();
+      expect((await old.response).status).toBe(409);
+      expect(await relay.text()).toBe("new");
+    });
+  });
+
+  it("removes the expired map but lets the renewal in flight finish", async () => {
+    const id = roomId();
+    const owner = authKey();
+    await runInDurableObject(stub(id), async (_instance, state) => {
+      const relay = paused(state, id);
+      await send("PUT", id, { owner, body: bytes("original"), env: relay.direct });
+      const renewal = await relay.hold({ owner, body: bytes("renewed") });
+      const record = await state.storage.get<{ expires: number }>("drop");
+      await state.storage.put("drop", { ...record, expires: Date.now() - 1 });
+      await relay.drop.alarm();
+      expect(await relay.text()).toBe(404);
+      expect(await stored(id)).toBe(0);
+      expect(await state.storage.getAlarm()).toBeGreaterThan(Date.now());
+      renewal.release();
+      expect((await renewal.response).status).toBe(204);
+      expect(await relay.text()).toBe("renewed");
+    });
+  });
+
+  it("sweeps objects the bucket failed to delete, and uploads that never finished", async () => {
+    const id = roomId();
+    const owner = authKey();
+    await runInDurableObject(stub(id), async (_instance, state) => {
+      const relay = paused(state, id);
+      await send("PUT", id, { owner, body: bytes("map"), env: relay.direct });
+      const remove = vi.spyOn(relay.bucket, "delete").mockRejectedValueOnce(new Error("bucket timeout"));
+      expect((await send("DELETE", id, { owner, env: relay.direct })).status).toBe(204);
+      expect(remove).toHaveBeenCalledOnce();
+      expect(await relay.text()).toBe(404);
+      expect(await stored(id)).toBe(1);
+      const late = await relay.hold({ owner, body: bytes("late") });
+      for (const [key, upload] of await state.storage.list<{ sweep: number }>({ prefix: "upload:" })) {
+        await state.storage.put(key, { ...upload, sweep: 0 });
+      }
+      await relay.drop.alarm();
+      expect(await stored(id)).toBe(0);
+      late.release();
+      expect((await late.response).status).toBe(409);
+      expect(await stored(id)).toBe(0);
+      expect((await state.storage.list()).size).toBe(0);
+    });
   });
 
   it("limits uploads by address", async () => {
