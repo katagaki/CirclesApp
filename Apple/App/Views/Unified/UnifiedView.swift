@@ -92,15 +92,6 @@ struct UnifiedView: View {
                         .safeAreaPadding(.bottom, mapBottomPadding)
                 }
         }
-        .overlay {
-            switch unifier.presentedControlMenu {
-            case .date: DateSelectorMenu()
-            case .hall: HallMinimapMenu()
-            case .customEvent: CustomEventPickerMenu()
-            case .customMap: CustomMapPickerMenu()
-            case nil: EmptyView()
-            }
-        }
         .task {
             prepareTipKit()
             showReviewPromptIfLaunchedEnoughTimes()
@@ -151,6 +142,15 @@ struct UnifiedView: View {
                         Color.clear
                     }
                 }
+            }
+        }
+        .overlay {
+            switch unifier.presentedControlMenu {
+            case .date: DateSelectorMenu()
+            case .hall: HallMinimapMenu()
+            case .customEvent: CustomEventPickerMenu()
+            case .customMap: CustomMapPickerMenu()
+            case nil: EmptyView()
             }
         }
         .onChange(of: unifier.sheetPath) { _, newValue in
