@@ -30,26 +30,34 @@ struct CircleDetailHero: View {
                     displayedCutType: $displayedCutType
                 )
                 .frame(width: 120.0, height: 172.0)
-                .onTapGesture {
-                    guard !authenticator.isUsingWithoutAccount else { return }
-                    withAnimation(.smooth.speed(2.0)) {
+                .overlay {
+                    CircleDetailVisitToggle(circle: circle, canSwitchCuts: !authenticator.isUsingWithoutAccount)
+                }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 30).onEnded { value in
+                        let offset = value.translation
+                        guard abs(offset.width) > 1.5 * abs(offset.height) else { return }
                         toggleCutType()
-                    }
-                }
-                .overlay(alignment: .topLeading) {
-                    CircleDetailVisitToggle(circle: circle, size: 44.0)
-                }
+                    },
+                    isEnabled: !authenticator.isUsingWithoutAccount
+                )
                 if !authenticator.isUsingWithoutAccount {
-                    Group {
-                        switch displayedCutType {
-                        case .catalog:
-                            Text("Circles.Image.Catalog")
-                        case .web:
-                            Text("Circles.Image.Web")
+                    Button(action: toggleCutType) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.left.arrow.right")
+                            switch displayedCutType {
+                            case .catalog:
+                                Text("Circles.Image.Catalog")
+                            case .web:
+                                Text("Circles.Image.Web")
+                            }
                         }
+                        .font(.caption)
+                        .frame(width: 120)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(.borderless)
                 }
             }
 

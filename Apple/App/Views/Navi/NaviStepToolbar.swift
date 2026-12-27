@@ -26,7 +26,7 @@ struct NaviStepToolbar: ToolbarContent {
             }
             .disabled(!navigator.isFinished && (!isOnStep || navigator.stepIndex == 0))
             Button(
-                navigator.currentStep?.isArrival == true ? "Route.Skip" : "Route.Next",
+                "Route.Next",
                 systemImage: "chevron.forward"
             ) {
                 navigator.skip()

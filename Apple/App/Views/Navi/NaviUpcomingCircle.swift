@@ -6,6 +6,7 @@ import SwiftUI
 struct NaviUpcomingCircle: View {
 
     @Environment(Database.self) var database
+    @Environment(Navigator.self) var navigator
     @Environment(Favorites.self) var favorites
 
     let stop: RouteStop
@@ -53,8 +54,8 @@ struct NaviUpcomingCircle: View {
                     .lineLimit(3)
                 }
                 Spacer(minLength: 0.0)
-                if isArrival {
-                    NaviMarkVisitedButton()
+                if isArrival, let eventNumber = navigator.activeEventNumber {
+                    NaviVisitToggle(stop: stop, eventNumber: eventNumber)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 80.0, alignment: .topLeading)

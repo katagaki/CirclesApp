@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import TipKit
 import AXiS
 
 struct CircleDetailVisitToggle: View {
@@ -10,21 +11,23 @@ struct CircleDetailVisitToggle: View {
     @Query var visits: [CirclesVisitEntry]
 
     var circle: ComiketCircle
-    var size: CGFloat
+    let canSwitchCuts: Bool
 
     var currentVisit: CirclesVisitEntry? {
         visits.first(where: { $0.circleID == circle.id && $0.eventNumber == planner.activeEventNumber })
     }
 
     var body: some View {
+        let tip = CircleCutVisitTip(canSwitchCuts: canSwitchCuts)
         Color.clear
-            .frame(width: size, height: size)
             .contentShape(Rectangle())
             .onTapGesture {
                 toggleVisited()
+                tip.invalidate(reason: .actionPerformed)
             }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
+            .popoverTip(tip)
             .accessibilityLabel(currentVisit != nil ? "Shared.MarkNotVisited" : "Shared.MarkVisited")
             .sensoryFeedback(.impact(weight: .light), trigger: currentVisit != nil)
     }
@@ -36,7 +39,8 @@ struct CircleDetailVisitToggle: View {
             modelContext.insert(
                 CirclesVisitEntry(
                     eventNumber: planner.activeEventNumber,
-                    circleID: circle.id
+                    circleID: circle.id,
+                    visitDate: .now
                 )
             )
         }

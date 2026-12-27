@@ -27554,31 +27554,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap Next as you go. At each circle, tap Visited or Skip. You can do this on the Lock Screen too."
+            "value": "At each stop, turn on Visited to record your visit. Tap Next to continue. You can also use the Lock Screen controls."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「次へ」で進みます。サークルに着いたら「訪問済み」か「スキップ」を選びます。ロック画面からも操作できます。"
+            "value": "訪問したら「訪問済み」をオンにし、「次へ」で進みます。ロック画面からも操作できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "'다음'을 눌러 진행하세요. 서클에 도착하면 '방문 완료' 또는 '건너뛰기'를 누르세요. 잠금 화면에서도 조작할 수 있습니다."
+            "value": "방문한 곳에서 ‘방문 완료’를 켜고 ‘다음’을 눌러 진행하세요. 잠금 화면에서도 조작할 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点按“下一步”前进。到达社团后，点按“已到访”或“跳过”。也可在锁定屏幕上操作。"
+            "value": "到访后打开“已到访”，再轻点“下一步”继续。也可在锁定屏幕上操作。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點按「下一步」前進。到達社團後，點按「已到訪」或「略過」。也可在鎖定畫面上操作。"
+            "value": "到訪後開啟「已到訪」，再點一下「下一步」繼續。也可在鎖定畫面上操作。"
           }
         }
       }
@@ -30624,6 +30624,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "附件與寶藏"
+          }
+        }
+      }
+    },
+    "Tip.CircleCutVisit.Description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap again to undo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度タップすると未訪問に戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 탭하면 취소됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次轻点即可撤销。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再點一下即可復原。"
+          }
+        }
+      }
+    },
+    "Tip.CircleCutVisit.SwitchCuts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap again to undo. Swipe left or right to switch between catalog and web cuts."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度タップすると未訪問に戻せます。左右にスワイプすると、カタログ版とWeb版を切り替えられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 탭하면 취소됩니다. 좌우로 쓸어넘겨 카탈로그와 웹 버전을 전환하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次轻点即可撤销。左右轻扫可切换目录版和网页版。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再點一下即可復原。左右滑動可切換目錄版和網頁版。"
+          }
+        }
+      }
+    },
+    "Tip.CircleCutVisit.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the cut to mark a visit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カットをタップして訪問済みに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컷을 탭해 방문 완료로 표시"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点摊位图标记为已到访"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下攤位圖標記為已到訪"
           }
         }
       }
