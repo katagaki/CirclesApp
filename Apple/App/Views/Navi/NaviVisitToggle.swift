@@ -22,10 +22,18 @@ struct NaviVisitToggle: View {
     }
 
     var body: some View {
-        Toggle("Route.MarkVisited", isOn: Binding(get: { isVisited }, set: setVisited))
-            .toggleStyle(.switch)
-            .tint(Color("AccentColor"))
-            .font(.subheadline.weight(.semibold))
+        HStack(spacing: 8) {
+            Toggle("Route.MarkVisited", isOn: Binding(get: { isVisited }, set: setVisited))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(Color("AccentColor"))
+            Text("Route.MarkVisited")
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { setVisited(!isVisited) }
+                .accessibilityHidden(true)
+        }
     }
 
     private func setVisited(_ visited: Bool) {
