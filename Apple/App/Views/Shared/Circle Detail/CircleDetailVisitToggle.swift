@@ -3,7 +3,7 @@ import SwiftUI
 import TipKit
 import AXiS
 
-struct CircleDetailVisitToggle: View {
+struct CircleDetailVisitToggle<Swipe: Gesture>: View {
 
     @Environment(\.modelContext) var modelContext
     @Environment(Events.self) var planner
@@ -12,6 +12,7 @@ struct CircleDetailVisitToggle: View {
 
     var circle: ComiketCircle
     let canSwitchCuts: Bool
+    let swipe: Swipe
 
     var currentVisit: CirclesVisitEntry? {
         visits.first(where: { $0.circleID == circle.id && $0.eventNumber == planner.activeEventNumber })
@@ -21,18 +22,19 @@ struct CircleDetailVisitToggle: View {
         let tip = CircleCutVisitTip(canSwitchCuts: canSwitchCuts)
         Color.clear
             .contentShape(Rectangle())
-            .onTapGesture {
+            .simultaneousGesture(swipe.exclusively(before: TapGesture().onEnded {
                 toggleVisited()
-                tip.invalidate(reason: .actionPerformed)
-            }
+            }))
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { toggleVisited() }
             .popoverTip(tip)
             .accessibilityLabel(currentVisit != nil ? "Shared.MarkNotVisited" : "Shared.MarkVisited")
             .sensoryFeedback(.impact(weight: .light), trigger: currentVisit != nil)
     }
 
     func toggleVisited() {
+        CircleCutVisitTip(canSwitchCuts: canSwitchCuts).invalidate(reason: .actionPerformed)
         if let currentVisit {
             modelContext.delete(currentVisit)
         } else {
