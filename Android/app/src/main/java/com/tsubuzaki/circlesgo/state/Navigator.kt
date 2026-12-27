@@ -455,15 +455,16 @@ class Navigator(
         }
     }
 
-    fun markVisitedAndContinue() {
-        val stop = currentStop ?: return
-        val eventNumber = guideContext?.eventNumber ?: return
+    val activeEventNumber: Int? get() = guideContext?.eventNumber
+    val circleVisits get() = visitsState.visits
+    val boothVisits get() = corporate.visits
+
+    fun setVisited(stop: RouteStop, eventNumber: Int, visited: Boolean) {
         if (stop.isCorporate) {
-            corporate.setVisited(stop.circleID, eventNumber, true)
-        } else {
-            visitsState.markVisited(stop.circleID, eventNumber)
+            corporate.setVisited(stop.circleID, eventNumber, visited)
+        } else if (visitsState.isVisited(stop.circleID, eventNumber) != visited) {
+            visitsState.toggleVisit(stop.circleID, eventNumber)
         }
-        skip()
     }
 
     fun end() {

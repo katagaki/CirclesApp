@@ -318,7 +318,7 @@
     <string name="route_onboarding_origin_title">長押しで現在地を設定</string>
     <string name="route_onboarding_origin_message">マップを長押しして「現在地」を選択してください。設定しない場合は、出入口から出発します。</string>
     <string name="route_onboarding_steps_title">ボタンで一歩ずつ</string>
-    <string name="route_onboarding_steps_message">「次へ」で進みます。サークルに着いたら「訪問済み」か「スキップ」を選びます。</string>
+    <string name="route_onboarding_steps_message">訪問したら「訪問済み」をオンにし、「次へ」で進みます。</string>
     <string name="route_onboarding_detour_title">通れないときは迂回</string>
     <string name="route_onboarding_detour_message">先が通れないときは「迂回」をタップしてください。通路やホールを閉じるときは、マップを長押しします。通行止めは30分後に自動で解除されます。</string>
     <string name="route_onboarding_start">はじめる</string>

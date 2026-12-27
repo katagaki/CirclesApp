@@ -100,7 +100,7 @@ fun NaviUpcomingCircle(
                     Text(memo, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (isArrival) NaviMarkVisitedButton(navigator)
+            if (isArrival) NaviVisitToggle(stop, navigator)
         }
     }
 }

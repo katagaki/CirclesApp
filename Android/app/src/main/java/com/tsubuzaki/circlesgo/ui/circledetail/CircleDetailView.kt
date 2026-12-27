@@ -2,7 +2,6 @@ package com.tsubuzaki.circlesgo.ui.circledetail
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,9 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,7 +81,6 @@ import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.state.VisitsState
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPillSize
-import com.tsubuzaki.circlesgo.ui.shared.CircleCutImage
 import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
@@ -319,68 +315,13 @@ fun CircleDetailView(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Start
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val isPrivacyMode by selections.isPrivacyMode.collectAsState()
-                val showWebCuts by selections.showWebCuts.collectAsState()
-                val canToggleCut = !isDemo && authToken != null
-                var showWebCutInHero by remember(circle.id) {
-                    mutableStateOf(showWebCuts)
-                }
-                Box(
-                    modifier = Modifier
-                        .width(120.dp)
-                        .height(172.dp)
-                        .then(
-                            if (canToggleCut) {
-                                Modifier.clickable {
-                                    showWebCutInHero = !showWebCutInHero
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
-                ) {
-                    CircleCutImage(
-                        circle = circle,
-                        database = database,
-                        favorites = favorites,
-                        isPrivacyMode = isPrivacyMode,
-                        showWebCuts = showWebCutInHero && canToggleCut
-                    )
-                    // Invisible tap target over the checkmark corner that
-                    // toggles visited, like the iOS hero cut
-                    val haptics = LocalHapticFeedback.current
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .align(Alignment.TopStart)
-                            .clickable(
-                                interactionSource = remember {
-                                    MutableInteractionSource()
-                                },
-                                indication = null,
-                                onClickLabel = stringResource(R.string.mark_visited)
-                            ) {
-                                haptics.performHapticFeedback(
-                                    HapticFeedbackType.LongPress
-                                )
-                                visitsState.toggleVisit(
-                                    circle.id, events.displayedEventNumber
-                                )
-                            }
-                    )
-                }
-                if (canToggleCut) {
-                    Text(
-                        text = stringResource(
-                            if (showWebCutInHero) R.string.cut_web else R.string.cut_catalog
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
+            val isPrivacyMode by selections.isPrivacyMode.collectAsState()
+            val showWebCuts by selections.showWebCuts.collectAsState()
+            CircleDetailCut(
+                circle, database, favorites, isPrivacyMode, showWebCuts,
+                canSwitch = !isDemo && !isUsingWithoutAccount && authToken != null,
+                onVisit = { visitsState.toggleVisit(circle.id, events.displayedEventNumber) }
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 

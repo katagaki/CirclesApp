@@ -27,6 +27,7 @@ struct CircleCutImage: View {
     @State var cutImage: UIImage?
     @State var isWebCutLoaded: Bool = false
     @State private var shownCircleID: Int?
+    @State private var requestedCutType: CircleCutType = .catalog
 
     init(
         _ circle: ComiketCircle,
@@ -69,25 +70,23 @@ struct CircleCutImage: View {
         }
         .aspectRatio(180.0 / 256.0, contentMode: .fit)
         .overlay {
-            if database.hasCircleImage(circle.id) || favoriteColor() != nil {
-                let favoriteColor = favoriteColor()
+            let isVisited = showVisitStatus && visits.contains { $0.eventNumber == planner.activeEventNumber }
+            let favoriteColor = favoriteColor()
+            if isVisited || favoriteColor != nil {
                 Canvas { context, size in
-                    if let favoriteColor {
-                        let checkmarkSquareSize = 0.23 * size.width
-                        let checkmarkSquareOffset = 0.03 * size.width
-                        let checkmarkSquarePath = Path(
-                            CGRect(
-                                x: checkmarkSquareOffset,
-                                y: checkmarkSquareOffset,
-                                width: checkmarkSquareSize,
-                                height: checkmarkSquareSize
-                            )
+                    let checkmarkSquareSize = 0.23 * size.width
+                    let checkmarkSquareOffset = 0.03 * size.width
+                    let checkmarkSquarePath = Path(
+                        CGRect(
+                            x: checkmarkSquareOffset,
+                            y: checkmarkSquareOffset,
+                            width: checkmarkSquareSize,
+                            height: checkmarkSquareSize
                         )
-                        context.fill(checkmarkSquarePath, with: .color(favoriteColor.backgroundColor()))
-                    }
+                    )
+                    context.fill(checkmarkSquarePath, with: .color(favoriteColor?.backgroundColor() ?? .white))
 
-                    if showVisitStatus,
-                        !visits.filter({$0.eventNumber == planner.activeEventNumber}).isEmpty {
+                    if isVisited {
                         let checkmarkSize = 0.20 * size.width
                         let checkmarkOffset = 0.045 * size.width
                         if let checkmark = context.resolveSymbol(id: "checkmark") {
@@ -160,6 +159,7 @@ struct CircleCutImage: View {
             }
         }
         .onChange(of: cutType) { _, newValue in
+            requestedCutType = newValue
             switch newValue {
             case .catalog:
                 loadCatalogCut(force: true)
@@ -178,7 +178,7 @@ struct CircleCutImage: View {
         let circleID = circle.id
         Task {
             let image = await database.circleImageAsync(for: circleID)
-            if shownCircleID == circleID, force || cutImage == nil {
+            if shownCircleID == circleID, (force && requestedCutType == .catalog) || cutImage == nil {
                 cutImage = image
                 displayedCutType = .catalog
             }
@@ -186,6 +186,7 @@ struct CircleCutImage: View {
     }
 
     func prepareCutImage() {
+        requestedCutType = cutType
         shownCircleID = circle.id
         if authenticator.isUsingWithoutAccount {
             loadCatalogCut()
@@ -206,7 +207,7 @@ struct CircleCutImage: View {
             Task.detached {
                 try? await webCut(for: circleID, webCatalogID: webCatalogID) { image, data in
                     await MainActor.run {
-                        if let image, self.shownCircleID == circleID {
+                        if let image, self.shownCircleID == circleID, self.requestedCutType == .web {
                             self.cutImage = image
                             self.displayedCutType = .web
                             self.isWebCutLoaded = true

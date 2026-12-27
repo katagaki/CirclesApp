@@ -57,7 +57,8 @@ fun CircleCutImage(
     showSpaceName: Boolean = false,
     showDay: Boolean = false,
     isPrivacyMode: Boolean = false,
-    showWebCuts: Boolean = false
+    showWebCuts: Boolean = false,
+    onWebCutDisplayed: ((Boolean) -> Unit)? = null
 ) {
     val authenticator = LocalAuthenticator.current
     val webCutImageCache = LocalWebCutImageCache.current
@@ -119,6 +120,11 @@ fun CircleCutImage(
         }
     }
 
+    if (onWebCutDisplayed != null) {
+        LaunchedEffect(circle.id, webCutImageBitmap) {
+            onWebCutDisplayed(webCutImageBitmap != null)
+        }
+    }
     val imageBitmap = if (showWebCuts) webCutImageBitmap ?: catalogImageBitmap else catalogImageBitmap
 
     val wcIDMappedItems by favorites.wcIDMappedItems.collectAsState()
@@ -190,15 +196,13 @@ fun CircleCutImage(
                         .fillMaxSize()
                         .aspectRatio(180f / 256f)
                 ) {
-                    if (favoriteColor != null) {
-                        val squareSize = 0.23f * size.width
-                        val squareOffset = 0.03f * size.width
-                        drawRect(
-                            color = favoriteColor.backgroundColor(),
-                            topLeft = Offset(squareOffset, squareOffset),
-                            size = Size(squareSize, squareSize)
-                        )
-                    }
+                    val squareSize = 0.23f * size.width
+                    val squareOffset = 0.03f * size.width
+                    drawRect(
+                        color = favoriteColor?.backgroundColor() ?: Color.White,
+                        topLeft = Offset(squareOffset, squareOffset),
+                        size = Size(squareSize, squareSize)
+                    )
                     if (isVisited) {
                         val checkmarkSize = 0.20f * size.width
                         val checkmarkOffset = 0.045f * size.width
