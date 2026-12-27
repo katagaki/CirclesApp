@@ -12,6 +12,7 @@ struct CircleDetailHero: View {
     @State var currentCutType: CircleCutType = .catalog
     @State var displayedCutType: CircleCutType = .catalog
     @State var hasShownWebCutOnce: Bool = false
+    @State private var cutLabelID: UUID?
 
     @AppStorage(wrappedValue: false, "Customization.ShowWebCut") var showWebCut: Bool
 
@@ -19,46 +20,53 @@ struct CircleDetailHero: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12.0) {
-            VStack(alignment: .leading, spacing: 2.0) {
-                CircleCutImage(
-                    circle,
-                    in: namespace,
-                    cutType: currentCutType,
-                    forceReload: currentCutType == .web && !hasShownWebCutOnce,
-                    showSpaceName: .constant(false),
-                    showDay: .constant(false),
-                    displayedCutType: $displayedCutType
-                )
-                .frame(width: 120.0, height: 172.0)
-                .overlay {
-                    CircleDetailVisitToggle(circle: circle, canSwitchCuts: !authenticator.isUsingWithoutAccount)
-                }
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 30).onEnded { value in
-                        let offset = value.translation
-                        guard abs(offset.width) > 1.5 * abs(offset.height) else { return }
-                        toggleCutType()
-                    },
-                    isEnabled: !authenticator.isUsingWithoutAccount
-                )
-                if !authenticator.isUsingWithoutAccount {
-                    Button(action: toggleCutType) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.left.arrow.right")
-                            switch displayedCutType {
-                            case .catalog:
-                                Text("Circles.Image.Catalog")
-                            case .web:
-                                Text("Circles.Image.Web")
-                            }
+            CircleCutImage(
+                circle,
+                in: namespace,
+                cutType: currentCutType,
+                forceReload: currentCutType == .web && !hasShownWebCutOnce,
+                showSpaceName: .constant(false),
+                showDay: .constant(false),
+                displayedCutType: $displayedCutType
+            )
+            .frame(width: 120.0, height: 172.0)
+            .overlay {
+                CircleDetailVisitToggle(circle: circle, canSwitchCuts: !authenticator.isUsingWithoutAccount)
+                    .accessibilityActions {
+                        if !authenticator.isUsingWithoutAccount {
+                            Button(currentCutType == .catalog ? "Circles.Image.Web" : "Circles.Image.Catalog", action: toggleCutType)
                         }
-                        .font(.caption)
-                        .frame(width: 120)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.borderless)
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 30).onEnded { value in
+                    let offset = value.translation
+                    guard abs(offset.width) > 1.5 * abs(offset.height) else { return }
+                    toggleCutType()
+                },
+                isEnabled: !authenticator.isUsingWithoutAccount
+            )
+            .overlay(alignment: .bottom) {
+                if cutLabelID != nil {
+                    Text(displayedCutType == .catalog ? "Circles.Image.Catalog" : "Circles.Image.Web")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black, radius: 1)
+                        .shadow(color: .black.opacity(0.8), radius: 3, y: 1)
+                        .padding(.bottom, 8)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
                 }
+            }
+            .task(id: cutLabelID) {
+                guard cutLabelID != nil else { return }
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                } catch {
+                    return
+                }
+                withAnimation(.easeOut(duration: 0.2)) { cutLabelID = nil }
             }
 
             VStack(alignment: .leading, spacing: 8.0) {
@@ -101,10 +109,12 @@ struct CircleDetailHero: View {
         }
         .onChange(of: circle.id) {
             hasShownWebCutOnce = false
+            cutLabelID = nil
         }
     }
 
     func toggleCutType() {
+        cutLabelID = UUID()
         withAnimation(.smooth.speed(2.0)) {
             switch currentCutType {
             case .catalog:
