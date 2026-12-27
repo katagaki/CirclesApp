@@ -321,7 +321,7 @@
     <string name="route_onboarding_origin_title">Long-Press Where You Are</string>
     <string name="route_onboarding_origin_message">Long-press the map and choose You Are Here. Otherwise, the route starts from an entrance.</string>
     <string name="route_onboarding_steps_title">Step Through with Buttons</string>
-    <string name="route_onboarding_steps_message">Tap Next as you go. At each circle, tap Visited or Skip.</string>
+    <string name="route_onboarding_steps_message">At each stop, turn on Visited to record your visit. Tap Next to continue.</string>
     <string name="route_onboarding_detour_title">Detour Around Closures</string>
     <string name="route_onboarding_detour_message">Tap Detour when the way ahead is blocked, or long-press the map to close off an aisle or a hall. Closures reopen after 30 minutes.</string>
     <string name="route_onboarding_start">Get Started</string>

@@ -54,11 +54,7 @@ fun NaviStepToolbar(navigator: Navigator) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.route_previous))
         }
         FilledTonalButton(onClick = { navigator.skip() }, enabled = isOnStep) {
-            Text(
-                stringResource(
-                    if (navigator.currentStep?.isArrival == true) R.string.route_skip else R.string.route_next
-                )
-            )
+            Text(stringResource(R.string.route_next))
             Spacer(modifier = Modifier.width(4.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
         }
