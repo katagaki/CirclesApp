@@ -100,10 +100,10 @@ Deploy the updated clients together with the relay protocol change. Existing iOS
 | `GET /gallery?q=`, `GET /gallery/<id>` | Web pages in the reader's language |
 | `GET /gallery/<id>/<map>.svg`, `/gallery/<id>/preview.svg` | Drawings of the areas |
 | `POST /gallery/<id>/report` | Sends a report to the admin |
-| `GET /g.json?q=`, `GET /g/<id>.json` | Public JSON for the apps |
+| `GET /g?q=`, `GET /g/<id>.json` | Public JSON for the apps. The index also accepts `/g.json`. |
 | `PUT`, `GET`, `DELETE /g/<id>` with `X-Circles-Gallery` | Publish, check or withdraw, for the publisher's app only, attested like map links |
 
-Old browser links at `/g` and `/g/<id>` redirect to the corresponding gallery pages. Individual `/gallery/<id>` links can open the map in CiRCLES. The index and search stay in the browser.
+Old browser links at `/g` (with `Accept: text/html`) and `/g/<id>` redirect to the corresponding gallery pages. Individual `/gallery/<id>` links can open the map in CiRCLES. The index and search stay in the browser.
 
 Everything lives in one `Gallery` Durable Object. A new or updated map waits as a draft until it is approved, and an approved version stays up while its update waits.
 

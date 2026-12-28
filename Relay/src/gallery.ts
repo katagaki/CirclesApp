@@ -23,14 +23,18 @@ export async function routeGallery(request: Request, env: Env, url: URL): Promis
   if (id && part === "/report" && request.method === "POST") return report(request, env, id);
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
 
-  if (url.pathname === "/g" || url.pathname === "/gallery/" || (root === "g" && !part)) {
+  const apiIndex = url.pathname === "/g";
+  if ((apiIndex && request.headers.get("Accept")?.includes("text/html")) || url.pathname === "/gallery/" || (root === "g" && !part)) {
     const location = id ? `/gallery/${id}` : "/gallery";
     return new Response(null, { status: 308, headers: { Location: location + url.search, "Cache-Control": "no-store" } });
   }
-  if (url.pathname === "/gallery" || url.pathname === "/g.json") {
+  if (apiIndex || url.pathname === "/g.json" || url.pathname === "/gallery") {
     const query = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
     const entries = await galleryStore(env).list(query);
-    return url.pathname === "/gallery" ? listPage(lang, entries, query) : json({ maps: entries });
+    if (url.pathname === "/gallery") return listPage(lang, entries, query);
+    const response = json({ maps: entries });
+    if (apiIndex) response.headers.set("Vary", "Accept");
+    return response;
   }
   if (!id || (root === "gallery" && part === ".json")) return missingPage(lang);
   const live = await galleryStore(env).map(id);

@@ -102,6 +102,18 @@ describe("map gallery", () => {
     expect((await call(`/g/${id}.json`)).headers.get("Content-Type")).toContain("application/json");
   });
 
+  it("serves the JSON index directly at /g and keeps /g.json compatible", async () => {
+    const { id } = await publish("Summer Fest");
+    const index = await call("/g?q=summer");
+    expect(index.headers.get("Content-Type")).toContain("application/json");
+    expect(index.headers.get("Vary")).toBe("Accept");
+    const listing = await index.json();
+    expect(listing).toMatchObject({ maps: [{ id, name: "Summer Fest" }] });
+    expect(await (await call("/g.json?q=summer")).json()).toEqual(listing);
+    const all = await call("/g", { headers: { Accept: "application/json" } });
+    expect(await all.json()).toEqual(await (await call("/g.json")).json());
+  });
+
   it("redirects old bookmarks with their search and report state intact", async () => {
     const id = roomId();
     for (const [from, to] of [
@@ -109,7 +121,7 @@ describe("map gallery", () => {
       ["/gallery/", "/gallery"],
       [`/g/${id}?reported`, `/gallery/${id}?reported`],
     ]) {
-      const response = await call(from);
+      const response = await call(from, { headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" } });
       expect(response.status).toBe(308);
       expect(response.headers.get("Location")).toBe(to);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
