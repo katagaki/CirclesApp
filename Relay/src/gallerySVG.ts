@@ -56,7 +56,7 @@ export function mapSVG(map: GalleryPage, showsLabels: boolean): string {
   });
   const labels = showsLabels ? map.spaces.map((space, index) => label(space, boxes[index], frame.width / 500)) : null;
   return html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${Math.round(frame.x)} ${Math.round(frame.y)} ${Math.round(frame.width)} ${Math.round(frame.height)}">
-<style>path{fill-opacity:${showsLabels ? ".32" : ".75"};stroke-opacity:.9;stroke-width:${(map.spaceSize * 0.04).toFixed(1)}}text{font-family:system-ui,sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:#1c1c1e}@media(prefers-color-scheme:dark){text{fill:#f2f2f7}}</style>
+<style>path{fill-opacity:${showsLabels ? ".32" : ".75"};stroke-opacity:.9;stroke-width:${(map.spaceSize * 0.04).toFixed(1)}}text{cursor:default;-webkit-user-select:none;user-select:none;font-family:system-ui,sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:#1c1c1e}@media(prefers-color-scheme:dark){text{fill:#f2f2f7}}</style>
 ${[...paths].map(([color, path]) => html`<path fill="${color}" stroke="${color}" d="${path}"/>`)}
 ${labels}
 </svg>`.value;

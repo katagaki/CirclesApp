@@ -1,7 +1,8 @@
 import type { AttestEnv } from "./attest";
 import { type Language, language } from "./language";
 
-export const APP_STORE = "https://apps.apple.com/app/id6504527248";
+export const APP_STORE_ID = "6504527248";
+const APP_STORE = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 interface Strings {
   title: string;

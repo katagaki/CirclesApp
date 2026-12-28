@@ -116,6 +116,22 @@ describe("map gallery", () => {
     }
   });
 
+  it("leads with search and uses Safari's app banner for public pages only", async () => {
+    const { id } = await publish("Gallery Fes");
+    const list = await (await call("/gallery?q=Fes")).text();
+    expect(list).toContain('<title>Map Gallery</title>');
+    expect(list).toContain('<meta name="apple-itunes-app" content="app-id=6504527248">');
+    expect(list).toContain('<main aria-label="Map Gallery"><form class="search"');
+    expect(list).not.toMatch(/<header>|<h1>|apps\.apple\.com/);
+    const detail = await (await call(`/gallery/${id}?reported`)).text();
+    expect(detail).toContain(`<meta name="apple-itunes-app" content="app-id=6504527248, app-argument=https://circles.ktgk.app/gallery/${id}">`);
+    expect(detail).toContain("<h1>Gallery Fes</h1>");
+    expect(detail).not.toContain("apps.apple.com");
+    const review = await (await call("/admin", { headers: admin })).text();
+    expect(review).not.toContain("apple-itunes-app");
+    expect(review).not.toContain("user-select: none");
+  });
+
   it("keeps the approved version up while an update waits or is rejected", async () => {
     const { id, key } = await publish("Old Name");
     await owner("PUT", id, key, sample("New Name"));

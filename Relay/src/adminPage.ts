@@ -4,6 +4,8 @@ import type { PendingMap, Report } from "./galleryStore";
 import { html } from "./html";
 
 const STYLE = `
+a:hover { text-decoration: underline; }
+button { cursor: pointer; }
 section { margin-top: 2.25rem; }
 article { padding-block: 1.25rem; border-top: 1px solid var(--separator); }
 article h3 { margin-bottom: .15rem; }
