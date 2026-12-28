@@ -1,4 +1,4 @@
-import { type Hello, readGalleryClaim, rejection } from "./admission";
+import { GALLERY_HEADER, type Hello, readGalleryClaim, rejection } from "./admission";
 import { checkClaim, ownerKey } from "./drop";
 import { type GalleryMap, MAX_GALLERY_BYTES, readGalleryMap } from "./galleryMap";
 import { detailPage, listPage, missingPage } from "./galleryPages";
@@ -7,7 +7,7 @@ import type { Gallery } from "./galleryStore";
 import { admit, clientIP, type Env } from "./index";
 import { language } from "./language";
 
-const ENTRY = /^\/g\/([0-9a-f]{32})(\.json|\/report|\/preview\.svg|\/\d{1,8}\.svg)?$/;
+const ENTRY = /^\/(g|gallery)\/([0-9a-f]{32})(\.json|\/report|\/preview\.svg|\/\d{1,8}\.svg)?$/;
 const MAX_FORM_BYTES = 8 * 1024;
 
 export function galleryStore(env: Env): DurableObjectStub<Gallery> {
@@ -16,21 +16,25 @@ export function galleryStore(env: Env): DurableObjectStub<Gallery> {
 
 export async function routeGallery(request: Request, env: Env, url: URL): Promise<Response> {
   const lang = language(request.headers.get("Accept-Language"));
-  const entry = ENTRY.exec(url.pathname);
-  const [id, part] = [entry?.[1], entry?.[2]];
-  if (id && !part && (request.method === "PUT" || request.method === "DELETE" || readGalleryClaim(request))) {
+  const [, root, id, part] = ENTRY.exec(url.pathname) ?? [];
+  if (root === "g" && !part && (request.method === "PUT" || request.method === "DELETE" || request.headers.has(GALLERY_HEADER))) {
     return routeOwner(request, env, id);
   }
   if (id && part === "/report" && request.method === "POST") return report(request, env, id);
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
 
-  if (url.pathname === "/g" || url.pathname === "/g.json") {
+  if (url.pathname === "/g" || url.pathname === "/gallery/" || (root === "g" && !part)) {
+    const location = id ? `/gallery/${id}` : "/gallery";
+    return new Response(null, { status: 308, headers: { Location: location + url.search, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/gallery" || url.pathname === "/g.json") {
     const query = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
     const entries = await galleryStore(env).list(query);
-    return url.pathname === "/g" ? listPage(lang, entries, query) : json({ maps: entries });
+    return url.pathname === "/gallery" ? listPage(lang, entries, query) : json({ maps: entries });
   }
-  const live = id ? await galleryStore(env).map(id) : null;
-  if (!id || !live) return part === ".json" ? rejection(404, "unknown", "no such map") : missingPage(lang);
+  if (!id || (root === "gallery" && part === ".json")) return missingPage(lang);
+  const live = await galleryStore(env).map(id);
+  if (!live) return part === ".json" ? rejection(404, "unknown", "no such map") : missingPage(lang);
   if (part === ".json") return json(live);
   const map = JSON.parse(live) as GalleryMap;
   if (!part) return detailPage(lang, id, map, url.searchParams.has("reported"));
@@ -73,7 +77,7 @@ async function report(request: Request, env: Env, id: string): Promise<Response>
   if (!reason) return new Response("bad request", { status: 400 });
   if (await isLimited(request, env, "report")) return new Response("too many reports", { status: 429 });
   await galleryStore(env).report(id, reason);
-  return redirect(`/g/${id}?reported`);
+  return redirect(`/gallery/${id}?reported`);
 }
 
 export async function readForm(request: Request): Promise<URLSearchParams | null> {

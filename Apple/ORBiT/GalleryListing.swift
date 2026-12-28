@@ -22,8 +22,10 @@ public struct GalleryListing: Codable, Hashable, Sendable {
         ownerKey = SharedBuysCrypto.randomNonce(count: 32)
     }
 
-    /// Reads the map ID from `circles-app://gallery?i=<id>`.
     public static func id(in url: URL) -> String? {
+        if url.scheme == "https", url.host() == "circles.ktgk.app" {
+            return url.path().wholeMatch(of: /\/gallery\/([0-9a-f]{32})/).map { String($0.1) }
+        }
         guard url.scheme == "circles-app", url.host() == "gallery",
               let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                   .queryItems?.first(where: { $0.name == "i" })?.value,

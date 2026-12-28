@@ -93,15 +93,17 @@ Deploy the updated clients together with the relay protocol change. Existing iOS
 
 ## Map gallery
 
-`/g` is a public, server-rendered website of custom maps people have published: the event name, date, areas and their names, and a link to the organiser's official map. It never holds the map image, circles or notes; `galleryMap.ts` rebuilds every upload from known fields. Readers get the official map themselves, and the app lines the areas up with it using the small fingerprint stored with each map.
+`/gallery` shows the event name, date, areas and their names, and a link to the organiser's official map. The gallery never holds the map image, circles or notes. `galleryMap.ts` rebuilds every upload from known fields. Readers get the official map themselves, and the app lines the areas up with it using the small fingerprint stored with each map.
 
 | Path | What it returns |
 | --- | --- |
-| `GET /g?q=`, `GET /g/<id>` | Web pages, in the reader's language |
-| `GET /g.json?q=`, `GET /g/<id>.json` | The same as JSON, public, for a future native gallery |
-| `GET /g/<id>/<map>.svg`, `/preview.svg` | Drawings of the areas |
-| `POST /g/<id>/report` | Sends a report to the admin |
+| `GET /gallery?q=`, `GET /gallery/<id>` | Web pages in the reader's language |
+| `GET /gallery/<id>/<map>.svg`, `/gallery/<id>/preview.svg` | Drawings of the areas |
+| `POST /gallery/<id>/report` | Sends a report to the admin |
+| `GET /g.json?q=`, `GET /g/<id>.json` | Public JSON for the apps |
 | `PUT`, `GET`, `DELETE /g/<id>` with `X-Circles-Gallery` | Publish, check or withdraw, for the publisher's app only, attested like map links |
+
+Old browser links at `/g` and `/g/<id>` redirect to the corresponding gallery pages. Individual `/gallery/<id>` links can open the map in CiRCLES. The index and search stay in the browser.
 
 Everything lives in one `Gallery` Durable Object. A new or updated map waits as a draft until it is approved, and an approved version stays up while its update waits.
 

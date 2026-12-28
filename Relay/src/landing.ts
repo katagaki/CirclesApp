@@ -108,7 +108,10 @@ export function appSiteAssociation(env: AttestEnv): Response {
     applinks: {
       details: [{
         appIDs: [`${env.APP_ATTEST_TEAM_ID}.${env.APP_ATTEST_BUNDLE_ID}`],
-        components: [{ "/": "/m/*", "#": "?".repeat(22) }],
+        components: [
+          { "/": "/m/*", "#": "?".repeat(22) },
+          { "/": `/gallery/${"?".repeat(32)}` },
+        ],
       }],
     },
   });
