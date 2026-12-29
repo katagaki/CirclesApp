@@ -135,7 +135,7 @@ struct GuideMapCanvas: View {
                     }
                 }
                 .compositingGroup()
-                .opacity(0.6)
+                .opacity(0.8)
 
                 if let rect = targetRect {
                     let stopColor = OnHandColor(value: guide.colorValue).background

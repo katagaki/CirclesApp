@@ -52,7 +52,7 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                         drawPath(path(leg), if (index < currentStop) passed else accent.copy(alpha = 0.35f), style = round(lineWidth))
                     }
                 }
-                drawContext.canvas.saveLayer(size.toRect(), Paint().apply { alpha = 0.6f })
+                drawContext.canvas.saveLayer(size.toRect(), Paint().apply { alpha = 0.8f })
                 route.legs.getOrNull(currentStop)?.let { leg ->
                     drawPath(path(leg), Color.Black.copy(alpha = 0.15f), style = round(lineWidth * 2.3f))
                     drawPath(path(leg), Color.White, style = round(lineWidth * 1.9f))
@@ -67,16 +67,16 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                         )
                     )
                 }
+                drawContext.canvas.restore()
                 route.outsidePaths.forEach { walk ->
                     drawPath(
-                        path(walk), accent,
+                        path(walk), accent.copy(alpha = 0.6f),
                         style = round(
                             lineWidth * 0.9f,
                             PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.3f, lineWidth * 1.2f))
                         )
                     )
                 }
-                drawContext.canvas.restore()
             }
             val closureEffect = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.6f, lineWidth * 0.4f))
             closureLines.forEach { line ->

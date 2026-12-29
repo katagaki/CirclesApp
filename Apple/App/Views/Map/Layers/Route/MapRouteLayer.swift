@@ -41,14 +41,14 @@ struct MapRouteLayer: View {
                             .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 0.45, lineCap: .round, lineJoin: .round,
                                                                dash: [lineWidth * 0.2, lineWidth * 0.9]))
                     }
-                    ForEach(Array(route.outsidePaths.enumerated()), id: \.offset) { _, walk in
-                        polyline(walk)
-                            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
-                                                                     lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
-                    }
                 }
                 .compositingGroup()
-                .opacity(0.6)
+                .opacity(0.8)
+                ForEach(Array(route.outsidePaths.enumerated()), id: \.offset) { _, walk in
+                    polyline(walk)
+                        .stroke(Color.accentColor.opacity(0.6), style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
+                                                                 lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
+                }
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
                     MapRouteStopBadge(
                         number: index + 1,
