@@ -13,8 +13,11 @@ struct FavoritesCorporateGrid: View {
     let onSelect: (CorporateBooth) -> Void
     let onDoubleTap: ((CorporateBooth) -> Void)?
 
+    @State var width: CGFloat = 0.0
+
     var gridItems: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: gridSpacing), count: max(1, columns - 1))
+        let count = GridDisplayMode.displayedColumns(max(1, columns - 1), width: width)
+        return Array(repeating: GridItem(.flexible(), spacing: gridSpacing), count: count)
     }
 
     var groupedBooths: [(WebCatalogColor, [CorporateBooth])] {
@@ -48,6 +51,7 @@ struct FavoritesCorporateGrid: View {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     @ViewBuilder

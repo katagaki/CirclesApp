@@ -10,6 +10,7 @@ struct CircleList: View {
     var namespace: Namespace.ID
     var onSelect: ((ComiketCircle) -> Void)
     var onDoubleTap: ((ComiketCircle) -> Void)?
+    var corporateGrid: FavoritesCorporateGrid?
 
     @Environment(\.displayScale) var displayScale
 
@@ -22,7 +23,7 @@ struct CircleList: View {
     }
 
     var body: some View {
-        ScrollView {
+        CircleCollectionScrollView(corporateGrid: corporateGrid) {
             PinchZoomList(
                 level: modes.firstIndex(of: displayMode) ?? 0,
                 rowHeights: modes.map { $0.rowHeight + 1.0 / displayScale },

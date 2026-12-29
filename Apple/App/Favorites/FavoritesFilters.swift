@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import SwiftUI
 
 let filteredColorsKey = "Favorites.FilteredColors"
 let filteredHallsKey = "Favorites.FilteredHalls"
@@ -29,15 +28,15 @@ final class FavoritesFilters: ObservableObject {
         self.colors = Set(defaults.array(forKey: filteredColorsKey) as? [Int] ?? [])
         self.halls = Set(defaults.array(forKey: filteredHallsKey) as? [Int] ?? [])
     }
-}
 
-struct FavoritesFiltersKey: @preconcurrency EnvironmentKey {
-    @MainActor static let defaultValue = FavoritesFilters()
-}
-
-extension EnvironmentValues {
-    var favoritesFilters: FavoritesFilters {
-        get { self[FavoritesFiltersKey.self] }
-        set { self[FavoritesFiltersKey.self] = newValue }
+    static func corporateItems(
+        _ items: [Int: CorporateFavoriteItem],
+        isCorporate: Bool,
+        halls: Set<Int>,
+        colors: Set<Int>
+    ) -> [Int: CorporateFavoriteItem] {
+        guard isCorporate || halls.contains(corporateHallID) else { return [:] }
+        guard !colors.isEmpty else { return items }
+        return items.filter { colors.contains($0.value.color.rawValue) }
     }
 }
