@@ -8,7 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,8 +48,11 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
 
             if (route != null) {
                 route.legs.forEachIndexed { index, leg ->
-                    drawPath(path(leg), if (index < currentStop) passed else accent.copy(alpha = 0.35f), style = round(lineWidth))
+                    if (index != currentStop) {
+                        drawPath(path(leg), if (index < currentStop) passed else accent.copy(alpha = 0.35f), style = round(lineWidth))
+                    }
                 }
+                drawContext.canvas.saveLayer(size.toRect(), Paint().apply { alpha = 0.6f })
                 route.legs.getOrNull(currentStop)?.let { leg ->
                     drawPath(path(leg), Color.Black.copy(alpha = 0.15f), style = round(lineWidth * 2.3f))
                     drawPath(path(leg), Color.White, style = round(lineWidth * 1.9f))
@@ -71,6 +76,7 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                         )
                     )
                 }
+                drawContext.canvas.restore()
             }
             val closureEffect = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.6f, lineWidth * 0.4f))
             closureLines.forEach { line ->
