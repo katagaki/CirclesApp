@@ -15,6 +15,7 @@ import com.tsubuzaki.circlesgo.wayfinding.PlannedRoute
 import com.tsubuzaki.circlesgo.wayfinding.RouteAction
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosure
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosureLine
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 import com.tsubuzaki.circlesgo.wayfinding.RouteHall
 import com.tsubuzaki.circlesgo.wayfinding.RoutePlanner
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
@@ -200,7 +201,24 @@ class Navigator(
         priorityRequest = null
     }
 
+    var requestedDestination by mutableStateOf<RouteDestination?>(null)
+        private set
+
+    /** Kept here because the Guide tab is rebuilt when the map it waits for is a corporate one. */
+    var pendingDestination by mutableStateOf<RouteDestination?>(null)
+
+    fun requestDirections(destination: RouteDestination) {
+        pendingDestination = null
+        requestedDestination = destination
+    }
+
+    fun clearRequestedDestination() {
+        requestedDestination = null
+    }
+
     fun start(guideContext: GuideContext) {
+        val step = currentStep
+        if (step != null && (isFinished || !step.isStart)) origin = currentLocation
         this.guideContext = guideContext
         savedSession = null
         remainingStopIDs = null
@@ -310,7 +328,8 @@ class Navigator(
         }
     }
 
-    private var openMapKey: String? = null
+    var openMapKey by mutableStateOf<String?>(null)
+        private set
 
     /**
      * A route only makes sense on the map it was planned on, so opening another map ends it
@@ -743,9 +762,9 @@ class Navigator(
 
         private const val CORPORATE_MAP_KEY_PREFIX = "corporate-"
 
-        private fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
+        fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
 
-        private fun corporateMapKey(eventNumber: Int): String = "$CORPORATE_MAP_KEY_PREFIX$eventNumber"
+        fun corporateMapKey(eventNumber: Int): String = "$CORPORATE_MAP_KEY_PREFIX$eventNumber"
 
         private val LayoutCatalogMapping.opensSideways: Boolean
             get() = layoutType != LayoutType.A_ON_TOP && layoutType != LayoutType.A_ON_BOTTOM

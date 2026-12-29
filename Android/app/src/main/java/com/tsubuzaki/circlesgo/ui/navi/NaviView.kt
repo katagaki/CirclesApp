@@ -49,6 +49,7 @@ import com.tsubuzaki.circlesgo.ui.route.RouteSafetyAlert
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteNoStopsCard
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,7 +89,6 @@ fun NaviView(
 
     var searchTerm by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ComiketCircle>?>(null) }
-    var pendingDestination by remember { mutableStateOf<ComiketCircle?>(null) }
     var isOnboardingPresented by remember { mutableStateOf(false) }
     var pendingMode by remember { mutableStateOf<Navigator.Mode?>(null) }
     var pendingGo by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -199,22 +199,35 @@ fun NaviView(
         }
     }
 
-    fun startDirections(circle: ComiketCircle) {
-        val webCatalogID = circle.extendedInformation?.webCatalogID ?: return
-        searchTerm = ""
-        results = null
-        if (layouts.values.any { webCatalogID in it }) {
-            routeDirectly(webCatalogID)
-            return
+    fun isShowing(destination: RouteDestination): Boolean = when (destination) {
+        is RouteDestination.Circle -> {
+            val webCatalogID = destination.circle.extendedInformation?.webCatalogID
+            val map = selectedMap
+            val date = selectedDate
+            !isCorporate && map != null && date != null &&
+                navigator.openMapKey == Navigator.mapKey(map.id, date.id) &&
+                layouts.values.any { webCatalogID in it }
         }
-        pendingDestination = circle
+        is RouteDestination.Booth ->
+            isCorporateGuide && navigator.openMapKey == Navigator.corporateMapKey(eventNumber)
+    }
+
+    fun routeDirectly(destination: RouteDestination) {
+        when (destination) {
+            is RouteDestination.Circle ->
+                destination.circle.extendedInformation?.webCatalogID?.let { routeDirectly(it) }
+            is RouteDestination.Booth -> routeDirectly(destination.booth.id)
+        }
+    }
+
+    fun openMap(circle: ComiketCircle) {
         scope.launch {
             val fetcher = DataFetcher(database.getTextDatabase())
             val mapID = fetcher.mapID(circle.blockID)
             val map = withContext(Dispatchers.IO) { database.maps().firstOrNull { it.id == mapID } }
             val date = withContext(Dispatchers.IO) { database.dates().firstOrNull { it.id == circle.day } }
             if (map == null || date == null) {
-                pendingDestination = null
+                navigator.pendingDestination = null
                 return@launch
             }
             selections.setMap(map)
@@ -222,12 +235,32 @@ fun NaviView(
         }
     }
 
-    LaunchedEffect(layouts) {
-        val destination = pendingDestination ?: return@LaunchedEffect
-        val webCatalogID = destination.extendedInformation?.webCatalogID ?: return@LaunchedEffect
-        if (layouts.values.none { webCatalogID in it }) return@LaunchedEffect
-        pendingDestination = null
-        routeDirectly(webCatalogID)
+    fun startDirections(destination: RouteDestination) {
+        searchTerm = ""
+        results = null
+        navigator.pendingDestination = null
+        if (isShowing(destination)) {
+            routeDirectly(destination)
+            return
+        }
+        navigator.pendingDestination = destination
+        when (destination) {
+            is RouteDestination.Circle -> openMap(destination.circle)
+            is RouteDestination.Booth -> selections.setIsCorporate(true)
+        }
+    }
+
+    LaunchedEffect(navigator.requestedDestination) {
+        val destination = navigator.requestedDestination ?: return@LaunchedEffect
+        navigator.clearRequestedDestination()
+        go { startDirections(destination) }
+    }
+
+    LaunchedEffect(navigator.pendingDestination, navigator.openMapKey, layouts, isCorporateGuide) {
+        val destination = navigator.pendingDestination ?: return@LaunchedEffect
+        if (!isShowing(destination)) return@LaunchedEffect
+        navigator.pendingDestination = null
+        routeDirectly(destination)
     }
 
     LaunchedEffect(navigator.isActive) {
@@ -315,7 +348,7 @@ fun NaviView(
                     displayMode = gridSize,
                     database = database,
                     favorites = favorites,
-                    onSelect = { startDirections(it) }
+                    onSelect = { startDirections(RouteDestination.Circle(it)) }
                 )
             } else {
                 CircleList(
@@ -323,7 +356,7 @@ fun NaviView(
                     displayMode = listSize,
                     database = database,
                     favorites = favorites,
-                    onSelect = { startDirections(it) }
+                    onSelect = { startDirections(RouteDestination.Circle(it)) }
                 )
             }
             return@Column

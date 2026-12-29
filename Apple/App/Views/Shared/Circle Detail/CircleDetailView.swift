@@ -63,6 +63,14 @@ struct CircleDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
             }
+            if circle.extendedInformation != nil, circle.spaceName() != nil {
+                Section {
+                    DirectionsButton(destination: .circle(circle))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
+                }
+            }
             ForEach(visibleSections) { section in
                 sectionContent(for: section)
             }

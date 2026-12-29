@@ -84,6 +84,8 @@ import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPillSize
 import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
+import com.tsubuzaki.circlesgo.ui.shared.DirectionsButton
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
@@ -362,6 +364,14 @@ fun CircleDetailView(
                     )
                 }
             }
+        }
+
+        if (webCatalogID != null && circle.spaceName() != null && !isUsingWithoutAccount) {
+            DirectionsButton(
+                destination = RouteDestination.Circle(circle),
+                unifier = unifier,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+            )
         }
 
         HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))

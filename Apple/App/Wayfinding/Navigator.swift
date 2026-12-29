@@ -54,6 +54,9 @@ final class Navigator {
     var priorityCounts: [WebCatalogColor: Int] = [:]
     var chosenPriority: [WebCatalogColor]?
     var priorityDismissals: Int = 0
+    var requestedDestination: RouteDestination?
+    /// The map on screen, set once any route left over from the previous one has ended.
+    var openMapID: String?
 
     @ObservationIgnored private var context: Context?
     @ObservationIgnored private var remainingStopIDs: Set<Int>?
@@ -137,6 +140,9 @@ final class Navigator {
     }
 
     func start(_ context: Context, database: Database) {
+        if route != nil, let step = currentStep, isFinished || !step.isStart {
+            origin = currentLocation
+        }
         self.context = context
         savedSession = nil
         remainingStopIDs = nil

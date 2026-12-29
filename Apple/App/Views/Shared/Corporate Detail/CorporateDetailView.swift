@@ -13,6 +13,7 @@ struct CorporateDetailView: View {
     let booth: CorporateBooth
 
     @State var links: [CorporateLink] = []
+    @State var isOnMap: Bool = false
     @State var buysViewerImage: UIImage?
     @State var isEditingBuys: Bool = false
     @State var sharedAssigningItem: SharedBuyItem?
@@ -25,6 +26,14 @@ struct CorporateDetailView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
+            }
+            if isOnMap {
+                Section {
+                    DirectionsButton(destination: .booth(booth))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
+                }
             }
             if sharedBuys.isFeatureEnabled {
                 CircleDetailBuysSection(
@@ -84,7 +93,15 @@ struct CorporateDetailView: View {
         }
         .task(id: booth.id) {
             links = database.corporateLinks(forBooth: booth.id)
+            isOnMap = !boothRects.isEmpty
         }
+    }
+
+    var boothRects: [CGRect] {
+        guard let area = database.corporateMaps().first?.area else { return [] }
+        return database.corporateLayouts(inArea: area)
+            .filter { $0.boothID == booth.id }
+            .map(\.rect)
     }
 
     func showOnMap() {
@@ -92,11 +109,7 @@ struct CorporateDetailView: View {
             unifier.selectedDetent = .height(360)
         }
         selections.isCorporate = true
-        let rects = database.corporateMaps().first.map {
-            database.corporateLayouts(inArea: $0.area)
-                .filter { $0.boothID == booth.id }
-                .map(\.rect)
-        } ?? []
+        let rects = boothRects
         guard let first = rects.first else { return }
         let bounds = rects.dropFirst().reduce(first) { $0.union($1) }
         Task {

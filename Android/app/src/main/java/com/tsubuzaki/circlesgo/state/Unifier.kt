@@ -177,6 +177,12 @@ class Unifier {
         _panelStack.value = listOf(PanelDestination.Tabs)
     }
 
+    fun openGuide() {
+        clearSheetContent()
+        setCurrentPath(UnifiedPath.NAVI)
+        requestSheetCollapse()
+    }
+
     fun setIsSearchActive(value: Boolean) {
         _isSearchActive.value = value
     }

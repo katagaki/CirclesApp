@@ -52,6 +52,8 @@ import com.tsubuzaki.circlesgo.state.HighlightData
 import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
+import com.tsubuzaki.circlesgo.ui.shared.DirectionsButton
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.InfoSection
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
@@ -165,6 +167,9 @@ fun CorporateDetailView(
                 isVisited = isVisited,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            if (floor?.layouts?.any { it.boothID == booth.id } == true) {
+                DirectionsButton(destination = RouteDestination.Booth(booth), unifier = unifier)
+            }
             if (isVisited) {
                 FilledTonalButton(
                     onClick = { corporate.setVisited(booth.id, eventNumber, false) },

@@ -118,6 +118,7 @@ struct MapView: View {
                 navigator.clearClosures()
             }
             loadedMapID = newID
+            navigator.openMapID = newID
             if let map = selections.map {
                 navigator.loadHalls(inMap: map.id, database: database)
             }

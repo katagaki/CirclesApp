@@ -27,6 +27,7 @@ struct NaviView: View {
     @State var results: [ComiketCircle]?
     @State var corporateResults: [CorporateBooth]?
     @State var pendingDestination: ComiketCircle?
+    @State var pendingBooth: CorporateBooth?
     @State var isOnboardingPresented: Bool = false
     @State var pendingGo: (() -> Void)?
     @State var isSafetyAlertPresented: Bool = false
@@ -135,6 +136,17 @@ struct NaviView: View {
                   mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) else { return }
             pendingDestination = nil
             routeDirectly(to: webCatalogID)
+        }
+        .onChange(of: navigator.requestedDestination, initial: true) {
+            guard let destination = navigator.requestedDestination else { return }
+            navigator.requestedDestination = nil
+            go { startDirections(to: destination) }
+        }
+        .onChange(of: navigator.openMapID) {
+            guard let booth = pendingBooth else { return }
+            pendingBooth = nil
+            guard selections.isCorporate else { return }
+            startDirections(to: booth)
         }
         .alert(
             "Route.SafetyAlert.Title",
@@ -297,6 +309,22 @@ struct NaviView: View {
         }
     }
 
+    func startDirections(to destination: RouteDestination) {
+        pendingDestination = nil
+        pendingBooth = nil
+        switch destination {
+        case .circle(let circle):
+            startDirections(to: circle)
+        case .booth(let booth):
+            if selections.isCorporate {
+                startDirections(to: booth)
+            } else {
+                pendingBooth = booth
+                selections.isCorporate = true
+            }
+        }
+    }
+
     func startDirections(to booth: CorporateBooth) {
         searchTerm = ""
         isSearchActive = false
@@ -309,7 +337,7 @@ struct NaviView: View {
         guard let webCatalogID = circle.extendedInformation?.webCatalogID else { return }
         searchTerm = ""
         isSearchActive = false
-        if mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) {
+        if !selections.isCorporate, mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) {
             routeDirectly(to: webCatalogID)
         } else {
             pendingDestination = circle

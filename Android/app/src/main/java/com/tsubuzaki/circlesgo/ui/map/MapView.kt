@@ -118,7 +118,7 @@ fun MapView(
     LaunchedEffect(selectedDate, selectedMap) {
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
-        navigator?.enterMap("${date.id}-${map.id}")
+        navigator?.enterMap(Navigator.mapKey(map.id, date.id))
         navigator?.loadHalls(map.id)
     }
 

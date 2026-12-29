@@ -80,7 +80,7 @@ fun CorporateMapView(
             }
             mapper.setScrollToPosition(PointF(bounds.centerX(), bounds.centerY()))
         }
-        navigator?.enterMap("corporate-$eventNumber")
+        navigator?.enterMap(Navigator.corporateMapKey(eventNumber))
         navigator?.loadCorporateMap(eventNumber, currentFloor, booths)
         navigator?.resumeCorporate(eventNumber, currentFloor, booths)
     }
