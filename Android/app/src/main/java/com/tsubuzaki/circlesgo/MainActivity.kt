@@ -16,7 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
@@ -167,10 +167,10 @@ class MainActivity : ComponentActivity() {
                         if (buys != null && buys.isGuest) {
                             GuestView(session = buys)
                         } else if (isDemoActive) {
-                            var hasTriggeredDemoLoad by rememberSaveable {
+                            var hasTriggeredDemoLoad by remember {
                                 mutableStateOf(false)
                             }
-                            var previousDemoEventNumber by rememberSaveable {
+                            var previousDemoEventNumber by remember {
                                 mutableStateOf<Int?>(null)
                             }
 
@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         } else {
-                            var hasTriggeredInitialLoad by rememberSaveable {
+                            var hasTriggeredInitialLoad by remember {
                                 mutableStateOf(false)
                             }
 
@@ -287,7 +287,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             val activeEvent by events.activeEvent.collectAsState()
-                            var previousActiveEventNumber by rememberSaveable {
+                            var previousActiveEventNumber by remember {
                                 mutableStateOf<Int?>(
                                     null
                                 )
