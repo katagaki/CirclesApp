@@ -17,7 +17,7 @@ struct GuideExampleWindow: View {
                         .scaleEffect(compact ? 0.61 : max(0.74, screenWidth / 580))
                         .offset(x: CGFloat(2 - step) * 42, y: compact ? 25 : -28)
                 }
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 HStack {
                     Image(systemName: ["arrow.turn.up.left", "arrow.up", "arrow.turn.up.right"][step - 1])
                         .font(.system(size: 16, weight: .bold))
@@ -34,6 +34,7 @@ struct GuideExampleWindow: View {
                 }
                 .padding(10)
                 .background(.regularMaterial)
+                Color.black.opacity(0.32)
                 HStack(spacing: 20) {
                     control(-1)
                     Image(systemName: "pause.fill")
@@ -43,7 +44,6 @@ struct GuideExampleWindow: View {
                 .font(.system(size: 23, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.black.opacity(0.32))
             }
             .opacity(compact ? 1 : 0)
             .allowsHitTesting(compact)
