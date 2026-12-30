@@ -58,12 +58,14 @@ import com.tsubuzaki.circlesgo.state.VisitsState
 import com.tsubuzaki.circlesgo.ui.login.LoginView
 import com.tsubuzaki.circlesgo.ui.theme.CirclesGoTheme
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysHost
+import com.tsubuzaki.circlesgo.state.GuidePictureInPicture
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysLiveUpdateService
 import com.tsubuzaki.circlesgo.sharedbuys.SharedBuysSession
 import com.tsubuzaki.circlesgo.ui.guest.GuestView
 import com.tsubuzaki.circlesgo.ui.shared.CorporateDownloadDialog
 import com.tsubuzaki.circlesgo.ui.shared.DataUpdateFailedDialog
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuysDebugScreen
+import com.tsubuzaki.circlesgo.ui.navi.pip.GuidePipHost
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedView
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private var sharedBuys: SharedBuysSession? = null
     private var unifierState: Unifier? = null
     private var demoStateHolder: DemoState? = null
+    private var guidePictureInPicture: GuidePictureInPicture? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +125,9 @@ class MainActivity : ComponentActivity() {
         val hasDeepLink = intent.data?.scheme == "circles-app" || intent.data?.host == "circles.ktgk.app"
         sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
+        val pictureInPicture = GuidePictureInPicture(this, navigator)
+        pictureInPicture.register()
+        guidePictureInPicture = pictureInPicture
 
         val isRedelivered = savedInstanceState != null ||
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
@@ -155,193 +161,196 @@ class MainActivity : ComponentActivity() {
                         SharedBuysDebugScreen(buys) { buys.isDebugVisible = false }
                         return@CompositionLocalProvider
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        val isAuthenticating by auth.isAuthenticating.collectAsState()
-                        val isUsingWithoutAccount by auth.isUsingWithoutAccount.collectAsState()
-                        val isReady by auth.isReady.collectAsState()
-                        val token by auth.token.collectAsState()
+                    val darkenMapInDarkMode by selections.darkenMapInDarkMode.collectAsState()
+                    GuidePipHost(pictureInPicture, navigator, darkenMapInDarkMode) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            val isAuthenticating by auth.isAuthenticating.collectAsState()
+                            val isUsingWithoutAccount by auth.isUsingWithoutAccount.collectAsState()
+                            val isReady by auth.isReady.collectAsState()
+                            val token by auth.token.collectAsState()
 
-                        // Checked before the login branch, since a guest has no account to sign in with.
-                        if (buys != null && buys.isGuest) {
-                            GuestView(session = buys)
-                        } else if (isDemoActive) {
-                            var hasTriggeredDemoLoad by rememberSaveable {
-                                mutableStateOf(false)
-                            }
-                            var previousDemoEventNumber by rememberSaveable {
-                                mutableStateOf<Int?>(null)
-                            }
-
-                            LaunchedEffect(Unit) {
-                                if (!hasTriggeredDemoLoad) {
-                                    hasTriggeredDemoLoad = true
-                                    val target = demoState.selectedDataset
-                                    previousDemoEventNumber = target
-                                    dataManager.reloadDemoData(target)
+                            // Checked before the login branch, since a guest has no account to sign in with.
+                            if (buys != null && buys.isGuest) {
+                                GuestView(session = buys)
+                            } else if (isDemoActive) {
+                                var hasTriggeredDemoLoad by rememberSaveable {
+                                    mutableStateOf(false)
                                 }
-                            }
+                                var previousDemoEventNumber by rememberSaveable {
+                                    mutableStateOf<Int?>(null)
+                                }
 
-                            val demoActiveEvent by events.activeEvent.collectAsState()
-                            LaunchedEffect(demoActiveEvent) {
-                                val currentNumber = demoActiveEvent?.number
-                                if (currentNumber != null && hasTriggeredDemoLoad) {
-                                    if (previousDemoEventNumber != null &&
-                                        previousDemoEventNumber != currentNumber
-                                    ) {
-                                        previousDemoEventNumber = currentNumber
-                                        dataManager.reloadDemoData(currentNumber)
-                                    } else {
-                                        previousDemoEventNumber = currentNumber
+                                LaunchedEffect(Unit) {
+                                    if (!hasTriggeredDemoLoad) {
+                                        hasTriggeredDemoLoad = true
+                                        val target = demoState.selectedDataset
+                                        previousDemoEventNumber = target
+                                        dataManager.reloadDemoData(target)
                                     }
                                 }
-                            }
 
-                            UnifiedView(
-                                unifier = unifier,
-                                mapper = mapper,
-                                database = database,
-                                selections = selections,
-                                events = events,
-                                favorites = favorites,
-                                catalogCache = catalogCache,
-                                oasis = oasis,
-                                favoritesAPI = favoritesAPI,
-                                authenticator = auth,
-                                buysCache = buysCache,
-                                visitsState = visitsState,
-                                attachmentsCache = attachmentsCache,
-                                onLogout = {
-                                    hasTriggeredDemoLoad = false
-                                    previousDemoEventNumber = null
-                                    // Drop everything the demo session created:
-                                    // its databases, event list, and selections
-                                    demoState.reset()
-                                    database.delete()
-                                    database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
-                                    buysCache.clearAll()
-                                    visitsState.clearAll()
-                                    attachmentsCache.clearAll()
-                                    corporate.clearAll()
-                                    favorites.reset()
-                                    selections.resetSelections()
-                                    events.reset()
-                                    catalogCache.invalidate()
-                                    unifier.clearSheetContent()
-                                    unifier.close()
+                                val demoActiveEvent by events.activeEvent.collectAsState()
+                                LaunchedEffect(demoActiveEvent) {
+                                    val currentNumber = demoActiveEvent?.number
+                                    if (currentNumber != null && hasTriggeredDemoLoad) {
+                                        if (previousDemoEventNumber != null &&
+                                            previousDemoEventNumber != currentNumber
+                                        ) {
+                                            previousDemoEventNumber = currentNumber
+                                            dataManager.reloadDemoData(currentNumber)
+                                        } else {
+                                            previousDemoEventNumber = currentNumber
+                                        }
+                                    }
                                 }
-                            )
-                        } else if (!isReady) {
-                            return@Surface
-                        } else if (isUsingWithoutAccount) {
-                            val customRevision by customEvents.revision.collectAsState()
-                            val activeCustomId by customEvents.activeEventId.collectAsState()
-                            LaunchedEffect(activeCustomId, customRevision) {
-                                dataManager.reloadCustomEvent(customEvents)
-                            }
 
-                            UnifiedView(
-                                unifier = unifier,
-                                mapper = mapper,
-                                database = database,
-                                selections = selections,
-                                events = events,
-                                favorites = favorites,
-                                catalogCache = catalogCache,
-                                oasis = oasis,
-                                favoritesAPI = favoritesAPI,
-                                authenticator = auth,
-                                buysCache = buysCache,
-                                visitsState = visitsState,
-                                attachmentsCache = attachmentsCache,
-                                onLogout = {
-                                    events.displayCatalog()
-                                    database.reset()
-                                    favorites.reset()
-                                    selections.resetSelections()
-                                    catalogCache.invalidate()
-                                    unifier.clearSheetContent()
-                                    unifier.close()
-                                    auth.exitWithoutAccount()
-                                }
-                            )
-                        } else if (isAuthenticating || token == null) {
-                            LoginView(
-                                authURL = { auth.authURL },
-                                onWithoutAccountTapped = {
-                                    if (buys?.isGuest == true) buys.exitGuestMode()
-                                    auth.enterWithoutAccount()
-                                }
-                            )
-                        } else {
-                            var hasTriggeredInitialLoad by rememberSaveable {
-                                mutableStateOf(false)
-                            }
-
-                            LaunchedEffect(isReady, isAuthenticating, token) {
-                                if (isReady && !isAuthenticating && token != null && !hasTriggeredInitialLoad) {
-                                    hasTriggeredInitialLoad = true
-                                    dataManager.reloadData(shouldResetSelections = false)
-                                }
-                            }
-
-                            val activeEvent by events.activeEvent.collectAsState()
-                            var previousActiveEventNumber by rememberSaveable {
-                                mutableStateOf<Int?>(
-                                    null
+                                UnifiedView(
+                                    unifier = unifier,
+                                    mapper = mapper,
+                                    database = database,
+                                    selections = selections,
+                                    events = events,
+                                    favorites = favorites,
+                                    catalogCache = catalogCache,
+                                    oasis = oasis,
+                                    favoritesAPI = favoritesAPI,
+                                    authenticator = auth,
+                                    buysCache = buysCache,
+                                    visitsState = visitsState,
+                                    attachmentsCache = attachmentsCache,
+                                    onLogout = {
+                                        hasTriggeredDemoLoad = false
+                                        previousDemoEventNumber = null
+                                        // Drop everything the demo session created:
+                                        // its databases, event list, and selections
+                                        demoState.reset()
+                                        database.delete()
+                                        database.useStoreDirectory(CatalogDatabase.DEFAULT_STORE)
+                                        buysCache.clearAll()
+                                        visitsState.clearAll()
+                                        attachmentsCache.clearAll()
+                                        corporate.clearAll()
+                                        favorites.reset()
+                                        selections.resetSelections()
+                                        events.reset()
+                                        catalogCache.invalidate()
+                                        unifier.clearSheetContent()
+                                        unifier.close()
+                                    }
                                 )
-                            }
+                            } else if (!isReady) {
+                                return@Surface
+                            } else if (isUsingWithoutAccount) {
+                                val customRevision by customEvents.revision.collectAsState()
+                                val activeCustomId by customEvents.activeEventId.collectAsState()
+                                LaunchedEffect(activeCustomId, customRevision) {
+                                    dataManager.reloadCustomEvent(customEvents)
+                                }
 
-                            LaunchedEffect(activeEvent) {
-                                val currentNumber = activeEvent?.number
-                                if (currentNumber != null) {
-                                    if (previousActiveEventNumber != null && previousActiveEventNumber != currentNumber) {
-                                        dataManager.reloadData(shouldResetSelections = true)
+                                UnifiedView(
+                                    unifier = unifier,
+                                    mapper = mapper,
+                                    database = database,
+                                    selections = selections,
+                                    events = events,
+                                    favorites = favorites,
+                                    catalogCache = catalogCache,
+                                    oasis = oasis,
+                                    favoritesAPI = favoritesAPI,
+                                    authenticator = auth,
+                                    buysCache = buysCache,
+                                    visitsState = visitsState,
+                                    attachmentsCache = attachmentsCache,
+                                    onLogout = {
+                                        events.displayCatalog()
+                                        database.reset()
+                                        favorites.reset()
+                                        selections.resetSelections()
+                                        catalogCache.invalidate()
+                                        unifier.clearSheetContent()
+                                        unifier.close()
+                                        auth.exitWithoutAccount()
                                     }
-                                    previousActiveEventNumber = currentNumber
+                                )
+                            } else if (isAuthenticating || token == null) {
+                                LoginView(
+                                    authURL = { auth.authURL },
+                                    onWithoutAccountTapped = {
+                                        if (buys?.isGuest == true) buys.exitGuestMode()
+                                        auth.enterWithoutAccount()
+                                    }
+                                )
+                            } else {
+                                var hasTriggeredInitialLoad by rememberSaveable {
+                                    mutableStateOf(false)
                                 }
-                            }
 
-                            UnifiedView(
-                                unifier = unifier,
-                                mapper = mapper,
-                                database = database,
-                                selections = selections,
-                                events = events,
-                                favorites = favorites,
-                                catalogCache = catalogCache,
-                                oasis = oasis,
-                                favoritesAPI = favoritesAPI,
-                                authenticator = auth,
-                                buysCache = buysCache,
-                                visitsState = visitsState,
-                                attachmentsCache = attachmentsCache,
-                                onLogout = {
-                                    hasTriggeredInitialLoad = false
-                                    database.delete()
-                                    webCutImageCache.clear()
-                                    favoritesCache.clear()
-                                    buysCache.clearAll()
-                                    visitsState.clearAll()
-                                    attachmentsCache.clearAll()
-                                    corporate.clearAll()
-                                    buys?.forgetIdentity()
-                                    favorites.reset()
-                                    selections.wipeAll()
-                                    events.reset()
-                                    unifier.close()
-                                    auth.resetAuthentication()
+                                LaunchedEffect(isReady, isAuthenticating, token) {
+                                    if (isReady && !isAuthenticating && token != null && !hasTriggeredInitialLoad) {
+                                        hasTriggeredInitialLoad = true
+                                        dataManager.reloadData(shouldResetSelections = false)
+                                    }
                                 }
-                            )
 
-                            val dataUpdateRequest by unifier.dataUpdateRequest.collectAsState()
-                            LaunchedEffect(dataUpdateRequest) {
-                                if (dataUpdateRequest > 0) dataManager.updateData()
+                                val activeEvent by events.activeEvent.collectAsState()
+                                var previousActiveEventNumber by rememberSaveable {
+                                    mutableStateOf<Int?>(
+                                        null
+                                    )
+                                }
+
+                                LaunchedEffect(activeEvent) {
+                                    val currentNumber = activeEvent?.number
+                                    if (currentNumber != null) {
+                                        if (previousActiveEventNumber != null && previousActiveEventNumber != currentNumber) {
+                                            dataManager.reloadData(shouldResetSelections = true)
+                                        }
+                                        previousActiveEventNumber = currentNumber
+                                    }
+                                }
+
+                                UnifiedView(
+                                    unifier = unifier,
+                                    mapper = mapper,
+                                    database = database,
+                                    selections = selections,
+                                    events = events,
+                                    favorites = favorites,
+                                    catalogCache = catalogCache,
+                                    oasis = oasis,
+                                    favoritesAPI = favoritesAPI,
+                                    authenticator = auth,
+                                    buysCache = buysCache,
+                                    visitsState = visitsState,
+                                    attachmentsCache = attachmentsCache,
+                                    onLogout = {
+                                        hasTriggeredInitialLoad = false
+                                        database.delete()
+                                        webCutImageCache.clear()
+                                        favoritesCache.clear()
+                                        buysCache.clearAll()
+                                        visitsState.clearAll()
+                                        attachmentsCache.clearAll()
+                                        corporate.clearAll()
+                                        buys?.forgetIdentity()
+                                        favorites.reset()
+                                        selections.wipeAll()
+                                        events.reset()
+                                        unifier.close()
+                                        auth.resetAuthentication()
+                                    }
+                                )
+
+                                val dataUpdateRequest by unifier.dataUpdateRequest.collectAsState()
+                                LaunchedEffect(dataUpdateRequest) {
+                                    if (dataUpdateRequest > 0) dataManager.updateData()
+                                }
+
+                                CorporateDownloadDialog(dataManager = dataManager)
+                                DataUpdateFailedDialog(dataManager = dataManager)
                             }
-
-                            CorporateDownloadDialog(dataManager = dataManager)
-                            DataUpdateFailedDialog(dataManager = dataManager)
                         }
                     }
 
@@ -491,8 +500,14 @@ class MainActivity : ComponentActivity() {
         if (requestCode == BLUETOOTH_PERMISSION_REQUEST) sharedBuys?.startBluetooth()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        guidePictureInPicture?.enterIfNeeded()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        guidePictureInPicture?.unregister()
         authenticator?.teardownReachability()
         // The session outlives the activity, so only an idle one is released.
         val buys = sharedBuys

@@ -261,6 +261,8 @@
     <string name="tab_navi">ナビ</string>
     <string name="navi_modes">巡り方を選択</string>
     <string name="navi_go">出発</string>
+    <string name="navi_picture_in_picture">ピクチャ イン ピクチャ</string>
+    <string name="navi_picture_in_picture_footer">ナビ中に他のアプリに切り替えると、現在の案内を小さなウィンドウで表示し続けます。</string>
     <string name="navi_planning">経路を探しています…</string>
     <string name="navi_finished_title">お疲れ様でした</string>
     <string name="navi_buys_mine">自分の宝物</string>

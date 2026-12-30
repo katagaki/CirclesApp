@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.state
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -112,6 +113,8 @@ class Navigator(
         private set
     var hidesSafetyAlert by mutableStateOf(false)
         private set
+    var showsPictureInPicture by mutableStateOf(false)
+        private set
 
     private var guideContext: GuideContext? = null
     private var remainingStopIDs: Set<Int>? = null
@@ -130,6 +133,7 @@ class Navigator(
                     GuideSession.load(context)
                 )
             }
+            showsPictureInPicture = prefs.getBoolean(SHOWS_PICTURE_IN_PICTURE_KEY, false)
             hasSeenOnboarding = seen
             hidesSafetyAlert = hides
             savedSession = session
@@ -181,6 +185,11 @@ class Navigator(
     fun setHidesSafetyAlert() {
         hidesSafetyAlert = true
         prefs.edit { putBoolean(HIDES_SAFETY_ALERT_KEY, true) }
+    }
+
+    fun changeShowsPictureInPicture(shows: Boolean) {
+        showsPictureInPicture = shows
+        prefs.edit { putBoolean(SHOWS_PICTURE_IN_PICTURE_KEY, shows) }
     }
 
     var storedColorOrder: String
@@ -452,6 +461,17 @@ class Navigator(
         } else if (route != null && !isFinished) {
             isFinished = true
             persist()
+        }
+    }
+
+    /** The map the route was planned on, in the same pixels as its points. */
+    suspend fun activeMapImage(): Bitmap? = withContext(Dispatchers.IO) {
+        val guide = guideContext ?: return@withContext null
+        val floor = guide.corporateFloor
+        if (floor != null) {
+            database.corporate.mapImage(floor.map.area)
+        } else {
+            guide.hall?.let { database.mapImage(it.value, guide.day, true) }
         }
     }
 
@@ -736,6 +756,7 @@ class Navigator(
         private const val PREFS_NAME = "route_prefs"
         private const val HAS_SEEN_ONBOARDING_KEY = "Route.HasSeenOnboarding"
         private const val HIDES_SAFETY_ALERT_KEY = "Route.HidesSafetyAlert"
+        private const val SHOWS_PICTURE_IN_PICTURE_KEY = "Guide.ShowsPictureInPicture"
         private const val COLOR_PRIORITY_KEY = "Route.ColorPriority"
         private const val COLOR_EXCLUDED_KEY = "Route.ColorExcluded"
 
