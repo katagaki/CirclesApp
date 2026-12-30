@@ -8,7 +8,9 @@ final class CircleTools {
 
     static let showsMapShortcutKey = "CircleTools.ShowMapShortcut"
 
-    var activeTool: CircleTool?
+    var activeTool: CircleTool? {
+        didSet { DoubleTapVisitTip.isLocationMakerOpen = activeTool == .location }
+    }
     var pendingTool: CircleTool?
 
     func open(_ tool: CircleTool, closing unifier: Unifier) {

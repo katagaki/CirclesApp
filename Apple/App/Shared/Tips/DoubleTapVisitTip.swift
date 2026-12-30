@@ -2,6 +2,12 @@ import Foundation
 import TipKit
 
 struct DoubleTapVisitTip: Tip {
+    @Parameter(.transient) static var isLocationMakerOpen: Bool = false
+
+    var rules: [Rule] {
+        #Rule(Self.$isLocationMakerOpen) { $0 == false }
+    }
+
     var title: Text {
         Text("Tip.DoubleTapVisit.Title")
     }
