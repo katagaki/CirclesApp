@@ -18,6 +18,18 @@ struct MapPanelLayoutTests {
         #expect(portrait.expandedFrame(state).width == MapPanelLayout.sideWidth)
     }
 
+    @Test func panelClearsTheToolbarOnUnfoldedDuo() {
+        let size = CGSize(width: 867, height: 635)
+        let controlBottom: CGFloat = 70
+        let layout = MapPanelLayout(size, controlBottom: controlBottom)
+        for placement in [MapPanelPlacement.automatic, .left, .right, .floating] {
+            let state = MapPanelState(placement: placement, anchor: .zero)
+            #expect(layout.expandedFrame(state).minY - controlBottom == 12)
+        }
+        #expect(layout.bounds.maxY == MapPanelLayout(size).bounds.maxY)
+        #expect(MapPanelLayout(size).bounds.minY == 56)
+    }
+
     @Test func minimizeTargetIsConcentricWithCorner() {
         let centerInset = MapPanelLayout.targetInset + MapPanelLayout.targetSize / 2
         #expect(centerInset == MapPanelLayout.cornerRadius)

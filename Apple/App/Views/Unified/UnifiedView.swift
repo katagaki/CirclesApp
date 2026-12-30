@@ -115,7 +115,7 @@ struct UnifiedView: View {
                 GeometryReader { reader in
                     let layout = MapPanelLayout(
                         reader.size,
-                        controlCenter: unifier.controlFrame.midY - reader.frame(in: .global).minY
+                        controlBottom: unifier.controlFrame.maxY - reader.frame(in: .global).minY
                     )
                     MovableMapPanel(layout: layout)
                         .onChange(of: layout, initial: true) { _, value in

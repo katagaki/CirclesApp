@@ -26,9 +26,9 @@ struct MapPanelLayout: Equatable {
     let viewport: CGSize
     let bounds: CGRect
 
-    init(_ size: CGSize, controlCenter: CGFloat = 22) {
+    init(_ size: CGSize, controlBottom: CGFloat = 0) {
         viewport = size
-        let top = (22...46).contains(controlCenter) ? controlCenter + 34 : 56
+        let top = max(56, controlBottom + 12)
         bounds = CGRect(
             x: Self.margin,
             y: top,
