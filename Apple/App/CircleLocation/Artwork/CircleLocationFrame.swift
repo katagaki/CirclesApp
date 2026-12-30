@@ -1,9 +1,12 @@
 import CoreGraphics
 
 struct CircleLocationFrame {
+    static let ringStrokeWidth: CGFloat = 9
+
     let transform: CGAffineTransform
     let target: CGRect
     let highlight: CGRect
+    let ring: CGRect
     let tip: CGPoint
     let callout: CGRect
 
@@ -23,8 +26,27 @@ struct CircleLocationFrame {
         )
         target = space.applying(transform)
         highlight = map.highlight.applying(transform)
+        let radius = (hypot(target.width, target.height) + Self.ringStrokeWidth) / 2 - 1
+        ring = CGRect(x: target.midX - radius, y: target.midY - radius, width: radius * 2, height: radius * 2)
         tip = CGPoint(x: tipX, y: top - 1)
         callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: top - 83 - height, width: 464, height: height)
+    }
+
+    func labelArea(in cell: CGRect) -> CGRect {
+        let area = cell.insetBy(dx: 3, dy: 2)
+        guard cell != target else { return area }
+        let clearance = Self.ringStrokeWidth / 2 + 2.5
+        let overlap = area.intersection(ring.insetBy(dx: -clearance, dy: -clearance))
+        guard !overlap.isEmpty else { return area }
+        if (overlap.minY...overlap.maxY).contains(target.midY) {
+            let edge: CGRectEdge = cell.midX < target.midX ? .maxXEdge : .minXEdge
+            return area.divided(atDistance: overlap.width, from: edge).remainder
+        }
+        if (overlap.minX...overlap.maxX).contains(target.midX) {
+            let edge: CGRectEdge = cell.midY < target.midY ? .maxYEdge : .minYEdge
+            return area.divided(atDistance: overlap.height, from: edge).remainder
+        }
+        return area
     }
 
     func isCovered(_ rect: CGRect) -> Bool {

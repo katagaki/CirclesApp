@@ -98,7 +98,7 @@ struct CircleLocationFloor: View {
         var context = context
         let rect = cell.rect
         let selected = cell.space.layout == map.target.layout
-        let outline = Path(roundedRect: rect.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 6)
+        let outline = Path(rect.insetBy(dx: 1.5, dy: 1.5))
         let tint = inTargetBlock ? CircleLocationArtwork.blue : CircleLocationArtwork.ink
         context.fill(outline, with: .color(.white))
         if selected {
@@ -115,10 +115,16 @@ struct CircleLocationFloor: View {
             .foregroundStyle(selected ? CircleLocationArtwork.ink : tint.opacity(inTargetBlock ? 0.92 : 0.57))
         let label = context.resolve(text)
         let size = label.measure(in: CGSize(width: 4000, height: 100))
-        let scale = min(1, (rect.width - 6) / max(size.width, 1), (rect.height - 4) / max(size.height, 1))
+        let area = frame.labelArea(in: rect)
+        let scale = min(1, area.width / max(size.width, 1), area.height / max(size.height, 1))
         guard scale > 0.45, selected || !frame.isCovered(rect.insetBy(dx: rect.width * 0.22, dy: rect.height * 0.28))
         else { return }
-        context.translateBy(x: rect.midX, y: rect.midY)
+        let halfWidth = size.width * scale / 2
+        let halfHeight = size.height * scale / 2
+        context.translateBy(
+            x: min(max(rect.midX, area.minX + halfWidth), area.maxX - halfWidth),
+            y: min(max(rect.midY, area.minY + halfHeight), area.maxY - halfHeight)
+        )
         context.scaleBy(x: scale, y: scale)
         context.draw(label, at: .zero)
     }

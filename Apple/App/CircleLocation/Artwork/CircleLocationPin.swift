@@ -5,12 +5,8 @@ struct CircleLocationPin: View {
 
     var body: some View {
         Canvas { context, _ in
-            let target = frame.target
-            let radius = hypot(target.width, target.height) / 2 - 0.5
-            let ring = Path(ellipseIn: CGRect(
-                x: target.midX - radius, y: target.midY - radius, width: 2 * radius, height: 2 * radius
-            ))
-            context.stroke(ring, with: .color(.white), lineWidth: 9)
+            let ring = Path(ellipseIn: frame.ring)
+            context.stroke(ring, with: .color(.white), lineWidth: CircleLocationFrame.ringStrokeWidth)
             context.stroke(ring, with: .color(CircleLocationArtwork.red), lineWidth: 5)
             context.translateBy(x: frame.tip.x, y: frame.tip.y)
             var pin = Path()

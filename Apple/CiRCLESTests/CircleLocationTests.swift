@@ -95,6 +95,24 @@ struct CircleLocationTests {
         #expect(custom.highlight == CGRect(x: 0, y: 0, width: 30, height: 36))
     }
 
+    @Test func keepsSpaceCornersAndAdjacentLabelsClearOfTheRing() throws {
+        let map = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1]))
+        let frame = CircleLocationFrame(map: map, showsHandle: true)
+        let space = frame.target
+        let stroke = CircleLocationFrame.ringStrokeWidth / 2
+        let inside = CGPath(ellipseIn: frame.ring.insetBy(dx: stroke, dy: stroke), transform: nil)
+        #expect(inside.contains(CGPoint(x: space.minX + 1, y: space.minY + 1)))
+        #expect(inside.contains(CGPoint(x: space.maxX - 1, y: space.maxY - 1)))
+        let offsets: [(CGFloat, CGFloat)] = [(space.width, 0), (-space.width, 0), (0, space.height), (0, -space.height)]
+        for (offsetX, offsetY) in offsets {
+            let neighbor = space.offsetBy(dx: offsetX, dy: offsetY)
+            let label = frame.labelArea(in: neighbor)
+            #expect(!label.isEmpty)
+            #expect(neighbor.contains(label))
+            #expect(!label.intersects(frame.ring.insetBy(dx: -stroke, dy: -stroke)))
+        }
+    }
+
     @Test func mapsOnlyTheSelectedDayAndExportsAnOpaqueLandscapePNG() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
