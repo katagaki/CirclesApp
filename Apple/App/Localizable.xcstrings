@@ -16802,6 +16802,40 @@
         }
       }
     },
+    "Location.LoadError": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Load the Map"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップを読み込めませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도를 불러올 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法载入地图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入地圖"
+          }
+        }
+      }
+    },
     "Location.NoMap": {
       "localizations": {
         "en": {
@@ -16866,40 +16900,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "找不到攤位"
-          }
-        }
-      }
-    },
-    "Location.NoSpace.Description": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This circle has no matching space on the map. Choose a different circle."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "マップ上にこのサークルのスペースがありません。別のサークルを選択してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지도에서 이 서클의 부스를 찾을 수 없습니다. 다른 서클을 선택하세요."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地图上没有与该社团匹配的摊位。请选择其他社团。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地圖上沒有與此社團相符的攤位。請選擇其他社團。"
           }
         }
       }

@@ -5,29 +5,40 @@ struct CircleLocationPreview: View {
     let customEvent: CustomEvent?
     let fetcher: DataFetcher
 
-    @State private var location: CircleLocation?
-    @State private var unavailable = false
+    @State private var preview: Preview = .loading
+
+    private enum Preview {
+        case loading
+        case ready(CircleLocation)
+        case missing
+        case failed
+    }
 
     var body: some View {
         Group {
-            if let location {
+            switch preview {
+            case .ready(let location):
                 CircleLocationEditor(location: location, canEditDate: customEvent != nil)
-            } else if unavailable {
-                ContentUnavailableView(
-                    "Location.NoSpace", systemImage: "mappin.slash", description: Text("Location.NoSpace.Description")
-                )
-            } else {
-                ProgressView()
+            case .missing:
+                ContentUnavailableView("Location.NoSpace", systemImage: "mappin.slash")
+            case .failed:
+                ContentUnavailableView("Location.LoadError", systemImage: "map")
+            case .loading:
+                ProgressView().task { await load() }
             }
         }
         .navigationTitle("Location.Preview")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            guard location == nil else { return }
-            let result = await fetcher.circleLocation(for: circle, customEvent: customEvent)
+    }
+
+    private func load() async {
+        do {
+            let location = try await fetcher.circleLocation(for: circle, customEvent: customEvent)
             guard !Task.isCancelled else { return }
-            location = result
-            unavailable = result == nil
+            preview = location.map(Preview.ready) ?? .missing
+        } catch {
+            guard !Task.isCancelled else { return }
+            preview = .failed
         }
     }
 }

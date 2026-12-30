@@ -2,6 +2,7 @@ import AXiS
 import CoreTransferable
 import Foundation
 import RADiUS
+import SQLite
 import Testing
 import UIKit
 import UniformTypeIdentifiers
@@ -46,6 +47,17 @@ struct CircleLocationTests {
         let identifier = "com.tsubuzaki.CiRCLES.openLocation"
         #expect(CircleTool.location.shortcutType == identifier)
         #expect(CircleTool(shortcutType: identifier) == .location)
+    }
+
+    @Test func reportsAnUnreadableCatalogInsteadOfAMissingSpace() async throws {
+        let fetcher = DataFetcher(database: try Connection(.inMemory))
+        let circle = CircleSummary(
+            id: 2, eventNumber: 100_001, blockID: 1, name: "Circle 1", penName: "", day: 2, blockName: "A",
+            spaceNumber: 12, spaceNumberSuffix: 1
+        )
+        await #expect(throws: SQLite.Result.self) {
+            try await fetcher.circleLocation(for: circle, customEvent: sampleEvent())
+        }
     }
 
     @Test func readsXProfilesAndHandles() {
@@ -101,7 +113,7 @@ struct CircleLocationTests {
         let summaries = await fetcher.circleSummaries(matches)
         let selected = try #require(summaries.first)
         #expect(selected.spaceName == "A12b")
-        let result = await fetcher.circleLocation(for: selected, customEvent: event)
+        let result = try await fetcher.circleLocation(for: selected, customEvent: event)
         let location = try #require(result)
         #expect(location.hall == "East")
         #expect(location.handle == "Example")
@@ -114,17 +126,17 @@ struct CircleLocationTests {
         #expect(raster.width == 1600)
         #expect(raster.height == 1200)
         #expect([CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(raster.alphaInfo))
-        let official = await fetcher.circleLocation(for: selected, customEvent: nil)
+        let official = try await fetcher.circleLocation(for: selected, customEvent: nil)
         #expect(official?.map.highlight == CGRect(x: 10, y: 20, width: 20, height: 40))
         var mismatched = event
         mismatched.eventNumber += 1
-        #expect(await fetcher.circleLocation(for: selected, customEvent: mismatched) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: mismatched) == nil)
         var moved = event
         moved.circles[1].spaceNumber = 13
-        #expect(await fetcher.circleLocation(for: selected, customEvent: moved) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: moved) == nil)
         var unmapped = event
         unmapped.maps[0].spaces = []
-        #expect(await fetcher.circleLocation(for: selected, customEvent: unmapped) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: unmapped) == nil)
     }
 
     private func layout(

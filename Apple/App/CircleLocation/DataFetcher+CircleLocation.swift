@@ -3,56 +3,57 @@ import Foundation
 import SQLite
 
 extension DataFetcher {
-    func circleLocation(for circle: CircleSummary, customEvent: CustomEvent?) -> CircleLocation? {
-        guard !Task.isCancelled, let database else { return nil }
+    func circleLocation(for circle: CircleSummary, customEvent: CustomEvent?) throws -> CircleLocation? {
+        try Task.checkCancellation()
+        guard let database else { throw CocoaError(.fileReadUnknown) }
         let event = Expression<Int>("comiketNo")
         let identifier = Expression<Int>("id")
+        let placement = event == circle.eventNumber && Expression<Int>("blockId") == circle.blockID
+            && Expression<Int>("spaceNo") == circle.spaceNumber
         let dates = Table("ComiketDateWC").filter(event == circle.eventNumber)
         let maps = Table("ComiketMapWC").filter(event == circle.eventNumber)
         let extended = Table("ComiketCircleExtend").filter(event == circle.eventNumber && identifier == circle.id)
 
-        do {
-            let customMap: CustomMap?
-            let mapID: Int
-            if let customEvent {
-                guard let map = customEvent.map(for: circle) else { return nil }
-                customMap = map
-                mapID = map.id
-            } else {
-                guard let identifier = self.mapID(forBlock: circle.blockID) else { return nil }
-                customMap = nil
-                mapID = identifier
-            }
-            guard let hall = try database.pluck(maps.filter(identifier == mapID)),
-                  let date = try database.pluck(dates.filter(identifier == circle.day)) else { return nil }
-
-            let spaces = try locationSpaces(mapID: mapID, customMap: customMap, database: database)
-            guard !Task.isCancelled else { return nil }
-            let suffix = Expression<Int>("spaceNoSub")
-            let url = Expression<String?>("url")
-            let spacesOnDay = Table("ComiketCircleWC").select(identifier, suffix, url).filter(
-                event == circle.eventNumber && Expression<Int>("day") == circle.day
-                    && Expression<Int>("blockId") == circle.blockID && Expression<Int>("spaceNo") == circle.spaceNumber
-            )
-            let rows = try Array(database.prepare(spacesOnDay))
-            guard let selected = rows.first(where: { $0[identifier] == circle.id }),
-                  selected[suffix] == circle.spaceNumberSuffix,
-                  let layout = CircleLocationMap(
-                    spaces: spaces, circle: circle, suffixes: rows.map { $0[suffix] },
-                    isCustom: customMap != nil
-                  ) else { return nil }
-
-            let twitter = try? database.pluck(extended)?.get(Expression<String?>("twitterURL"))
-            let profile = selected[url] ?? ""
-            let handle = twitter.flatMap(CircleLocation.xHandle)
-                ?? (profile.contains("/") ? CircleLocation.xHandle(profile) : nil)
-            return CircleLocation(
-                circle: circle, date: ComiketDate(from: date).date, hall: hall[Expression<String>("name")],
-                handle: handle, map: layout
-            )
-        } catch {
-            return nil
+        let customMap: CustomMap?
+        let mapID: Int
+        if let customEvent {
+            guard let map = customEvent.map(for: circle) else { return nil }
+            customMap = map
+            mapID = map.id
+        } else {
+            let map = Expression<Int>("mapId")
+            let layout = Table("ComiketLayoutWC").select(map).filter(placement)
+            guard let row = try database.pluck(layout) else { return nil }
+            customMap = nil
+            mapID = try row.get(map)
         }
+        guard let hall = try database.pluck(maps.filter(identifier == mapID)),
+              let date = try database.pluck(dates.filter(identifier == circle.day)) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+
+        let spaces = try locationSpaces(mapID: mapID, customMap: customMap, database: database)
+        try Task.checkCancellation()
+        let suffix = Expression<Int>("spaceNoSub")
+        let url = Expression<String?>("url")
+        let spacesOnDay = Table("ComiketCircleWC").select(identifier, suffix, url)
+            .filter(placement && Expression<Int>("day") == circle.day)
+        let rows = try Array(database.prepare(spacesOnDay))
+        guard let selected = rows.first(where: { $0[identifier] == circle.id }),
+              selected[suffix] == circle.spaceNumberSuffix,
+              let layout = CircleLocationMap(
+                spaces: spaces, circle: circle, suffixes: rows.map { $0[suffix] },
+                isCustom: customMap != nil
+              ) else { return nil }
+
+        let twitter = try database.pluck(extended)?.get(Expression<String?>("twitterURL"))
+        let profile = try selected.get(url)
+        let handle = twitter.flatMap(CircleLocation.xHandle)
+            ?? profile.flatMap { $0.contains("/") ? CircleLocation.xHandle($0) : nil }
+        return CircleLocation(
+            circle: circle, date: ComiketDate(from: date).date, hall: try hall.get(Expression<String>("name")),
+            handle: handle, map: layout
+        )
     }
 
     private func locationSpaces(
@@ -74,7 +75,9 @@ extension DataFetcher {
         let blocks = try database.prepare(Table("ComiketBlockWC").select(id, name)).reduce(into: [Int: String]()) {
             $0[$1[id]] = $1[name]
         }
-        return layoutMappings(inMap: mapID, useHighResolutionMaps: true).compactMap { layout in
+        let layouts = layoutMappings(inMap: mapID, useHighResolutionMaps: true)
+        guard !layouts.isEmpty else { throw CocoaError(.fileReadUnknown) }
+        return layouts.compactMap { layout in
             guard let block = blocks[layout.blockID] else { return nil }
             return CircleLocationMap.Space(layout: layout, block: block, size: CGSize(width: 40, height: 40))
         }
