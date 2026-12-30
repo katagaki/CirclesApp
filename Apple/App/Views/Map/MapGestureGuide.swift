@@ -98,12 +98,14 @@ struct MapGestureGuide: View {
             row {
                 MapGestureGuideItem(
                     symbol: "hand.tap",
-                    caption: selections.isCorporate ? "Map.Guide.Booth" : "Map.Guide.Space",
+                    title: "Map.Guide.Gesture.Tap",
+                    subtitle: selections.isCorporate ? "Map.Guide.Booth" : "Map.Guide.Space",
                     explanation: selections.isCorporate ? "Map.Guide.Booth.VoiceOver" : "Map.Guide.Space.VoiceOver"
                 )
                 MapGestureGuideItem(
                     symbol: "hand.point.up", badge: "clock.fill",
-                    caption: canShowRouteOptions ? "Map.Guide.Route" : "Map.Guide.RouteRequiresFavorites",
+                    title: "Map.Guide.Gesture.LongPress",
+                    subtitle: canShowRouteOptions ? "Map.Guide.Route" : "Map.Guide.RouteRequiresFavorites",
                     explanation: canShowRouteOptions
                         ? "Map.Guide.Route.VoiceOver" : "Map.Guide.RouteRequiresFavorites.VoiceOver"
                 )
@@ -112,17 +114,20 @@ struct MapGestureGuide: View {
             row {
                 MapGestureGuideItem(
                     symbol: "hand.draw",
-                    caption: "Map.Guide.Pan", explanation: "Map.Guide.Pan.VoiceOver"
+                    title: "Map.Guide.Gesture.Drag",
+                    subtitle: "Map.Guide.Pan", explanation: "Map.Guide.Pan.VoiceOver"
                 )
                 if !selections.isCorporate {
                     MapGestureGuideItem(
                         symbol: "hand.tap", badge: "2.circle.fill",
-                        caption: "Map.Guide.Zoom", explanation: "Map.Guide.Zoom.VoiceOver"
+                        title: "Map.Guide.Gesture.DoubleTap",
+                        subtitle: "Map.Guide.Zoom", explanation: "Map.Guide.Zoom.VoiceOver"
                     )
                 }
                 MapGestureGuideItem(
                     symbol: "hand.pinch",
-                    caption: "Map.Guide.Pinch", explanation: "Map.Guide.Pinch.VoiceOver"
+                    title: "Map.Guide.Gesture.Pinch",
+                    subtitle: "Map.Guide.Pinch", explanation: "Map.Guide.Pinch.VoiceOver"
                 )
             }
         }

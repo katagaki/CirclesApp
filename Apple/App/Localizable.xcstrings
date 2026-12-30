@@ -16575,7 +16575,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タップ\nブース詳細"
+            "value": "ブース詳細"
           }
         },
         "ko": {
@@ -16700,6 +16700,176 @@
         }
       }
     },
+    "Map.Guide.Gesture.DoubleTap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double tap"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダブルタップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 번 탭"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点两下"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點兩下"
+          }
+        }
+      }
+    },
+    "Map.Guide.Gesture.Drag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드래그"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖移"
+          }
+        }
+      }
+    },
+    "Map.Guide.Gesture.LongPress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long press"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押し"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길게 누르기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按"
+          }
+        }
+      }
+    },
+    "Map.Guide.Gesture.Pinch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピンチ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "핀치"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捏合"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捏合"
+          }
+        }
+      }
+    },
+    "Map.Guide.Gesture.Tap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下"
+          }
+        }
+      }
+    },
     "Map.Guide.Pan": {
       "localizations": {
         "en": {
@@ -16711,7 +16881,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ドラッグ\nマップを移動"
+            "value": "マップを移動"
           }
         },
         "ko": {
@@ -16779,7 +16949,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ピンチ\n拡大・縮小"
+            "value": "拡大・縮小"
           }
         },
         "ko": {
@@ -16881,7 +17051,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "長押し\nルート設定"
+            "value": "ルート設定"
           }
         },
         "ko": {
@@ -16949,25 +17119,25 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "長押し\nルート"
+            "value": "ルート"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "경로 설정\n(즐겨찾기 필요)"
+            "value": "경로"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "路线设置\n（需收藏）"
+            "value": "路线"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "路線設定\n（需收藏）"
+            "value": "路線"
           }
         }
       }
@@ -17017,7 +17187,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タップ\nスペース情報"
+            "value": "スペース情報"
           }
         },
         "ko": {
@@ -17119,7 +17289,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダブルタップ\n拡大・リセット"
+            "value": "拡大・リセット"
           }
         },
         "ko": {
