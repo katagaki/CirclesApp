@@ -10,21 +10,21 @@ struct CircleLocationCallout: View {
         VStack(spacing: 7) {
             HStack(spacing: 14) {
                 Text(verbatim: location.dayLabel(on: date))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(CircleLocationArtwork.blue, in: .capsule)
                     .layoutPriority(1)
                 Text(verbatim: location.hall + " " + location.circle.spaceName)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.system(size: 30, weight: .heavy))
                     .foregroundStyle(CircleLocationArtwork.blue)
                     .truncationMode(.head)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.55)
             Text(verbatim: location.circle.name)
-                .font(.system(size: 32, weight: .heavy, design: .rounded))
+                .font(.system(size: 32, weight: .heavy))
                 .foregroundStyle(CircleLocationArtwork.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.45)
@@ -32,7 +32,7 @@ struct CircleLocationCallout: View {
                 .frame(maxHeight: handle == nil ? 60 : 53)
             if let handle {
                 Text(verbatim: "@\(handle)")
-                    .font(.system(size: 21, weight: .semibold, design: .rounded))
+                    .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(CircleLocationArtwork.ink.opacity(0.72))
             }
         }

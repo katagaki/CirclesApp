@@ -13,7 +13,7 @@ struct CircleLocationEntrance: View {
                     .strokeBorder(.white, lineWidth: 1.5)
                     .frame(width: 14, height: 14)
                 Text("Location.Entrance")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(CircleLocationArtwork.ink)
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -43,7 +43,7 @@ struct CircleLocationEntrance: View {
 
     private func drawEntrance(at point: CGPoint, in size: CGSize, context: GraphicsContext) {
         let label = context.resolve(Text("Location.Entrance")
-            .font(.system(size: 13, weight: .bold, design: .rounded))
+            .font(.system(size: 13, weight: .bold))
             .foregroundStyle(CircleLocationArtwork.blue))
         let inset = label.measure(in: size).width / 2 + 8
         let center = CGPoint(x: min(max(point.x, inset), size.width - inset), y: size.height - 15)

@@ -24,14 +24,14 @@ struct CircleLocationArtwork: View {
             CircleLocationCallout(location: location, date: date, handle: handle, frame: frame)
                 .position(x: frame.callout.midX, y: frame.callout.midY)
             Text("Location.Title")
-                .font(.system(size: 36, weight: .heavy, design: .rounded))
+                .font(.system(size: 36, weight: .heavy))
                 .foregroundStyle(.white)
                 .padding(.top, 23)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .overlay(alignment: .bottomTrailing) {
             Text(verbatim: "Made with CiRCLES")
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Self.ink.opacity(0.42))
                 .padding(.trailing, 22)
                 .padding(.bottom, 16)

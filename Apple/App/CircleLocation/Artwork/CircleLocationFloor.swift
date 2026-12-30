@@ -32,7 +32,7 @@ struct CircleLocationFloor: View {
                 if let label {
                     let tint = active ? CircleLocationArtwork.blue : CircleLocationArtwork.ink.opacity(0.78)
                     let text = Text(verbatim: block)
-                        .font(.system(size: block.count == 1 ? 17 : 13, weight: .bold, design: .rounded))
+                        .font(.system(size: block.count == 1 ? 17 : 13, weight: .bold))
                         .foregroundStyle(tint)
                     context.draw(text, at: CGPoint(x: label.midX, y: label.midY))
                     occupied.append(label)
@@ -112,7 +112,7 @@ struct CircleLocationFloor: View {
         let tint = inTargetBlock ? CircleLocationArtwork.blue : CircleLocationArtwork.ink
         let code = MapArea.code(block: includesBlock ? cell.space.block : "", number: cell.space.layout.spaceNumber)
         let text = Text(verbatim: code)
-            .font(.system(size: selected ? 17 : 14, weight: selected ? .heavy : .semibold, design: .rounded))
+            .font(.system(size: selected ? 17 : 14, weight: selected ? .heavy : .semibold))
             .foregroundStyle(selected ? CircleLocationArtwork.ink : tint.opacity(inTargetBlock ? 0.92 : 0.57))
         let label = context.resolve(text)
         let size = label.measure(in: CGSize(width: 4000, height: 100))
