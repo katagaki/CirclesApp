@@ -2,28 +2,31 @@ import SwiftUI
 
 struct GuideExampleHome: View {
 
-    let columns: Int
-
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<4) { _ in
-                HStack {
-                    ForEach(0..<columns, id: \.self) { _ in
-                        icon
-                            .frame(maxWidth: .infinity)
+        GeometryReader { proxy in
+            let side = min(30, proxy.size.width / 13)
+            VStack(spacing: 0) {
+                ForEach(0..<3) { _ in
+                    HStack(spacing: 0) {
+                        ForEach(0..<6) { _ in
+                            icon(side)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
+                    .padding(.horizontal, proxy.size.width / 14)
+                    .frame(maxHeight: .infinity)
                 }
-                .frame(maxHeight: .infinity)
+                HStack(spacing: side * 0.23) {
+                    ForEach(0..<6) { _ in icon(side) }
+                    Divider().frame(height: side)
+                    ForEach(0..<3) { _ in icon(side) }
+                }
+                .padding(side * 0.25)
+                .background(.ultraThinMaterial, in: .rect(cornerRadius: side * 0.55))
+                .padding(.bottom, 6)
             }
-            HStack(spacing: 14) {
-                ForEach(0..<4) { _ in icon }
-            }
-            .padding(6)
-            .background(.ultraThinMaterial, in: .rect(cornerRadius: 18))
+            .padding(.top, 10)
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .padding(.bottom, 9)
         .background {
             LinearGradient(
                 colors: [
@@ -36,9 +39,9 @@ struct GuideExampleHome: View {
         .accessibilityHidden(true)
     }
 
-    private var icon: some View {
-        RoundedRectangle(cornerRadius: 10)
+    private func icon(_ side: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: side * 0.25)
             .fill(Color(uiColor: .secondarySystemBackground))
-            .frame(width: 36, height: 36)
+            .frame(width: side, height: side)
     }
 }

@@ -16,7 +16,7 @@ struct GuidePictureInPictureExample: View {
             let compact = floating || stationary
             let size = proxy.size
             ZStack(alignment: .topTrailing) {
-                GuideExampleHome(columns: size.width > 500 ? 8 : 6)
+                GuideExampleHome()
                 GuideExampleWindow(screenWidth: size.width, compact: compact, step: step, tap: tap) { direction in
                     manual = true
                     tap = 0
