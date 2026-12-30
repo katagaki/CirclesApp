@@ -67,15 +67,11 @@ struct GuideExampleWindow: View {
                 .frame(width: 46, height: 46)
                 .background(.black.opacity(0.46), in: .circle)
                 .overlay {
-                    Circle().stroke(.white, lineWidth: 3)
-                        .scaleEffect(tap == direction ? 1.22 : 0.8)
-                        .opacity(tap == direction ? 1 : 0)
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "hand.point.up.left.fill")
-                        .foregroundStyle(.white)
-                        .shadow(radius: 2)
-                        .offset(x: 6, y: 10)
+                    Circle()
+                        .fill(.white.opacity(0.22))
+                        .stroke(.white, lineWidth: 3)
+                        .shadow(color: .black.opacity(0.35), radius: 2)
+                        .scaleEffect(tap == direction ? 1.25 : 0.8)
                         .opacity(tap == direction ? 1 : 0)
                 }
         }
