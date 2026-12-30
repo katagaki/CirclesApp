@@ -9,6 +9,16 @@ class Mapper {
 
     var canvasSize: CGSize = .zero
     var zoomScale: CGFloat = 1.0
+    @ObservationIgnored weak var scrollView: UIScrollView?
+
+    @MainActor var viewport: MapViewport? {
+        guard let scrollView else { return nil }
+        return MapViewport(
+            visible: scrollView.bounds.inset(by: scrollView.adjustedContentInset),
+            canvas: canvasSize,
+            zoom: scrollView.zoomScale
+        )
+    }
 
     var layouts: Layouts = [:]
     var customSpaceSize: CGSize?

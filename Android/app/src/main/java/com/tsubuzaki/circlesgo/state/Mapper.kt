@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 class Mapper {
     typealias Layouts = Map<LayoutCatalogMapping, List<Int>>
 
+    var viewport: MapViewport? = null
+
     private val _canvasWidth = MutableStateFlow(0.dp)
     val canvasWidth: StateFlow<Dp> = _canvasWidth
 

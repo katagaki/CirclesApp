@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,13 +63,12 @@ fun MapView(
     val commonImagesLoadCount by database.commonImagesLoadCount.collectAsState()
     val darkenMapInDarkMode by selections.darkenMapInDarkMode.collectAsState()
 
-    val persistedZoom by selections.mapZoomLevel.collectAsState()
+    val zoomScale by selections.mapZoomLevel.collectAsState()
     val navigator = LocalNavigator.current
     val customEvents = LocalCustomEventStore.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
     var genreImage by remember { mutableStateOf<Bitmap?>(null) }
-    var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
 
     val customSpaceSize = selectedMap?.let { customEvents?.spaceSize(it.eventNumber, it.id) }
     val spaceSize = customSpaceSize ?: if (useHighResolutionMaps) 40 else 20
@@ -206,10 +204,8 @@ fun MapView(
                 canvasWidth = canvasWidth,
                 canvasHeight = canvasHeight,
                 zoomScale = zoomScale,
-                onZoomChange = {
-                    zoomScale = it
-                    selections.setMapZoomLevel(it)
-                },
+                onZoomChange = selections::setMapZoomLevel,
+                onViewportChange = { mapper.viewport = it },
                 scrollToPosition = scrollToPosition,
                 onScrollCompleted = { mapper.clearScrollToPosition() },
                 topInset = topInset,

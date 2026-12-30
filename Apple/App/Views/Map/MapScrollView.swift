@@ -8,6 +8,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
 
     @Binding var zoomScale: CGFloat
     let fittedViewport: CGSize?
+    let initialViewport: MapViewport?
     let onTap: @MainActor (CGPoint) -> Void
     let onLongPress: (@MainActor (CGPoint) -> Void)?
     let content: Content
@@ -15,12 +16,14 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
     init(
         zoomScale: Binding<CGFloat>,
         fittedViewport: CGSize? = nil,
+        initialViewport: MapViewport? = nil,
         onTap: @escaping @MainActor (CGPoint) -> Void,
         onLongPress: (@MainActor (CGPoint) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self._zoomScale = zoomScale
         self.fittedViewport = fittedViewport
+        self.initialViewport = initialViewport
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.content = content()
@@ -54,6 +57,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
 
         context.coordinator.hostingController = hostingController
         context.coordinator.mapper = mapper
+        mapper.scrollView = scrollView
 
         NSLayoutConstraint.activate([
             hostingController.view.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
@@ -66,6 +70,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        let viewport = viewportToRestore(in: scrollView, coordinator: context.coordinator)
         context.coordinator.parent = self
         if let hostingController = context.coordinator.hostingController {
             hostingController.rootView = content
@@ -76,7 +81,8 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
 
         if let fittedViewport {
             let size = mapper.canvasSize
-            scrollView.minimumZoomScale = min(1, fittedViewport.width / size.width, fittedViewport.height / size.height)
+            let fit = min(1, fittedViewport.width / size.width, fittedViewport.height / size.height)
+            scrollView.minimumZoomScale = min(fit, initialViewport.map { $0.scaledWidth / size.width } ?? fit)
         } else if scrollView.contentInset.top != unifier.topStatusInset {
             scrollView.contentInset.top = unifier.topStatusInset
         }
@@ -89,6 +95,11 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             }
         }
         context.coordinator.centerMap(in: scrollView)
+        if let viewport, let fittedViewport {
+            scrollView.contentOffset = viewport.offset(
+                in: fittedViewport, canvas: mapper.canvasSize, zoom: scrollView.zoomScale
+            )
+        }
 
         if let position = mapper.zoomToPosition {
             zoom(scrollView, to: position)
@@ -98,31 +109,34 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         }
 
         if let position = mapper.scrollToPosition {
-            let zoomScale = scrollView.zoomScale
-
-            let scaledX = position.x * zoomScale
-            let scaledY = position.y * zoomScale
-
-            let halfWidth = scrollView.bounds.width / 2
-            let halfHeight = scrollView.bounds.height / 2
-
-            let centeredX = max(0, min(scaledX - halfWidth,
-                                       scrollView.contentSize.width - scrollView.bounds.width))
-
-            let minScrollY = -scrollView.adjustedContentInset.top
-            let maxScrollY = max(
-                minScrollY,
-                scrollView.contentSize.height - scrollView.bounds.height + scrollView.safeAreaInsets.bottom
-            )
-
-            let centeredY = max(minScrollY, min(scaledY - halfHeight, maxScrollY))
-
-            let centeredOffset = CGPoint(x: centeredX, y: centeredY)
-            scrollView.setContentOffset(centeredOffset, animated: true)
+            scroll(scrollView, to: position)
             Task {
                 mapper.scrollToPosition = nil
             }
         }
+    }
+
+    private func viewportToRestore(in scrollView: UIScrollView, coordinator: Coordinator) -> MapViewport? {
+        if coordinator.persistedZoomScale == nil { return initialViewport }
+        guard let previous = coordinator.parent.fittedViewport, previous != fittedViewport else { return nil }
+        return MapViewport(
+            visible: CGRect(origin: scrollView.contentOffset, size: previous),
+            canvas: mapper.canvasSize,
+            zoom: scrollView.zoomScale
+        )
+    }
+
+    private func scroll(_ scrollView: UIScrollView, to position: CGPoint) {
+        let size = scrollView.bounds.size
+        let scaledX = position.x * scrollView.zoomScale
+        let scaledY = position.y * scrollView.zoomScale
+        let minY = -scrollView.adjustedContentInset.top
+        let maxY = max(minY, scrollView.contentSize.height - size.height + scrollView.safeAreaInsets.bottom)
+        let offset = CGPoint(
+            x: max(0, min(scaledX - size.width / 2, scrollView.contentSize.width - size.width)),
+            y: max(minY, min(scaledY - size.height / 2, maxY))
+        )
+        scrollView.setContentOffset(offset, animated: true)
     }
 
     private func zoom(_ scrollView: UIScrollView, to position: CGPoint) {

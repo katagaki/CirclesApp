@@ -50,6 +50,7 @@ class RouteOriginTest {
             val destination = RouteDestination.Circle(circle)
             val picker = checkNotNull(RouteOriginMap.load(destination, database))
             val mapID = checkNotNull(fetcher.mapID(circle.blockID))
+            assertEquals(Navigator.mapKey(mapID, circle.day), picker.key)
             val map = database.maps().first { it.id == mapID }
             val hall = checkNotNull(ComiketHall.fromValue(map.filename))
             val displayed = checkNotNull(database.mapImage(hall.value, circle.day, false))

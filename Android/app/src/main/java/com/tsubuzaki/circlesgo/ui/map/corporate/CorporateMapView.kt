@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,12 +52,11 @@ fun CorporateMapView(
     val canvasWidth by mapper.canvasWidth.collectAsState()
     val canvasHeight by mapper.canvasHeight.collectAsState()
     val scrollToPosition by mapper.scrollToPosition.collectAsState()
-    val persistedZoom by selections.mapZoomLevel.collectAsState()
+    val zoomScale by selections.mapZoomLevel.collectAsState()
     val darkenMapInDarkMode by selections.darkenMapInDarkMode.collectAsState()
     val navigator = LocalNavigator.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
-    var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
     val layouts = floor?.layouts.orEmpty()
     val boothsByID = remember(booths) { booths.associateBy { it.id } }
     val favoriteColors = remember(favorites, eventNumber) { corporate.favoriteColors(eventNumber) }
@@ -112,10 +110,8 @@ fun CorporateMapView(
             canvasWidth = canvasWidth,
             canvasHeight = canvasHeight,
             zoomScale = zoomScale,
-            onZoomChange = {
-                zoomScale = it
-                selections.setMapZoomLevel(it)
-            },
+            onZoomChange = selections::setMapZoomLevel,
+            onViewportChange = { mapper.viewport = it },
             scrollToPosition = scrollToPosition,
             onScrollCompleted = { mapper.clearScrollToPosition() },
             topInset = topInset,

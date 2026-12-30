@@ -38,6 +38,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
+import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
@@ -45,12 +46,16 @@ import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
 @Composable
 fun RouteOriginPicker(
     destination: RouteDestination,
+    mapper: Mapper,
+    sourceMapKey: String?,
     database: CatalogDatabase,
     selections: UserSelections,
     onDismiss: () -> Unit,
     onSelect: (RoutePoint) -> Unit
 ) {
     var originMap by remember(destination) { mutableStateOf<RouteOriginMap?>(null) }
+    val sourceViewport = remember(destination) { mapper.viewport }
+    val sourceWidth = remember(destination) { mapper.canvasWidth.value.value }
     var isLoading by remember(destination) { mutableStateOf(true) }
     var showDifferentFloor by remember(destination) { mutableStateOf(false) }
     val darken by selections.darkenMapInDarkMode.collectAsState()
@@ -101,10 +106,14 @@ fun RouteOriginPicker(
                     }
                 }
                 if (map != null) {
-                    RouteOriginCanvas(map, database, darken) { point ->
+                    val viewport = sourceViewport.takeIf { sourceMapKey == map.key }
+                    RouteOriginCanvas(map, database, darken, viewport) { point, scaledWidth ->
                         if (map.destinationFloor != null && point.y !in map.destinationFloor) {
                             showDifferentFloor = true
                         } else {
+                            if (viewport != null && sourceWidth > 0f) {
+                                selections.setMapZoomLevel((scaledWidth / sourceWidth).coerceIn(0.25f, 3f))
+                            }
                             onSelect(point)
                         }
                     }

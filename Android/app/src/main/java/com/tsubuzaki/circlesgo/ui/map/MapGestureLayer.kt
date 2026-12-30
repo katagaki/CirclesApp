@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.tsubuzaki.circlesgo.state.MapViewport
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -45,6 +47,8 @@ fun MapGestureLayer(
     zoomScale: Float,
     onZoomChange: (Float) -> Unit,
     onTap: (Float, Float) -> Unit,
+    onViewportChange: (MapViewport) -> Unit,
+    initialViewport: MapViewport? = null,
     scrollToPosition: PointF? = null,
     onScrollCompleted: () -> Unit = {},
     topInset: Dp = 0.dp,
@@ -71,6 +75,9 @@ fun MapGestureLayer(
     val currentDensity by rememberUpdatedState(density)
     val topInsetPx = with(density) { topInset.toPx() }
     val currentTopInsetPx by rememberUpdatedState(topInsetPx)
+    fun viewCenter(size: IntSize) = Offset(size.width / 2f, (size.height + topInsetPx) / 2f)
+    val scaledWidth = with(density) { (canvasWidth * currentZoom).toPx() }
+    val scaledHeight = with(density) { (canvasHeight * currentZoom).toPx() }
     fun coerceAxis(proposed: Float, viewport: Float, zoomed: Float, start: Float, margin: Float): Float {
         val min = viewport - zoomed - margin
         val max = start + margin
@@ -96,9 +103,14 @@ fun MapGestureLayer(
         appliedTopInsetPx = topInsetPx
     }
 
-    LaunchedEffect(canvasWidth, canvasHeight, viewportSize) {
-        if (viewportSize != IntSize.Zero && canvasWidth.value > 0 && canvasHeight.value > 0) {
+    LaunchedEffect(canvasWidth, canvasHeight) {
+        if (viewportSize != IntSize.Zero && scaledWidth > 0 && scaledHeight > 0) {
             offset = getCoercedOffset(offset)
+        }
+    }
+    SideEffect {
+        if (viewportSize != IntSize.Zero && scaledWidth > 0 && scaledHeight > 0) {
+            onViewportChange(MapViewport.capture(viewCenter(viewportSize), offset, scaledWidth, scaledHeight, density.density))
         }
     }
 
@@ -144,7 +156,16 @@ fun MapGestureLayer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onSizeChanged { viewportSize = it }
+            .onSizeChanged { size ->
+                val firstLayout = viewportSize == IntSize.Zero
+                viewportSize = size
+                val start = if (firstLayout && initialViewport != null) {
+                    initialViewport.offset(viewCenter(size), scaledWidth, scaledHeight)
+                } else {
+                    offset
+                }
+                offset = getCoercedOffset(start)
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

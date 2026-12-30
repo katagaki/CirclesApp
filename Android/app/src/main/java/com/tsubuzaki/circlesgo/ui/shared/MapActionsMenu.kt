@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
+import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.route.RouteOriginPicker
@@ -30,6 +31,7 @@ import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 @Composable
 fun MapActionsMenu(
     destination: RouteDestination?,
+    mapper: Mapper,
     database: CatalogDatabase,
     selections: UserSelections,
     unifier: Unifier,
@@ -98,6 +100,8 @@ fun MapActionsMenu(
     if (isChoosingOrigin && destination != null && navigator != null) {
         RouteOriginPicker(
             destination = destination,
+            mapper = mapper,
+            sourceMapKey = navigator.openMapKey,
             database = database,
             selections = selections,
             onDismiss = { isChoosingOrigin = false }
