@@ -27,7 +27,8 @@ struct RouteOriginPicker: View {
                         let fit = min(1, proxy.size.width / image.size.width, proxy.size.height / image.size.height)
                         MapScrollView(
                             zoomScale: Binding(get: { zoomScale ?? fit }, set: { zoomScale = $0 }),
-                            fittedViewport: proxy.size
+                            fittedViewport: proxy.size,
+                            onTap: selectOrigin
                         ) {
                             ZStack(alignment: .topLeading) {
                                 MapLayer(image: image)
@@ -37,16 +38,6 @@ struct RouteOriginPicker: View {
                                 }
                             }
                             .environment(mapper)
-                            .contentShape(.rect)
-                            .onTapGesture(count: 2) { mapper.zoomToPosition = $0 }
-                            .onTapGesture { point in
-                                guard CGRect(origin: .zero, size: image.size).contains(point) else { return }
-                                if let destinationFloor, !destinationFloor.contains(point.y) {
-                                    isShowingDifferentFloor = true
-                                } else {
-                                    onSelect(point)
-                                }
-                            }
                         }
                         .environment(mapper)
                         .clipped()
@@ -70,6 +61,15 @@ struct RouteOriginPicker: View {
             Button(role: .confirm) {}
         }
         .task(id: destination) { await loadMap() }
+    }
+
+    private func selectOrigin(_ point: CGPoint) {
+        guard let image, CGRect(origin: .zero, size: image.size).contains(point) else { return }
+        if let destinationFloor, !destinationFloor.contains(point.y) {
+            isShowingDifferentFloor = true
+            return
+        }
+        onSelect(point)
     }
 
     private var subtitle: String {

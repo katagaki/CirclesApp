@@ -3,6 +3,8 @@ package com.tsubuzaki.circlesgo.ui.map
 import android.graphics.PointF
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -137,10 +140,26 @@ fun MapGestureLayer(
         }
     }
 
+    var canTap by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { viewportSize = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    canTap = zoomJob?.isActive != true
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val touch = event.changes.singleOrNull()
+                        if (touch == null || touch.id != start.id ||
+                            (touch.position - start.position).getDistance() > viewConfiguration.touchSlop
+                        ) {
+                            canTap = false
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     zoomJob?.cancel()
@@ -158,12 +177,14 @@ fun MapGestureLayer(
             }
             .pointerInput(canvasWidth, canvasHeight, density, currentZoom, offset) {
                 detectTapGestures(onLongPress = { pressOffset ->
+                    if (!canTap) return@detectTapGestures
                     val mapX = (pressOffset.x - offset.x) / currentZoom / density.density
                     val mapY = (pressOffset.y - offset.y) / currentZoom / density.density
                     currentOnLongPress(mapX, mapY)
                 }, onDoubleTap = { tapOffset ->
-                    zoomAt(tapOffset)
+                    if (canTap) zoomAt(tapOffset)
                 }) { tapOffset ->
+                    if (!canTap) return@detectTapGestures
                     val point = (tapOffset - offset) / currentZoom / density.density
                     currentOnTap(point.x, point.y)
                 }

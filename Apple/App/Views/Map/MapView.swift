@@ -51,7 +51,7 @@ struct MapView: View {
                 MapScrollView(zoomScale: Binding(
                     get: { CGFloat(zoomScale) },
                     set: { zoomScale = Double($0) }
-                ), onTap: {
+                ), onTap: { _ in
                     unifier.closeOfflineStatus()
                 }, onLongPress: { location in
                     guard navigator.isActive || favorites.isAvailable else { return }

@@ -8,14 +8,14 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
 
     @Binding var zoomScale: CGFloat
     let fittedViewport: CGSize?
-    let onTap: @MainActor () -> Void
+    let onTap: @MainActor (CGPoint) -> Void
     let onLongPress: (@MainActor (CGPoint) -> Void)?
     let content: Content
 
     init(
         zoomScale: Binding<CGFloat>,
         fittedViewport: CGSize? = nil,
-        onTap: @escaping @MainActor () -> Void = {},
+        onTap: @escaping @MainActor (CGPoint) -> Void,
         onLongPress: (@MainActor (CGPoint) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
@@ -42,13 +42,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         scrollView.clipsToBounds = false
         scrollView.addSubview(hostingController.view)
 
-        let tapRecognizer = UITapGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.handleTap)
-        )
-        tapRecognizer.cancelsTouchesInView = false
-        tapRecognizer.delegate = context.coordinator
-        scrollView.addGestureRecognizer(tapRecognizer)
+        context.coordinator.installTaps(on: scrollView)
 
         if onLongPress != nil {
             let longPressRecognizer = UILongPressGestureRecognizer(
@@ -188,8 +182,31 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             parent.zoomScale = scale
         }
 
-        @MainActor @objc func handleTap() {
-            parent.onTap()
+        @MainActor func installTaps(on scrollView: UIScrollView) {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+            scrollView.addGestureRecognizer(tap)
+            guard parent.fittedViewport != nil else { return }
+            let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
+            doubleTap.numberOfTapsRequired = 2
+            scrollView.addGestureRecognizer(doubleTap)
+            tap.require(toFail: doubleTap)
+            tap.require(toFail: scrollView.panGestureRecognizer)
+            if let pinch = scrollView.pinchGestureRecognizer {
+                tap.require(toFail: pinch)
+            }
+        }
+
+        @MainActor @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            guard let content = hostingController?.view else { return }
+            parent.onTap(recognizer.location(in: content))
+        }
+
+        @MainActor @objc func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {
+            guard let scrollView = recognizer.view as? UIScrollView,
+                  let content = hostingController?.view else { return }
+            parent.zoom(scrollView, to: recognizer.location(in: content))
         }
 
         @MainActor @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
@@ -198,11 +215,16 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             parent.onLongPress?(recognizer.location(in: contentView))
         }
 
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard parent.fittedViewport != nil, let view = gestureRecognizer.view as? UIScrollView else { return true }
+            return !view.isDecelerating && !view.isDragging && !view.isZooming && !view.isZoomBouncing
+        }
+
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            true
+            parent.fittedViewport == nil
         }
     }
 }
