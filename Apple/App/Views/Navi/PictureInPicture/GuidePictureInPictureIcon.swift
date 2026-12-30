@@ -13,70 +13,80 @@ struct GuidePictureInPictureIcon: View {
     var body: some View {
         Canvas { context, _ in
             switch kind {
-            case .float: drawHome(in: &context)
+            case .float: drawFloat(in: &context)
             case .controls: drawControls(in: &context)
-            case .restore: drawMap(in: &context)
+            case .restore: drawRestore(in: &context)
             }
         }
         .frame(width: 36, height: 36)
         .accessibilityHidden(true)
     }
 
-    private func drawHome(in context: inout GraphicsContext) {
-        let screen = CGRect(x: 1, y: 3, width: 29, height: 25)
+    private func drawFloat(in context: inout GraphicsContext) {
+        let screen = CGRect(x: 1.5, y: 2, width: 27.5, height: 26)
         IconDrawing.fillOutlined(
             in: &context, IconDrawing.roundedRect(screen), in: screen,
-            top: IconDrawing.cyan.opacity(0.2), bottom: IconDrawing.blue.opacity(0.35), lineWidth: 1.8
+            top: IconDrawing.cyan.opacity(0.24), bottom: IconDrawing.blue.opacity(0.36), lineWidth: 1.7
         )
-        for (x, y) in [(5, 7), (13, 7), (21, 7), (5, 15)] {
+        let tiles: [(CGFloat, CGFloat, Color)] = [
+            (5, 5.5, IconDrawing.orange),
+            (12.5, 5.5, IconDrawing.green),
+            (20, 5.5, IconDrawing.pink),
+            (5, 13, IconDrawing.purple)
+        ]
+        for (x, y, color) in tiles {
             let tile = CGRect(x: x, y: y, width: 5, height: 5)
-            context.fill(IconDrawing.roundedRect(tile), with: .color(IconDrawing.outline.opacity(0.55)))
+            context.fill(IconDrawing.roundedRect(tile), with: .color(color))
         }
-        let window = CGRect(x: 12, y: 14, width: 23, height: 19)
+        let window = CGRect(x: 12.5, y: 14, width: 22, height: 20)
         IconDrawing.fillOutlined(
             in: &context, IconDrawing.roundedRect(window), in: window,
             top: IconDrawing.blue, bottom: IconDrawing.deepBlue, lineWidth: 1.8
         )
         IconDrawing.drawLine(in: &context, through: [
-            CGPoint(x: 20, y: 28), CGPoint(x: 20, y: 22), CGPoint(x: 28, y: 22)
-        ], color: .white, width: 2.6)
+            CGPoint(x: 19.5, y: 29), CGPoint(x: 19.5, y: 22), CGPoint(x: 28.5, y: 22)
+        ], color: .white, width: 2.5)
         IconDrawing.drawLine(in: &context, through: [
-            CGPoint(x: 25, y: 19), CGPoint(x: 28, y: 22), CGPoint(x: 25, y: 25)
-        ], color: .white, width: 2.6)
+            CGPoint(x: 25.5, y: 19), CGPoint(x: 28.5, y: 22), CGPoint(x: 25.5, y: 25)
+        ], color: .white, width: 2.5)
     }
 
     private func drawControls(in context: inout GraphicsContext) {
-        let panel = CGRect(x: 1, y: 6, width: 34, height: 24)
+        let panel = CGRect(x: 1.5, y: 5.5, width: 33, height: 25)
         IconDrawing.fillOutlined(
             in: &context, IconDrawing.roundedRect(panel), in: panel,
             top: IconDrawing.blue, bottom: IconDrawing.deepBlue, lineWidth: 1.8
         )
-        for direction: CGFloat in [-1, 1] {
-            let x = 18 + direction * 10
-            IconDrawing.drawLine(in: &context, through: [
-                CGPoint(x: x, y: 15), CGPoint(x: x + direction * 3, y: 18), CGPoint(x: x, y: 21)
-            ], color: .white, width: 2.4)
+        let buttons: [(CGFloat, String)] = [
+            (10.5, "gobackward.10"),
+            (25.5, "goforward.10")
+        ]
+        for (cx, symbol) in buttons {
+            let circle = Path(ellipseIn: CGRect(x: cx - 7, y: 11, width: 14, height: 14))
+            context.fill(circle, with: .color(.black.opacity(0.32)))
+            let label = Text(Image(systemName: symbol))
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(.white)
+            context.draw(label, at: CGPoint(x: cx, y: 18))
         }
-        let ring = Path(ellipseIn: CGRect(x: 11.5, y: 11.5, width: 13, height: 13))
-        context.stroke(ring, with: .color(.white), lineWidth: 1.7)
-        IconDrawing.drawDot(in: &context, at: CGPoint(x: 18, y: 18), radius: 3.4, color: IconDrawing.yellow)
     }
 
-    private func drawMap(in context: inout GraphicsContext) {
-        for (x, y, slope) in [(1.5, 9.0, -5.0), (12.5, 4.0, 5.0), (23.5, 9.0, -5.0)] {
-            var fold = IconDrawing.polyline([
-                CGPoint(x: x, y: y), CGPoint(x: x + 11, y: y + slope),
-                CGPoint(x: x + 11, y: y + slope + 23), CGPoint(x: x, y: y + 23)
-            ])
-            fold.closeSubpath()
-            IconDrawing.fillOutlined(
-                in: &context, fold, in: fold.boundingRect,
-                top: IconDrawing.green.opacity(slope > 0 ? 0.6 : 0.25), bottom: IconDrawing.green, lineWidth: 1.6
-            )
-        }
-        IconDrawing.drawRoute(in: &context, through: [
-            CGPoint(x: 6, y: 24), CGPoint(x: 17, y: 24), CGPoint(x: 17, y: 14), CGPoint(x: 28, y: 14)
-        ], color: IconDrawing.blue, width: 3)
-        IconDrawing.drawDot(in: &context, at: CGPoint(x: 28, y: 14), radius: 4, color: IconDrawing.red)
+    private func drawRestore(in context: inout GraphicsContext) {
+        let screen = CGRect(x: 1.5, y: 2, width: 28.5, height: 26)
+        IconDrawing.fillOutlined(
+            in: &context, IconDrawing.roundedRect(screen), in: screen,
+            top: IconDrawing.green, bottom: IconDrawing.deepGreen, lineWidth: 1.7
+        )
+        IconDrawing.drawLine(in: &context, through: [
+            CGPoint(x: 15.5, y: 16), CGPoint(x: 7.5, y: 8)
+        ], color: .white, width: 2.5)
+        IconDrawing.drawLine(in: &context, through: [
+            CGPoint(x: 7.5, y: 13.5), CGPoint(x: 7.5, y: 8), CGPoint(x: 13, y: 8)
+        ], color: .white, width: 2.5)
+        let window = CGRect(x: 18, y: 18.5, width: 16.5, height: 15)
+        IconDrawing.fillOutlined(
+            in: &context, IconDrawing.roundedRect(window), in: window,
+            top: IconDrawing.blue, bottom: IconDrawing.deepBlue, lineWidth: 1.8
+        )
     }
 }

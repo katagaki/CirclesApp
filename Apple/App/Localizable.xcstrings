@@ -19902,31 +19902,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the restore button or reopen CiRCLES to see the full map."
+            "value": "Tap the restore button on the floating window or reopen the app to return to the full Guide screen."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元ボタンをタップするか、サークルズに戻るとマップ全体を表示できます。"
+            "value": "ウインドウの復元ボタンをタップするか、アプリを開き直すと元のナビ画面に戻れます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "복원 버튼을 탭하거나 CiRCLES를 다시 열면 전체 지도가 표시됩니다."
+            "value": "플로팅 윈도우의 복원 버튼을 탭하거나 앱을 다시 열면 전체 내비게이션 화면으로 돌아갈 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点还原按钮或重新打开 CiRCLES 即可查看完整地图。"
+            "value": "轻点悬浮窗上的还原按钮或重新打开App，即可返回完整的导航画面。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下還原按鈕或重新開啟 CiRCLES 即可查看完整地圖。"
+            "value": "點一下浮動視窗上的還原按鈕或重新開啟App，即可返回完整的導航畫面。"
           }
         }
       }
@@ -19970,31 +19970,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "During Guide, go to the Home Screen or another app and directions appear in a floating window."
+            "value": "Turn on Picture in Picture and start a route. When you go Home or switch apps, directions stay in a small window."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビ中にホーム画面やほかのアプリへ切り替えると、案内が小さなウインドウで表示されます。"
+            "value": "ピクチャ・イン・ピクチャをオンにしてナビを開始します。ホーム画面やほかのアプリに切り替えると、案内が小さなウインドウに表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내비게이션 중 홈 화면이나 다른 앱으로 전환하면 안내가 작은 윈도우로 나타납니다."
+            "value": "화면 속 화면이 켜진 상태에서 내비게이션 중에 홈 화면이나 다른 앱으로 전환하면, 안내가 작은 플로팅 윈도우로 계속 표시됩니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导航期间返回主屏幕或切换到其他App，指引便会以浮动窗口显示。"
+            "value": "开启画中画后，在导航进行时返回主屏幕或切换到其他App，指引会以小悬浮窗继续显示。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航期間返回主畫面或切換到其他App，指引便會以浮動視窗顯示。"
+            "value": "開啟子母畫面後，在導航進行時返回主畫面或切換到其他App，指引會以小浮動視窗繼續顯示。"
           }
         }
       }
@@ -20118,19 +20118,19 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "탭하여 버튼 표시 또는 숨기기"
+            "value": "탭하여 조작 버튼 표시 또는 숨기기"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点窗口显示或隐藏控制按钮"
+            "value": "轻点显示或隐藏控制按钮"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下視窗顯示或隱藏控制按鈕"
+            "value": "點一下顯示或隱藏控制按鈕"
           }
         }
       }
@@ -20140,31 +20140,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The left and right “10” buttons move one step back or forward. Try them in the example above."
+            "value": "Tap the window to show or hide the buttons. Tap the left “10” to go back one step or the right “10” to go forward. Try it above."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左右の「10」ボタンで1ステップずつ前後に移動できます。上の例で試せます。"
+            "value": "ウインドウをタップするとボタンの表示・非表示を切り替えられます。左の「10」で前の案内に戻り、右の「10」で次に進みます。上の例で試せます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽과 오른쪽 ‘10’ 버튼으로 한 단계씩 앞뒤로 이동할 수 있습니다. 위의 예시에서 눌러 보세요."
+            "value": "윈도우를 탭해 버튼을 표시하거나 숨길 수 있습니다. 왼쪽 ‘10’ 버튼은 이전 단계로, 오른쪽 ‘10’ 버튼은 다음 단계로 이동합니다. 위의 예시에서 직접 눌러 보세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "左右“10”按钮可逐一向后或向前切换一步。可在上方示例中试用。"
+            "value": "轻点窗口可显示或隐藏按钮。左侧“10”按钮返回上一步，右侧“10”按钮前往下一步。可在上方示例中试用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "左右「10」按鈕可逐一向後或向前切換一步。可在上方範例中試用。"
+            "value": "點一下視窗可顯示或隱藏按鈕。左側「10」按鈕返回上一步，右側「10」按鈕前往下一步。可在上方範例中試用。"
           }
         }
       }
