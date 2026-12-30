@@ -139,16 +139,22 @@ final class GuidePictureInPicture: NSObject {
         mapper.canvasSize = image?.size ?? .zero
     }
 
-    private func render() {
-        guard let navigator, navigator.isActive else { return }
-        let view = GuidePictureInPictureView(mapImage: mapImage)
+    private func styled(_ view: some View, navigator: Navigator) -> some View {
+        view
             .environment(navigator)
             .environment(mapper)
             .environment(\.colorScheme, colorScheme)
             .accentColor(Color("AccentColor"))
-        guard let sampleBuffer = GuidePictureInPictureFrame.make(of: view, size: GuidePictureInPictureView.size) else {
-            return
-        }
+    }
+
+    private func render() {
+        guard let navigator, navigator.isActive else { return }
+        guard let sampleBuffer = GuidePictureInPictureFrame.make(
+            of: styled(GuidePictureInPictureView(mapImage: mapImage), navigator: navigator),
+            size: GuidePictureInPictureView.size,
+            topBar: styled(GuidePictureInPictureDirections(), navigator: navigator),
+            topBarHeight: GuidePictureInPictureDirections.height
+        ) else { return }
         let renderer = displayLayer.sampleBufferRenderer
         if renderer.status == .failed || renderer.requiresFlushToResumeDecoding {
             renderer.flush()

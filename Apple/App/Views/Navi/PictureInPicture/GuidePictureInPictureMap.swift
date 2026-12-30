@@ -5,13 +5,16 @@ struct GuidePictureInPictureMap: View {
     @Environment(Navigator.self) var navigator
 
     let mapImage: UIImage?
+    let topInset: CGFloat
 
     let zoomRange: ClosedRange<CGFloat> = 0.22...0.8
 
     var body: some View {
         GeometryReader { reader in
             if let mapImage {
-                let camera = camera(in: reader.size)
+                let camera = camera(in: CGSize(
+                    width: reader.size.width, height: reader.size.height - topInset
+                ))
                 ZStack(alignment: .topLeading) {
                     MapLayer(image: mapImage)
                     MapRouteLayer(spaceSize: Int(navigator.activePlanningSpaceSize))
@@ -19,7 +22,7 @@ struct GuidePictureInPictureMap: View {
                 .scaleEffect(camera.zoom, anchor: .topLeading)
                 .offset(
                     x: reader.size.width / 2.0 - camera.center.x * camera.zoom,
-                    y: reader.size.height / 2.0 - camera.center.y * camera.zoom
+                    y: (reader.size.height + topInset) / 2.0 - camera.center.y * camera.zoom
                 )
             }
         }
