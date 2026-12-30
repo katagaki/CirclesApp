@@ -40,7 +40,7 @@ struct CircleLocationFloor: View {
         .mask {
             LinearGradient(stops: [
                 .init(color: .clear, location: 0.13), .init(color: .black, location: 0.37),
-                .init(color: .black, location: 0.84), .init(color: .clear, location: 1)
+                .init(color: .black, location: 0.84), .init(color: .clear, location: 0.94)
             ], startPoint: .top, endPoint: .bottom)
             .mask {
                 LinearGradient(stops: [

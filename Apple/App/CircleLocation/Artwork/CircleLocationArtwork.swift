@@ -24,6 +24,13 @@ struct CircleLocationArtwork: View {
                 .padding(.top, 23)
         }
         .frame(width: Self.size.width, height: Self.size.height)
+        .overlay(alignment: .bottomTrailing) {
+            Text(verbatim: "Made with CiRCLES")
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .foregroundStyle(Self.ink.opacity(0.7))
+                .padding(.trailing, 22)
+                .padding(.bottom, 16)
+        }
         .clipped()
         .environment(\.colorScheme, .light)
     }
