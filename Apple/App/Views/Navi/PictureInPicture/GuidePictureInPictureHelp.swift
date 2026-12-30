@@ -30,7 +30,7 @@ struct GuidePictureInPictureHelp: View {
                         title: "Navi.PictureInPicture.Tap",
                         message: "Navi.PictureInPicture.Try"
                     ) {
-                        RouteOnboardingIcon(kind: .steps)
+                        GuidePictureInPictureIcon(kind: .controls)
                     }
                     OnboardingRow(
                         title: "Navi.PictureInPicture.Return",
