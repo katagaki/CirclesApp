@@ -241,6 +241,7 @@ class Navigator(
         planningJob?.cancel()
         isPlanning = true
         planningJob = scope.launch {
+            if (guide.isCorporate) hallsJob?.join()
             val key = if (guide.isCorporate) corporateMapKey(guide.eventNumber) else mapKey(guide.mapID, guide.day)
             val outcome = makeRoute(
                 guide, origin, activeClosures, remainingStopIDs,
@@ -323,10 +324,10 @@ class Navigator(
 
     /** Runs before planning, so closures and the origin pin work without a route. */
     fun loadCorporateMap(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
+        val key = corporateMapKey(eventNumber)
+        if (walkableMapKey == key || (isPlanning && guideContext?.isCorporate == true)) return
         hallsJob?.cancel()
         hallsJob = scope.launch {
-            val key = corporateMapKey(eventNumber)
-            if (walkableMapKey == key) return@launch
             val built = buildCorporateMap(floor, booths) ?: return@launch
             if (!this.isActive) return@launch
             walkableMap = built.first

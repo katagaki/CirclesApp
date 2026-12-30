@@ -119,7 +119,7 @@ struct MapView: View {
             }
             loadedMapID = newID
             navigator.openMapID = newID
-            if let map = selections.map {
+            if !selections.isCorporate, let map = selections.map {
                 navigator.loadHalls(inMap: map.id, database: database)
             }
             reloadAll(requestID: newID)
