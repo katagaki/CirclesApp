@@ -19834,31 +19834,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps the current step in a floating window when you switch to another app during Guide."
+            "value": "Keeps directions in a floating window when you go to the Home Screen or switch apps during Guide."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビ中にほかのAppに切り替えると、現在の案内を小さなウインドウで表示し続けます。"
+            "value": "ナビ中にホーム画面やほかのアプリへ切り替えても、案内を小さなウインドウで表示し続けます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내비게이션 중 다른 앱으로 전환하면 현재 안내를 작은 윈도우로 계속 표시합니다."
+            "value": "내비게이션 중 홈 화면이나 다른 앱으로 전환해도 안내를 작은 윈도우로 계속 표시합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导航期间切换到其他App时，在浮动窗口中继续显示当前步骤。"
+            "value": "在导航期间返回主屏幕或切换到其他App时，在浮动窗口中继续显示指引。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航期間切換到其他App時，在浮動視窗中繼續顯示目前步驟。"
+            "value": "在導航期間返回主畫面或切換到其他App時，在浮動視窗中繼續顯示指引。"
           }
         }
       }
@@ -19902,13 +19902,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the restore icon or reopen CiRCLES to see the full map."
+            "value": "Tap the restore button or reopen CiRCLES to see the full map."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元ボタンをタップするか、サークルズに戻ると、地図全体を表示できます。"
+            "value": "復元ボタンをタップするか、サークルズに戻るとマップ全体を表示できます。"
           }
         },
         "ko": {
@@ -19970,31 +19970,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on Picture in Picture in Guide, start a route, then switch to another app."
+            "value": "During Guide, go to the Home Screen or another app and directions appear in a floating window."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビでピクチャ・イン・ピクチャをオンにし、案内を開始してからほかのAppに切り替えます。"
+            "value": "ナビ中にホーム画面やほかのアプリへ切り替えると、案内が小さなウインドウで表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내비게이션에서 화면 속 화면을 켜고 안내를 시작한 후 다른 앱으로 전환하세요."
+            "value": "내비게이션 중 홈 화면이나 다른 앱으로 전환하면 안내가 작은 윈도우로 나타납니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在导航中开启画中画，开始导航后切换到其他App。"
+            "value": "导航期间返回主屏幕或切换到其他App，指引便会以浮动窗口显示。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在導航中開啟子母畫面，開始導航後切換到其他App。"
+            "value": "導航期間返回主畫面或切換到其他App，指引便會以浮動視窗顯示。"
           }
         }
       }
@@ -20038,31 +20038,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the map and your next turn in view while using other apps."
+            "value": "Keep Guide directions floating on screen while using other apps."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ほかのAppを使いながら、地図と次の曲がり角を小さなウインドウで確認できます。"
+            "value": "ほかのアプリを使いながら、ナビの案内を画面に表示し続けます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 앱을 사용하는 동안에도 지도와 다음 방향을 확인할 수 있습니다."
+            "value": "다른 앱을 사용하는 동안에도 내비게이션 안내를 화면에 띄워 둡니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用其他App时也能查看地图和下一个转弯处。"
+            "value": "使用其他App时，让导航指引悬浮显示在屏幕上。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用其他App時也能查看地圖和下一個轉彎處。"
+            "value": "使用其他App時，讓導航指引懸浮顯示在畫面上。"
           }
         }
       }
@@ -20072,31 +20072,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch apps during Guide"
+            "value": "Go Home or Switch Apps"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビ中にAppを切り替える"
+            "value": "ホームやほかのアプリへ切り替え"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "안내 중 앱 전환하기"
+            "value": "홈 화면이나 다른 앱으로 전환"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导航时切换App"
+            "value": "返回主屏幕或切换App"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航時切換App"
+            "value": "返回主畫面或切換App"
           }
         }
       }
@@ -20106,19 +20106,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the window to show controls"
+            "value": "Tap the Window for Controls"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ウインドウをタップして操作ボタンを表示"
+            "value": "タップで操作ボタンを表示"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "윈도우를 탭하여 버튼 표시하기"
+            "value": "윈도우를 탭해 버튼 표시"
           }
         },
         "zh-Hans": {
@@ -20140,31 +20140,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The “10” buttons move one step at a time. Tap the left one to go back or the right one to advance. Try them above."
+            "value": "The left and right “10” buttons move one step back or forward. Try them in the example above."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「10」のボタンで1ステップずつ移動できます。左で前の案内に戻り、右で次の案内に進みます。上の例で試してみましょう。"
+            "value": "左右の「10」ボタンで1ステップずつ前後に移動できます。上の例で試せます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘10’ 버튼으로 한 단계씩 이동합니다. 왼쪽은 이전 단계, 오른쪽은 다음 단계입니다. 위에서 직접 눌러 보세요."
+            "value": "왼쪽과 오른쪽 ‘10’ 버튼으로 한 단계씩 앞뒤로 이동할 수 있습니다. 위의 예시에서 눌러 보세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“10”按钮每次切换一步。轻点左侧返回上一步，轻点右侧前往下一步。试试上方的按钮。"
+            "value": "左右“10”按钮可逐一向后或向前切换一步。可在上方示例中试用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「10」按鈕每次切換一步。點一下左側回到上一步，點一下右側前往下一步。試試上方的按鈕。"
+            "value": "左右「10」按鈕可逐一向後或向前切換一步。可在上方範例中試用。"
           }
         }
       }
