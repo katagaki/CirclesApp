@@ -14,36 +14,32 @@ struct MapGestureGuideItem: View {
     var body: some View {
         let isLarge = dynamicTypeSize.isAccessibilitySize
         let compact = controlSize == .small || controlSize == .mini
-        let icon: (size: CGFloat, spacing: CGFloat) = switch controlSize {
-        case .mini: (19.0, 2.0)
-        case .small: (24.0, 4.0)
-        default: (28.0, 7.0)
-        }
-        let layout = isLarge
-            ? AnyLayout(HStackLayout(spacing: 16.0))
-            : AnyLayout(VStackLayout(spacing: icon.spacing))
+        let horizontal = isLarge || controlSize == .mini
+        let layout = horizontal
+            ? AnyLayout(HStackLayout(spacing: isLarge ? 16.0 : 6.0))
+            : AnyLayout(VStackLayout(spacing: compact ? 3.0 : 8.0))
         layout {
             Image(systemName: symbol)
-                .font(.system(size: icon.size, weight: .medium))
-                .frame(width: 32.0, height: icon.size + icon.spacing)
+                .font(.system(size: compact ? 19.0 : 28.0, weight: .medium))
+                .frame(width: compact ? 22.0 : 32.0, height: compact ? 26.0 : 36.0)
                 .overlay(alignment: .topTrailing) {
                     if let badge {
                         Image(systemName: badge)
-                            .font(.system(size: 15.0, weight: .semibold))
-                            .offset(x: 10.0, y: -3.0)
+                            .font(.system(size: compact ? 11.0 : 15.0, weight: .semibold))
+                            .offset(x: compact ? 7.0 : 10.0, y: -3.0)
                     }
                 }
                 .offset(x: badge == nil ? 0.0 : -4.0)
-                .frame(width: 44.0)
+                .frame(width: compact ? 26.0 : 44.0)
                 .foregroundStyle(.tint)
-            VStack(alignment: isLarge ? .leading : .center, spacing: compact ? 0.0 : 2.0) {
+            VStack(alignment: horizontal ? .leading : .center, spacing: 2.0) {
                 Text(title)
                     .font((compact ? Font.caption : .footnote).weight(.semibold))
                 Text(subtitle)
                     .font(compact ? .caption2 : .caption)
                     .foregroundStyle(Color(uiColor: .secondaryLabel))
             }
-            .multilineTextAlignment(isLarge ? .leading : .center)
+            .multilineTextAlignment(horizontal ? .leading : .center)
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .center)

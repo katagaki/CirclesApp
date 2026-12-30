@@ -50,6 +50,7 @@ class Unifier {
         let id = UserDefaults.standard.string(forKey: tabKey)
         return tabs.first { $0.id == id } ?? .circles
     }
+    var sheetTop: CGFloat?
     var selectedDetent: PresentationDetent = .height(360)
     var isMinimized: Bool {
         displayMode == .sheet && selectedDetent != .height(360) && selectedDetent != .large

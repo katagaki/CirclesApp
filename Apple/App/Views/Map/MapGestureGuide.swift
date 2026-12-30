@@ -24,48 +24,61 @@ struct MapGestureGuide: View {
 
     var body: some View {
         if isVisible {
-            ViewThatFits(in: .vertical) {
-                VStack(spacing: 12.0) {
-                    Text("Map.Guide.Title")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .global)
+                let bottom = min(frame.maxY, unifier.sheetTop ?? frame.maxY)
+                let height = bottom - frame.minY - unifier.topStatusInset
+                if height > 0 {
+                    guide
+                        .frame(width: proxy.size.width, height: height)
+                        .padding(.top, unifier.topStatusInset)
+                }
+            }
+        }
+    }
+
+    private var guide: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 16.0) {
+                Text("Map.Guide.Title")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                gestures()
+                dismissalCaption
+                    .padding(.top, 8.0)
+            }
+            .padding(.vertical, 20.0)
+            .fixedSize(horizontal: false, vertical: true)
+            if !dynamicTypeSize.isAccessibilitySize {
+                compactGuide(.small)
+                compactGuide(.mini)
+            }
+            VStack(spacing: 8.0) {
+                ScrollView {
+                    gestures().padding(.vertical, 4.0)
+                }
+                .frame(idealHeight: minimumScrollHeight)
+                Divider()
+                dismissalCaption
+            }
+            .padding(.vertical, 10.0)
+            ScrollView {
+                VStack(spacing: 20.0) {
                     gestures()
                     dismissalCaption
                 }
-                .padding(.vertical, 14.0)
-                .fixedSize(horizontal: false, vertical: true)
-                if !dynamicTypeSize.isAccessibilitySize {
-                    compactGuide(.small)
-                    compactGuide(.mini)
-                }
-                VStack(spacing: 6.0) {
-                    ScrollView {
-                        gestures().padding(.vertical, 4.0)
-                    }
-                    .frame(idealHeight: minimumScrollHeight)
-                    Divider()
-                    dismissalCaption
-                }
-                .padding(.vertical, 10.0)
-                ScrollView {
-                    VStack(spacing: 12.0) {
-                        gestures()
-                        dismissalCaption
-                    }
-                    .padding(.vertical, 4.0)
-                }
+                .padding(.vertical, 4.0)
             }
-            .scrollIndicatorsFlash(onAppear: true)
-            .padding(.horizontal, 18.0)
-            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 480.0 : 360.0)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28.0))
-            .contentShape(.rect(cornerRadius: 28.0))
-            .onTapGesture { dismiss() }
-            .accessibilityAction(.escape) { dismiss() }
-            .padding(.horizontal, 12.0)
-            .padding(.vertical, 4.0)
-            .padding(.top, unifier.topStatusInset)
         }
+        .scrollIndicatorsFlash(onAppear: true)
+        .padding(.horizontal, 14.0)
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 480.0 : 416.0)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28.0))
+        .contentShape(.rect(cornerRadius: 28.0))
+        .onTapGesture { dismiss() }
+        .accessibilityAction(.escape) { dismiss() }
+        .padding(.horizontal, 12.0)
+        .padding(.vertical, 4.0)
     }
 
     private var dismissalCaption: some View {
@@ -80,17 +93,21 @@ struct MapGestureGuide: View {
     }
 
     private func compactGuide(_ size: ControlSize) -> some View {
-        let spacing: CGFloat = size == .mini ? 4.0 : 7.0
-        return VStack(spacing: spacing) {
-            gestures(spacing: spacing)
+        VStack(spacing: size == .mini ? 14.0 : 18.0) {
+            gestures(size)
             dismissalCaption
         }
-        .controlSize(size)
-        .padding(.vertical, size == .mini ? 6.0 : 8.0)
+        .padding(.vertical, size == .mini ? 12.0 : 14.0)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func gestures(spacing: CGFloat = 7.0) -> some View {
+    private func gestures(_ size: ControlSize = .regular) -> some View {
+        let pairSize: ControlSize = size == .regular ? .regular : .mini
+        let spacing: CGFloat = switch size {
+        case .mini: 9.0
+        case .small: 11.0
+        default: 14.0
+        }
         let row = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 16.0))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 4.0))
@@ -110,6 +127,7 @@ struct MapGestureGuide: View {
                         ? "Map.Guide.MarkLocation.VoiceOver" : "Map.Guide.MarkLocation.RequiresFavorites.VoiceOver"
                 )
             }
+            .controlSize(pairSize)
             Divider()
             row {
                 MapGestureGuideItem(
@@ -130,6 +148,7 @@ struct MapGestureGuide: View {
                     subtitle: "Map.Guide.Pinch", explanation: "Map.Guide.Pinch.VoiceOver"
                 )
             }
+            .controlSize(selections.isCorporate ? pairSize : size)
         }
     }
 

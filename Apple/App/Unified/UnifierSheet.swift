@@ -12,6 +12,12 @@ struct UnifierPanelModifier: ViewModifier {
                 .sheet(isPresented: $unifier.isPresenting) {
                     UnifiedPanel()
                         .navigationTransition(.zoom(sourceID: "BottomPanel", in: namespace))
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.frame(in: .global).minY
+                        } action: { top in
+                            unifier.sheetTop = top
+                        }
+                        .onDisappear { unifier.sheetTop = nil }
                 }
         } else {
             content
