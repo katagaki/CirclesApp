@@ -16870,6 +16870,108 @@
         }
       }
     },
+    "Map.Guide.MarkLocation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark your location"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地をマーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 위치 표시"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记当前位置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標記目前位置"
+          }
+        }
+      }
+    },
+    "Map.Guide.MarkLocation.VoiceOver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-press the map to mark your location or a closed aisle."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップを長押しして現在地や通行止めをマーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도를 길게 눌러 현재 위치나 통행 금지 통로를 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按地图以标记当前位置或封闭通道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按地圖以標記目前位置或封閉通道。"
+          }
+        }
+      }
+    },
+    "Map.Guide.MarkLocation.RequiresFavorites.VoiceOver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-press the map to mark your location. Available after adding favorites."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップを長押しして現在地をマーク（お気に入り登録後に利用可能）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도를 길게 눌러 현재 위치를 표시합니다. 즐겨찾기를 추가한 후 사용할 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按地图标记当前位置，添加收藏后可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按地圖標記目前位置，加入收藏後即可使用。"
+          }
+        }
+      }
+    },
     "Map.Guide.Pan": {
       "localizations": {
         "en": {
@@ -17036,142 +17138,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "地圖指南"
-          }
-        }
-      }
-    },
-    "Map.Guide.Route": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route options"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ルート設定"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "경로 설정"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路线设置"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路線設定"
-          }
-        }
-      }
-    },
-    "Map.Guide.Route.VoiceOver": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long-press the map to set your current location or mark a closed aisle."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "マップを長押しして現在地の設定や通行止めを指定"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지도를 길게 눌러 현재 위치를 설정하거나 통행 금지 통로를 표시합니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长按地图以设置当前位置或标记封闭通道。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "長按地圖以設定目前位置或標記封閉通道。"
-          }
-        }
-      }
-    },
-    "Map.Guide.RouteRequiresFavorites": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ルート"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "경로"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路线"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路線"
-          }
-        }
-      }
-    },
-    "Map.Guide.RouteRequiresFavorites.VoiceOver": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long-press the map for route options. Available after adding favorites."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "マップを長押ししてルートを設定（お気に入り登録後に利用可能）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지도를 길게 눌러 경로를 설정합니다. 즐겨찾기를 추가한 후 사용할 수 있습니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长按地图设置路线，添加收藏后可用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "長按地圖設定路線，加入收藏後即可使用。"
           }
         }
       }

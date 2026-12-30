@@ -105,9 +105,9 @@ struct MapGestureGuide: View {
                 MapGestureGuideItem(
                     symbol: "hand.point.up", badge: "clock.fill",
                     title: "Map.Guide.Gesture.LongPress",
-                    subtitle: canShowRouteOptions ? "Map.Guide.Route" : "Map.Guide.RouteRequiresFavorites",
+                    subtitle: "Map.Guide.MarkLocation",
                     explanation: canShowRouteOptions
-                        ? "Map.Guide.Route.VoiceOver" : "Map.Guide.RouteRequiresFavorites.VoiceOver"
+                        ? "Map.Guide.MarkLocation.VoiceOver" : "Map.Guide.MarkLocation.RequiresFavorites.VoiceOver"
                 )
             }
             Divider()
