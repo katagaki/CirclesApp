@@ -1,0 +1,84 @@
+import AXiS
+import Foundation
+import SQLite
+
+extension DataFetcher {
+    func circleLocation(for circle: CircleSummary, customEvent: CustomEvent?) -> CircleLocation? {
+        guard let database else { return nil }
+        let event = Expression<Int>("comiketNo")
+        let identifier = Expression<Int>("id")
+        let dates = Table("ComiketDateWC").filter(event == circle.eventNumber)
+        let maps = Table("ComiketMapWC").filter(event == circle.eventNumber)
+        let extended = Table("ComiketCircleExtend").filter(event == circle.eventNumber && identifier == circle.id)
+
+        do {
+            let customMap: CustomMap?
+            let mapID: Int
+            if let customEvent {
+                guard customEvent.eventNumber == circle.eventNumber,
+                      let selected = customEvent.circles.first(where: { $0.id == circle.id }),
+                      let map = customEvent.maps.first(where: { $0.id == selected.mapID && $0.dayID == circle.day })
+                else { return nil }
+                customMap = map
+                mapID = map.id
+            } else {
+                guard let identifier = self.mapID(forBlock: circle.blockID) else { return nil }
+                customMap = nil
+                mapID = identifier
+            }
+            guard let hall = try database.pluck(maps.filter(identifier == mapID)),
+                  let date = try database.pluck(dates.filter(identifier == circle.day)) else { return nil }
+
+            let spaces = try locationSpaces(mapID: mapID, customMap: customMap, database: database)
+            let suffix = Expression<Int>("spaceNoSub")
+            let url = Expression<String?>("url")
+            let spacesOnDay = Table("ComiketCircleWC").select(identifier, suffix, url).filter(
+                event == circle.eventNumber && Expression<Int>("day") == circle.day
+                    && Expression<Int>("blockId") == circle.blockID && Expression<Int>("spaceNo") == circle.spaceNumber
+            )
+            let rows = try Array(database.prepare(spacesOnDay))
+            guard let selected = rows.first(where: { $0[identifier] == circle.id }),
+                  selected[suffix] == circle.spaceNumberSuffix,
+                  let layout = CircleLocationMap(
+                    spaces: spaces, circle: circle, suffixes: rows.map { $0[suffix] },
+                    isCustom: customMap != nil
+                  ) else { return nil }
+
+            let twitter = try? database.pluck(extended)?.get(Expression<String?>("twitterURL"))
+            let profile = selected[url] ?? ""
+            let handle = twitter.flatMap(CircleLocation.xHandle)
+                ?? (profile.contains("/") ? CircleLocation.xHandle(profile) : nil)
+            return CircleLocation(
+                circle: circle, date: ComiketDate(from: date).date, hall: hall[Expression<String>("name")],
+                handle: handle, map: layout
+            )
+        } catch {
+            return nil
+        }
+    }
+
+    private func locationSpaces(
+        mapID: Int, customMap: CustomMap?, database: Connection
+    ) throws -> [CircleLocationMap.Space] {
+        if let customMap {
+            return customMap.spaces.map { space in
+                let layout = LayoutCatalogMapping(
+                    blockID: space.blockID, spaceNumber: space.spaceNumber, positionX: space.x,
+                    positionY: space.y, layoutType: space.layoutType
+                )
+                return CircleLocationMap.Space(
+                    layout: layout, block: space.blockName, size: space.rect(defaultSize: customMap.spaceSize).size
+                )
+            }
+        }
+        let id = Expression<Int>("id")
+        let name = Expression<String>("name")
+        let blocks = try database.prepare(Table("ComiketBlockWC").select(id, name)).reduce(into: [Int: String]()) {
+            $0[$1[id]] = $1[name]
+        }
+        return layoutMappings(inMap: mapID, useHighResolutionMaps: true).compactMap { layout in
+            guard let block = blocks[layout.blockID] else { return nil }
+            return CircleLocationMap.Space(layout: layout, block: block, size: CGSize(width: 40, height: 40))
+        }
+    }
+}

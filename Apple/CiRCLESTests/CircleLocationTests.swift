@@ -1,0 +1,118 @@
+import AXiS
+import Foundation
+import Testing
+import UIKit
+@testable import CiRCLES
+
+struct CircleLocationTests {
+    @Test func readsXProfilesAndHandles() {
+        #expect(CircleLocation.xHandle("  @Circle_123 ") == "Circle_123")
+        #expect(CircleLocation.xHandle("https://twitter.com/A_Studio/?lang=ja") == "A_Studio")
+        #expect(CircleLocation.xHandle("x.com/Studio#profile") == "Studio")
+        #expect(CircleLocation.xHandle("＠test") == "test")
+        #expect(CircleLocation.xHandle("https://x.com/Studio/status/123") == nil)
+        #expect(CircleLocation.xHandle("https://example.org/Studio") == nil)
+        #expect(CircleLocation.xHandle("two names") == nil)
+        #expect(CircleLocation.xHandle("abcdefghijklmnop") == nil)
+        #expect(CircleLocation.xHandle("") == nil)
+    }
+
+    @Test func placesEachPartOfASharedSpace() throws {
+        let cases: [(ComiketLayout.LayoutType, CGRect)] = [
+            (.aOnLeft, CGRect(x: 0, y: 0, width: 30, height: 36)),
+            (.aOnRight, CGRect(x: 30, y: 0, width: 30, height: 36)),
+            (.aOnTop, CGRect(x: 0, y: 0, width: 60, height: 18)),
+            (.aOnBottom, CGRect(x: 0, y: 18, width: 60, height: 18))
+        ]
+        for (direction, expected) in cases {
+            let map = try #require(layout(direction, suffix: 0, neighbors: [1, 0]))
+            #expect(map.highlight == expected)
+            #expect(map.target.rect.contains(map.highlight))
+            let frame = CircleLocationFrame(map: map, showsHandle: true)
+            #expect(frame.tip.x == frame.highlight.midX)
+            #expect(frame.tip.y < frame.target.minY)
+        }
+        let triple = try #require(layout(.aOnBottom, suffix: 2, neighbors: [0, 2, 1]))
+        #expect(triple.highlight == CGRect(x: 0, y: 0, width: 60, height: 12))
+        let whole = try #require(layout(.aOnLeft, suffix: 0, neighbors: [0]))
+        #expect(whole.highlight == whole.target.rect)
+        let custom = try #require(layout(.aOnRight, suffix: 1, neighbors: [1], isCustom: true))
+        #expect(custom.highlight == CGRect(x: 0, y: 0, width: 30, height: 36))
+    }
+
+    @Test func mapsOnlyTheSelectedDayAndExportsAnOpaqueLandscapePNG() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try await checkLocation(in: folder)
+    }
+
+    private func checkLocation(in folder: URL) async throws {
+        let database = Database()
+        let file = folder.appending(path: "catalog.db")
+        let event = sampleEvent()
+        try CustomEventDatabaseBuilder.writeTextDatabase(event: event, to: file)
+        database.textDatabaseURL = file
+        let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
+        let matches = await fetcher.circles(containing: "A12b")
+        let summaries = await fetcher.circleSummaries(matches)
+        let selected = try #require(summaries.first)
+        #expect(selected.spaceName == "A12b")
+        let result = await fetcher.circleLocation(for: selected, customEvent: event)
+        let location = try #require(result)
+        #expect(location.hall == "East")
+        #expect(location.handle == "Example")
+        #expect(location.circle.day == 2)
+        #expect(location.map.highlight == CGRect(x: 10, y: 20, width: 30, height: 36))
+        let poster = CircleLocationArtwork(location: location, date: location.date, handle: location.handle)
+        let png = try #require(poster.image()?.pngData())
+        let raster = try #require(UIImage(data: png)?.cgImage)
+        #expect(raster.width == 1600)
+        #expect(raster.height == 1200)
+        #expect([CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(raster.alphaInfo))
+        let official = await fetcher.circleLocation(for: selected, customEvent: nil)
+        #expect(official?.map.highlight == CGRect(x: 10, y: 20, width: 20, height: 40))
+        var mismatched = event
+        mismatched.eventNumber += 1
+        #expect(await fetcher.circleLocation(for: selected, customEvent: mismatched) == nil)
+        var unmapped = event
+        unmapped.maps[0].spaces = []
+        #expect(await fetcher.circleLocation(for: selected, customEvent: unmapped) == nil)
+    }
+
+    private func layout(
+        _ direction: ComiketLayout.LayoutType, suffix: Int, neighbors: [Int], isCustom: Bool = false
+    ) -> CircleLocationMap? {
+        let circle = CircleSummary(
+            id: 1, eventNumber: 109, blockID: 1, name: "Test", penName: "", day: 1, blockName: "A",
+            spaceNumber: 12, spaceNumberSuffix: suffix
+        )
+        let mapping = LayoutCatalogMapping(
+            blockID: 1, spaceNumber: 12, positionX: 0, positionY: 0, layoutType: direction
+        )
+        let space = CircleLocationMap.Space(layout: mapping, block: "A", size: CGSize(width: 60, height: 36))
+        return CircleLocationMap(spaces: [space], circle: circle, suffixes: neighbors, isCustom: isCustom)
+    }
+
+    private func sampleEvent() -> CustomEvent {
+        let space = CustomMapSpace(
+            blockID: 1, blockName: "A", spaceNumber: 12, x: 10, y: 20, width: 60, height: 36, layoutTypeRaw: 3
+        )
+        let map = CustomMap(
+            id: 1, dayID: 2, hallName: "East", filename: "east", imageWidth: 240, imageHeight: 240,
+            spaceSize: 40, supportsSubspaces: true, spaces: [space]
+        )
+        let circles = [0, 1, 2].map { suffix in
+            CustomCircle(
+                id: suffix + 1, dayID: suffix == 2 ? 1 : 2, mapID: 1, blockID: 1, blockName: "A",
+                spaceNumber: 12, spaceNumberSuffix: suffix, circleName: "Circle \(suffix)", penName: "",
+                descriptionText: "", memo: "Private", colorRawValue: 1, urlString: "",
+                twitterURLString: "https://x.com/Example", pixivURLString: ""
+            )
+        }
+        return CustomEvent(
+            eventNumber: 100_001, name: "Event", days: [CustomDay(id: 2, label: "", date: .now)],
+            maps: [map], circles: circles
+        )
+    }
+}

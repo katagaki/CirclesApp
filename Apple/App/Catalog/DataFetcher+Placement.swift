@@ -79,6 +79,7 @@ extension DataFetcher {
             let blocksTable = Table("ComiketBlockWC")
             let colID = Expression<Int>("id")
             let colBlockID = Expression<Int>("blockId")
+            let colEvent = Expression<Int>("comiketNo")
             let colDay = Expression<Int>("day")
             let colSpaceNumber = Expression<Int>("spaceNo")
             let colSpaceNumberSuffix = Expression<Int>("spaceNoSub")
@@ -88,13 +89,16 @@ extension DataFetcher {
 
             let query = circlesTable
                 .join(.leftOuter, blocksTable, on: circlesTable[colBlockID] == blocksTable[colID])
-                .select(circlesTable[colID], circlesTable[colDay], circlesTable[colSpaceNumber],
+                .select(circlesTable[colID], circlesTable[colEvent], circlesTable[colBlockID],
+                        circlesTable[colDay], circlesTable[colSpaceNumber],
                         circlesTable[colSpaceNumberSuffix], circlesTable[colCircleName],
                         circlesTable[colPenName], blocksTable[colBlockName])
                 .filter(identifiers.contains(circlesTable[colID]))
             let summaries = try database.prepare(query).map { row in
                 CircleSummary(
                     id: row[circlesTable[colID]],
+                    eventNumber: row[circlesTable[colEvent]],
+                    blockID: row[circlesTable[colBlockID]],
                     name: row[circlesTable[colCircleName]],
                     penName: row[circlesTable[colPenName]],
                     day: row[circlesTable[colDay]],
@@ -153,8 +157,10 @@ extension DataFetcher {
     ))
 }
 
-struct CircleSummary: Sendable, Hashable {
+struct CircleSummary: Sendable, Hashable, Identifiable {
     let id: Int
+    let eventNumber: Int
+    let blockID: Int
     let name: String
     let penName: String
     let day: Int
@@ -169,6 +175,6 @@ struct CircleSummary: Sendable, Hashable {
         case 2: "c"
         default: ""
         }
-        return "\(blockName)\(String(format: "%02d", spaceNumber))\(suffix)"
+        return MapArea.code(block: blockName, number: spaceNumber) + suffix
     }
 }
