@@ -118,15 +118,21 @@ enum CustomEventDatabaseBuilder {
         return UIImage(cgImage: rendered).pngData()
     }
 
-    nonisolated static func writeTextDatabase(
-        event: CustomEvent,
-        to url: URL
-    ) throws {
+    nonisolated private static func writeDatabase(to url: URL, populate: (Connection) throws -> Void) throws {
         let tempURL = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).tmp")
         try? FileManager.default.removeItem(at: tempURL)
 
-        let db = try Connection(tempURL.path(percentEncoded: false))
-        try db.execute("""
+        // Release the SQLite connection before moving its file.
+        try populate(Connection(tempURL.path(percentEncoded: false)))
+        try? FileManager.default.removeItem(at: url)
+        try FileManager.default.moveItem(at: tempURL, to: url)
+    }
+
+    nonisolated static func writeTextDatabase(event: CustomEvent, to url: URL) throws {
+        try writeDatabase(to: url) { try populateTextDatabase($0, event: event) }
+    }
+
+    nonisolated private static let textSchema = """
             CREATE TABLE ComiketInfoWC (
                 comiketNo INTEGER PRIMARY KEY,
                 comiketName TEXT,
@@ -218,15 +224,17 @@ enum CustomEventDatabaseBuilder {
             CREATE INDEX idx_extend_wcid ON ComiketCircleExtend(WCId);
             CREATE INDEX idx_mapping_block ON ComiketMappingWC(blockId);
             CREATE INDEX idx_mapping_map ON ComiketMappingWC(mapId);
-        """)
+        """
 
+    nonisolated private static func populateTextDatabase(_ database: Connection, event: CustomEvent) throws {
+        try database.execute(textSchema)
         let eventNo = event.eventNumber
         let firstMap = event.maps.first
         let mapW = firstMap?.imageWidth ?? 2000
         let mapH = firstMap?.imageHeight ?? 2000
 
-        try db.transaction {
-            try db.run(
+        try database.transaction {
+            try database.run(
                 """
                 INSERT INTO ComiketInfoWC VALUES (?, ?, 180, 256, 0, 0, 0, 0, ?, ?, 0, 0, ?, ?, 0, 0)
                 """,
@@ -240,7 +248,7 @@ enum CustomEventDatabaseBuilder {
 
             for day in days {
                 let comps = calendar.dateComponents([.year, .month, .day], from: day.date)
-                try db.run(
+                try database.run(
                     "INSERT INTO ComiketDateWC VALUES (?, ?, ?, ?, ?)",
                     eventNo, day.id, comps.year ?? 2026, comps.month ?? 1, comps.day ?? 1
                 )
@@ -248,12 +256,12 @@ enum CustomEventDatabaseBuilder {
 
             var insertedBlocks = Set<Int>()
             for map in event.maps {
-                try db.run(
+                try database.run(
                     "INSERT INTO ComiketMapWC VALUES (?, ?, ?, ?, 0, 0, ?, ?, '', 0, 0, ?, ?, 0)",
                     eventNo, map.id, map.hallName, map.filename,
                     map.imageWidth, map.imageHeight, map.imageWidth, map.imageHeight
                 )
-                try db.run(
+                try database.run(
                     "INSERT INTO ComiketAreaWC VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 0, 0, ?, ?, '')",
                     eventNo, map.id, map.hallName, map.hallName, map.id,
                     map.imageWidth, map.imageHeight, map.imageWidth, map.imageHeight
@@ -264,7 +272,7 @@ enum CustomEventDatabaseBuilder {
                     if insertedBlocks.insert(space.blockID).inserted {
                         blocksInMap.append((space.blockID, space.blockName))
                     }
-                    try db.run(
+                    try database.run(
                         "INSERT INTO ComiketLayoutWC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         eventNo, space.blockID, space.spaceNumber,
                         space.x, space.y, space.x, space.y,
@@ -273,11 +281,11 @@ enum CustomEventDatabaseBuilder {
                 }
 
                 for (blockID, blockName) in blocksInMap {
-                    try db.run(
+                    try database.run(
                         "INSERT INTO ComiketBlockWC VALUES (?, ?, ?, ?)",
                         eventNo, blockID, blockName, map.id
                     )
-                    try db.run(
+                    try database.run(
                         "INSERT INTO ComiketMappingWC VALUES (?, ?, ?)",
                         eventNo, blockID, map.id
                     )
@@ -286,17 +294,17 @@ enum CustomEventDatabaseBuilder {
 
             for circle in event.circles {
                 if insertedBlocks.insert(circle.blockID).inserted {
-                    try db.run(
+                    try database.run(
                         "INSERT INTO ComiketBlockWC VALUES (?, ?, ?, ?)",
                         eventNo, circle.blockID, circle.blockName, circle.mapID
                     )
-                    try db.run(
+                    try database.run(
                         "INSERT INTO ComiketMappingWC VALUES (?, ?, ?)",
                         eventNo, circle.blockID, circle.mapID
                     )
                 }
 
-                try db.run(
+                try database.run(
                     """
                     INSERT INTO ComiketCircleWC VALUES (
                         ?, ?, 0, 0, ?, ?, ?, ?, 0,
@@ -309,16 +317,13 @@ enum CustomEventDatabaseBuilder {
                     circle.circleName, circle.penName,
                     circle.urlString, circle.descriptionText
                 )
-                try db.run(
+                try database.run(
                     "INSERT INTO ComiketCircleExtend VALUES (?, ?, ?, ?, ?, '')",
                     eventNo, circle.id, circle.id,
                     circle.twitterURLString, circle.pixivURLString
                 )
             }
         }
-
-        try? FileManager.default.removeItem(at: url)
-        try FileManager.default.moveItem(at: tempURL, to: url)
     }
 
     nonisolated static func writeImageDatabase(
@@ -327,11 +332,17 @@ enum CustomEventDatabaseBuilder {
         cutImagesDirectory: URL,
         to url: URL
     ) throws {
-        let tempURL = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).tmp")
-        try? FileManager.default.removeItem(at: tempURL)
+        try writeDatabase(to: url) { database in
+            try populateImageDatabase(
+                database, event: event, mapImagesDirectory: mapImagesDirectory, cutImagesDirectory: cutImagesDirectory
+            )
+        }
+    }
 
-        let db = try Connection(tempURL.path(percentEncoded: false))
-        try db.execute("""
+    nonisolated private static func populateImageDatabase(
+        _ database: Connection, event: CustomEvent, mapImagesDirectory: URL, cutImagesDirectory: URL
+    ) throws {
+        try database.execute("""
             CREATE TABLE ComiketCommonImage (
                 name TEXT PRIMARY KEY,
                 image BLOB
@@ -350,24 +361,21 @@ enum CustomEventDatabaseBuilder {
         let colID = Expression<Int>("id")
         let colCut = Expression<Data>("cutImage")
 
-        try db.transaction {
+        try database.transaction {
             for map in event.maps {
                 let fileURL = mapImagesDirectory.appending(path: "\(map.filename).png")
                 if let data = try? Data(contentsOf: fileURL) {
-                    try db.run(commonTable.insert(or: .replace, colName <- map.filename, colImage <- data))
+                    try database.run(commonTable.insert(or: .replace, colName <- map.filename, colImage <- data))
                 }
             }
             for circle in event.circles {
                 if let cutName = circle.cutImageFilename {
                     let cutURL = cutImagesDirectory.appending(path: cutName)
                     if let data = try? Data(contentsOf: cutURL) {
-                        try db.run(circleTable.insert(or: .replace, colID <- circle.id, colCut <- data))
+                        try database.run(circleTable.insert(or: .replace, colID <- circle.id, colCut <- data))
                     }
                 }
             }
         }
-
-        try? FileManager.default.removeItem(at: url)
-        try FileManager.default.moveItem(at: tempURL, to: url)
     }
 }
