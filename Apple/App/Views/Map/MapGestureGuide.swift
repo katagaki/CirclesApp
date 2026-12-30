@@ -37,11 +37,8 @@ struct MapGestureGuide: View {
                     }
                     .padding(.vertical, 14.0)
                 } else {
-                    gestures
-                        .controlSize(.small)
-                        .padding(.vertical, 8.0)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .overlay(alignment: .topTrailing) { closeButton.padding(.top, 8.0) }
+                    compactGestures(.small)
+                    compactGestures(.mini)
                     VStack(spacing: 10.0) {
                         header
                         scrollingGestures
@@ -87,6 +84,14 @@ struct MapGestureGuide: View {
             gestures.padding(.vertical, 4.0)
         }
         .scrollIndicatorsFlash(onAppear: true)
+    }
+
+    private func compactGestures(_ size: ControlSize) -> some View {
+        gestures
+            .controlSize(size)
+            .padding(.vertical, size == .mini ? 6.0 : 8.0)
+            .fixedSize(horizontal: false, vertical: true)
+            .overlay(alignment: .topTrailing) { closeButton.padding(.top, 8.0) }
     }
 
     private var gestures: some View {

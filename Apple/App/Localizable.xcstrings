@@ -16575,7 +16575,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ブース詳細"
+            "value": "タップ\nブース詳細"
           }
         },
         "ko": {
@@ -16711,7 +16711,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "マップを移動"
+            "value": "ドラッグ\nマップを移動"
           }
         },
         "ko": {
@@ -16779,7 +16779,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "拡大・縮小"
+            "value": "ピンチ\n拡大・縮小"
           }
         },
         "ko": {
@@ -16881,7 +16881,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ルート設定"
+            "value": "長押し\nルート設定"
           }
         },
         "ko": {
@@ -16949,7 +16949,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ルート設定\n（要お気に入り）"
+            "value": "長押し\nルート（要お気に入り）"
           }
         },
         "ko": {
@@ -17017,7 +17017,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スペース情報"
+            "value": "タップ\nスペース情報"
           }
         },
         "ko": {
@@ -17119,7 +17119,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "拡大・リセット"
+            "value": "ダブルタップ\n拡大・リセット"
           }
         },
         "ko": {

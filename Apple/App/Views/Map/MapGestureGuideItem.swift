@@ -12,14 +12,19 @@ struct MapGestureGuideItem: View {
 
     var body: some View {
         let isLarge = dynamicTypeSize.isAccessibilitySize
-        let compact = controlSize == .small
+        let compact = controlSize == .small || controlSize == .mini
+        let icon: (size: CGFloat, spacing: CGFloat) = switch controlSize {
+        case .mini: (21.0, 2.0)
+        case .small: (24.0, 4.0)
+        default: (28.0, 7.0)
+        }
         let layout = isLarge
             ? AnyLayout(HStackLayout(spacing: 16.0))
-            : AnyLayout(VStackLayout(spacing: compact ? 4.0 : 7.0))
+            : AnyLayout(VStackLayout(spacing: icon.spacing))
         layout {
             Image(systemName: symbol)
-                .font(.system(size: compact ? 24.0 : 28.0, weight: .medium))
-                .frame(width: 32.0, height: compact ? 28.0 : 34.0)
+                .font(.system(size: icon.size, weight: .medium))
+                .frame(width: 32.0, height: icon.size + (compact ? 4.0 : 6.0))
                 .overlay(alignment: .topTrailing) {
                     if let badge {
                         Image(systemName: badge)
