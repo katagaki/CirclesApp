@@ -19,21 +19,7 @@ struct CorporateGrid: View {
         ScrollView {
             LazyVGrid(columns: gridItems, spacing: gridSpacing) {
                 ForEach(booths) { booth in
-                    if let onDoubleTap {
-                        boothTile(booth)
-                            .onFastDoubleTap(doubleTap: {
-                                onDoubleTap(booth)
-                            }, singleTap: {
-                                onSelect(booth)
-                            })
-                    } else {
-                        Button {
-                            onSelect(booth)
-                        } label: {
-                            boothTile(booth)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    CorporateGridTile(booth: booth, onSelect: onSelect, onDoubleTap: onDoubleTap)
                 }
             }
         }
@@ -42,16 +28,5 @@ struct CorporateGrid: View {
                 ContentUnavailableView.search
             }
         }
-    }
-
-    @ViewBuilder
-    func boothTile(_ booth: CorporateBooth) -> some View {
-        CorporateCutImage(boothID: booth.id, showStatus: true)
-            .aspectRatio(4.0 / 3.0, contentMode: .fit)
-            .overlay(alignment: .bottomTrailing) {
-                CircleBlockPill(LocalizedStringKey(String(booth.boothNumber)), size: .small)
-                    .padding(2.0)
-            }
-            .accessibilityLabel(booth.name)
     }
 }

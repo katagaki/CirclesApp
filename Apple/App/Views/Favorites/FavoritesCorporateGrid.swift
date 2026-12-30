@@ -35,7 +35,7 @@ struct FavoritesCorporateGrid: View {
                 ForEach(groupedBooths, id: \.0) { color, colorBooths in
                     LazyVGrid(columns: gridItems, spacing: gridSpacing) {
                         ForEach(colorBooths) { booth in
-                            boothCell(booth)
+                            CorporateGridTile(booth: booth, onSelect: onSelect, onDoubleTap: onDoubleTap)
                         }
                     }
                     .background(color.backgroundColor().tertiary)
@@ -43,36 +43,10 @@ struct FavoritesCorporateGrid: View {
             } else {
                 LazyVGrid(columns: gridItems, spacing: gridSpacing) {
                     ForEach(booths.sorted { $0.boothNumber < $1.boothNumber }) { booth in
-                        boothCell(booth)
+                        CorporateGridTile(booth: booth, onSelect: onSelect, onDoubleTap: onDoubleTap)
                     }
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    func boothCell(_ booth: CorporateBooth) -> some View {
-        let tile = CorporateCutImage(boothID: booth.id, showStatus: true)
-            .aspectRatio(4.0 / 3.0, contentMode: .fit)
-            .overlay(alignment: .bottomTrailing) {
-                CircleBlockPill(LocalizedStringKey(String(booth.boothNumber)), size: .small)
-                    .padding(2.0)
-            }
-            .accessibilityLabel(booth.name)
-
-        if let onDoubleTap {
-            tile.onFastDoubleTap(doubleTap: {
-                onDoubleTap(booth)
-            }, singleTap: {
-                onSelect(booth)
-            })
-        } else {
-            Button {
-                onSelect(booth)
-            } label: {
-                tile
-            }
-            .buttonStyle(.plain)
         }
     }
 }
