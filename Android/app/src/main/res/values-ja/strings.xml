@@ -295,7 +295,7 @@
     <string name="route_end_short">終了</string>
     <string name="route_end_confirm">ナビを終了しますか？</string>
     <string name="route_go_here">ここまで行く</string>
-    <string name="route_go_here_choose_origin">現在地をタップ</string>
+    <string name="route_go_here_choose_origin">現在地にタッチ</string>
     <string name="route_go_here_different_floor">企業ブースと同じホール内でのみ案内を開始できます。</string>
     <string name="route_go_here_map_unavailable">マップを読み込めませんでした</string>
     <string name="route_go_here_replace_title">案内中のルートを変更しますか？</string>
