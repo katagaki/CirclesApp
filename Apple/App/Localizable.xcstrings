@@ -16943,13 +16943,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Route\n(needs favorites)"
+            "value": "Route"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "長押し\nルート（要お気に入り）"
+            "value": "長押し\nルート"
           }
         },
         "ko": {
