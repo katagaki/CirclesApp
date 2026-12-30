@@ -2,11 +2,17 @@ import SwiftUI
 
 struct GuideExampleWindow: View {
 
+    enum Tap: Equatable {
+        case step(Int)
+        case window
+    }
+
     let screenWidth: CGFloat
     let compact: Bool
     let step: Int
-    let tap: Int
-    let move: (Int) -> Void
+    let tap: Tap?
+    let showsControls: Bool
+    let perform: (Tap) -> Void
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -34,7 +40,19 @@ struct GuideExampleWindow: View {
                 }
                 .padding(10)
                 .background(.regularMaterial)
-                Color.black.opacity(0.32)
+                Button {
+                    perform(.window)
+                } label: {
+                    Color.black.opacity(showsControls ? 0.32 : 0)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Navi.PictureInPicture.Tap")
+                .overlay(alignment: .bottom) {
+                    pulse(.window)
+                        .padding(.bottom, 16)
+                        .allowsHitTesting(false)
+                }
                 HStack(spacing: 20) {
                     control(-1)
                     Image(systemName: "pause.fill")
@@ -44,6 +62,9 @@ struct GuideExampleWindow: View {
                 .font(.system(size: 23, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(showsControls ? 1 : 0)
+                .allowsHitTesting(showsControls)
+                .accessibilityHidden(!showsControls)
             }
             .opacity(compact ? 1 : 0)
             .allowsHitTesting(compact)
@@ -61,23 +82,26 @@ struct GuideExampleWindow: View {
 
     private func control(_ direction: Int) -> some View {
         Button {
-            move(direction)
+            perform(.step(direction))
         } label: {
             Image(systemName: direction < 0 ? "gobackward.10" : "goforward.10")
                 .frame(width: 46, height: 46)
                 .background(.black.opacity(0.46), in: .circle)
-                .overlay {
-                    Circle()
-                        .fill(.white.opacity(0.22))
-                        .stroke(.white, lineWidth: 3)
-                        .shadow(color: .black.opacity(0.35), radius: 2)
-                        .scaleEffect(tap == direction ? 1.25 : 0.8)
-                        .opacity(tap == direction ? 1 : 0)
-                }
+                .overlay { pulse(.step(direction)) }
         }
         .buttonStyle(.plain)
-        .scaleEffect(tap == direction ? 0.9 : 1)
+        .scaleEffect(tap == .step(direction) ? 0.9 : 1)
         .disabled(!(1...3).contains(step + direction))
         .accessibilityLabel(direction < 0 ? Text("Route.Previous") : Text("Route.Next"))
+    }
+
+    private func pulse(_ target: Tap) -> some View {
+        Circle()
+            .fill(.white.opacity(0.22))
+            .stroke(.white, lineWidth: 3)
+            .shadow(color: .black.opacity(0.35), radius: 2)
+            .frame(width: 46, height: 46)
+            .scaleEffect(tap == target ? 1.25 : 0.8)
+            .opacity(tap == target ? 1 : 0)
     }
 }

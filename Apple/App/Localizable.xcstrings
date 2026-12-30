@@ -20106,31 +20106,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the Window for Controls"
+            "value": "Tap to Show or Hide Controls"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タップで操作ボタンを表示"
+            "value": "タップで操作ボタンを表示・非表示"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "윈도우를 탭해 버튼 표시"
+            "value": "탭하여 버튼 표시 또는 숨기기"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点窗口显示控制按钮"
+            "value": "轻点窗口显示或隐藏控制按钮"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下視窗顯示控制按鈕"
+            "value": "點一下視窗顯示或隱藏控制按鈕"
           }
         }
       }
