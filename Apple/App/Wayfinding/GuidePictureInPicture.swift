@@ -89,6 +89,8 @@ final class GuidePictureInPicture: NSObject {
         guard controller == nil else { return }
         setAudioSession(active: true)
         displayLayer.controlTimebase = timebase
+        // A stopped clock counts as paused, which keeps the controls over the map.
+        try? timebase?.setRate(0.0001)
         let controller = AVPictureInPictureController(contentSource: .init(
             sampleBufferDisplayLayer: displayLayer, playbackDelegate: self
         ))
