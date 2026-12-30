@@ -20,6 +20,9 @@ struct CircleToolsButton: View {
                 } label: {
                     Label("CircleTools.Cuts", image: "CircleCut")
                 }
+                Button("CircleTools.Location", systemImage: "mappin.and.ellipse") {
+                    circleTools.open(.location, closing: unifier)
+                }
             } label: {
                 Image("CircleBooth")
                     .font(.system(size: 18.0, weight: .regular))

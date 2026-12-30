@@ -1,6 +1,7 @@
 enum CircleTool: String, Identifiable {
     case register
     case cuts
+    case location
 
     var id: String { rawValue }
 
@@ -8,6 +9,7 @@ enum CircleTool: String, Identifiable {
         switch self {
         case .register: "com.tsubuzaki.CiRCLES.openRegister"
         case .cuts: "com.tsubuzaki.CiRCLES.openCuts"
+        case .location: "com.tsubuzaki.CiRCLES.openLocation"
         }
     }
 
@@ -15,6 +17,7 @@ enum CircleTool: String, Identifiable {
         switch shortcutType {
         case CircleTool.register.shortcutType: self = .register
         case CircleTool.cuts.shortcutType: self = .cuts
+        case CircleTool.location.shortcutType: self = .location
         default: return nil
         }
     }

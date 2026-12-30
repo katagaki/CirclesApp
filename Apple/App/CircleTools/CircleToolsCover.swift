@@ -20,6 +20,7 @@ struct CircleToolsCoverModifier: ViewModifier {
                 switch tool {
                 case .register: BoothRegisterView()
                 case .cuts: CircleCutsView()
+                case .location: CircleLocationMaker()
                 }
             }
     }

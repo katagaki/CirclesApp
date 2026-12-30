@@ -12,17 +12,27 @@ struct MyCircleToolsSection: View {
             Button {
                 circleTools.open(.register, closing: unifier)
             } label: {
-                MyCircleToolsIconLabel(title: "CircleTools.Register", image: "BoothRegister.fill", color: .blue)
+                MyCircleToolsIconLabel(title: "CircleTools.Register", image: Image("BoothRegister.fill"), color: .blue)
             }
             .tint(.primary)
             Button {
                 circleTools.open(.cuts, closing: unifier)
             } label: {
-                MyCircleToolsIconLabel(title: "CircleTools.Cuts", image: "CircleCut.fill", color: .purple)
+                MyCircleToolsIconLabel(title: "CircleTools.Cuts", image: Image("CircleCut.fill"), color: .purple)
+            }
+            .tint(.primary)
+            Button {
+                circleTools.open(.location, closing: unifier)
+            } label: {
+                MyCircleToolsIconLabel(
+                    title: "CircleTools.Location", image: Image(systemName: "mappin.and.ellipse"), color: .red
+                )
             }
             .tint(.primary)
             Toggle(isOn: $showsMapShortcut) {
-                MyCircleToolsIconLabel(title: "CircleTools.ShowMapShortcut", image: "CircleBooth.fill", color: .green)
+                MyCircleToolsIconLabel(
+                    title: "CircleTools.ShowMapShortcut", image: Image("CircleBooth.fill"), color: .green
+                )
             }
         } header: {
             HStack(spacing: 6.0) {

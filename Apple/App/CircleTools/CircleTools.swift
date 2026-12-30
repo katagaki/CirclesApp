@@ -42,6 +42,12 @@ final class CircleTools {
                 localizedTitle: String(localized: "CircleTools.Cuts"),
                 localizedSubtitle: nil,
                 icon: UIApplicationShortcutIcon(templateImageName: "CircleCut")
+            ),
+            UIApplicationShortcutItem(
+                type: CircleTool.location.shortcutType,
+                localizedTitle: String(localized: "CircleTools.Location"),
+                localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(systemImageName: "mappin.and.ellipse")
             )
         ]
     }

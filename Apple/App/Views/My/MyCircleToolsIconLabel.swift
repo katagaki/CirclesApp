@@ -3,14 +3,14 @@ import SwiftUI
 struct MyCircleToolsIconLabel: View {
 
     let title: LocalizedStringKey
-    let image: String
+    let image: Image
     let color: Color
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
-            Image(image)
+            image
                 .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 15.0, weight: .regular))
                 .foregroundStyle(.white)

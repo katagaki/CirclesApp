@@ -68,6 +68,7 @@ struct CirclesApp: App {
 
     private func consumeQuickAction() {
         guard !authenticator.isAuthenticating, let type = SceneDelegate.pendingQuickAction else { return }
+        if type == CircleTool.location.shortcutType && !unifier.isDataReady { return }
         SceneDelegate.pendingQuickAction = nil
         guard let tool = CircleTool(shortcutType: type) else { return }
         circleTools.open(tool, closing: unifier)
@@ -105,6 +106,9 @@ struct CirclesApp: App {
             }
             .onChange(of: authenticator.isAuthenticating) {
                 consumeQuickAction()
+            }
+            .onChange(of: unifier.isDataReady) { _, ready in
+                if ready { consumeQuickAction() }
             }
             // The relay address is not compiled in, so `restore()` holds its connect until
             // this lands. Outside the shell branch above so a guest — who has no

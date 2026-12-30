@@ -1,10 +1,51 @@
 import AXiS
+import CoreTransferable
 import Foundation
+import RADiUS
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 @testable import CiRCLES
 
 struct CircleLocationTests {
+    @Test func requiresAnAccountForOfficialLayouts() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let store = CustomEventStore(rootURL: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let account = Authenticator()
+        func source(_ event: Int = 109, ready: Bool = true) -> CircleLocationSource {
+            CircleLocationSource.current(
+                authenticator: account, customEvents: store, eventNumber: event, isDataReady: ready
+            )
+        }
+
+        account.isUsingWithoutAccount = false
+        account.isAuthenticating = false
+        #expect(source() == .loading)
+        account.isReady = true
+        account.token = OpenIDToken()
+        #expect(source() == .needsAccount)
+        let fixture = #"{"access_token":"demo","token_type":"Bearer","expires_in":"3600","refresh_token":""}"#
+        account.token = try JSONDecoder().decode(OpenIDToken.self, from: Data(fixture.utf8))
+        #expect(source(ready: false) == .loading)
+        #expect(source() == .event(number: 109, customRevision: nil))
+        #expect(source(100_001) == .unavailable)
+        account.isAuthenticating = true
+        #expect(source() == .needsAccount)
+        account.isAuthenticating = false
+        account.isUsingWithoutAccount = true
+        #expect(source() == .needsAccount)
+        await store.finishSharedImport(sampleEvent(), at: nil)
+        #expect(source(100_001) == .loading)
+        store.loadedRevision = store.revision
+        #expect(source(100_001) == .event(number: 100_001, customRevision: store.revision))
+        #expect(source() == .unavailable)
+    }
+
+    @Test func opensTheLocationMakerFromItsQuickAction() {
+        #expect(CircleTool(shortcutType: CircleTool.location.shortcutType) == .location)
+    }
+
     @Test func readsXProfilesAndHandles() {
         #expect(CircleLocation.xHandle("  @Circle_123 ") == "Circle_123")
         #expect(CircleLocation.xHandle("https://twitter.com/A_Studio/?lang=ja") == "A_Studio")
@@ -65,7 +106,8 @@ struct CircleLocationTests {
         #expect(location.circle.day == 2)
         #expect(location.map.highlight == CGRect(x: 10, y: 20, width: 30, height: 36))
         let poster = CircleLocationArtwork(location: location, date: location.date, handle: location.handle)
-        let png = try #require(poster.image()?.pngData())
+        let image = try #require(poster.image())
+        let png = try await CircleLocationImage(image: image).exported(as: .png)
         let raster = try #require(UIImage(data: png)?.cgImage)
         #expect(raster.width == 1600)
         #expect(raster.height == 1200)
@@ -75,6 +117,9 @@ struct CircleLocationTests {
         var mismatched = event
         mismatched.eventNumber += 1
         #expect(await fetcher.circleLocation(for: selected, customEvent: mismatched) == nil)
+        var moved = event
+        moved.circles[1].spaceNumber = 13
+        #expect(await fetcher.circleLocation(for: selected, customEvent: moved) == nil)
         var unmapped = event
         unmapped.maps[0].spaces = []
         #expect(await fetcher.circleLocation(for: selected, customEvent: unmapped) == nil)

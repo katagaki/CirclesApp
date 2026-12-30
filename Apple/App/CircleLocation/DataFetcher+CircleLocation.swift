@@ -4,7 +4,7 @@ import SQLite
 
 extension DataFetcher {
     func circleLocation(for circle: CircleSummary, customEvent: CustomEvent?) -> CircleLocation? {
-        guard let database else { return nil }
+        guard !Task.isCancelled, let database else { return nil }
         let event = Expression<Int>("comiketNo")
         let identifier = Expression<Int>("id")
         let dates = Table("ComiketDateWC").filter(event == circle.eventNumber)
@@ -15,10 +15,7 @@ extension DataFetcher {
             let customMap: CustomMap?
             let mapID: Int
             if let customEvent {
-                guard customEvent.eventNumber == circle.eventNumber,
-                      let selected = customEvent.circles.first(where: { $0.id == circle.id }),
-                      let map = customEvent.maps.first(where: { $0.id == selected.mapID && $0.dayID == circle.day })
-                else { return nil }
+                guard let map = customEvent.map(for: circle) else { return nil }
                 customMap = map
                 mapID = map.id
             } else {
@@ -30,6 +27,7 @@ extension DataFetcher {
                   let date = try database.pluck(dates.filter(identifier == circle.day)) else { return nil }
 
             let spaces = try locationSpaces(mapID: mapID, customMap: customMap, database: database)
+            guard !Task.isCancelled else { return nil }
             let suffix = Expression<Int>("spaceNoSub")
             let url = Expression<String?>("url")
             let spacesOnDay = Table("ComiketCircleWC").select(identifier, suffix, url).filter(
@@ -80,5 +78,16 @@ extension DataFetcher {
             guard let block = blocks[layout.blockID] else { return nil }
             return CircleLocationMap.Space(layout: layout, block: block, size: CGSize(width: 40, height: 40))
         }
+    }
+}
+
+private extension CustomEvent {
+    nonisolated func map(for circle: CircleSummary) -> CustomMap? {
+        guard eventNumber == circle.eventNumber,
+              let selected = circles.first(where: { $0.id == circle.id }),
+              selected.dayID == circle.day, selected.blockID == circle.blockID,
+              selected.spaceNumber == circle.spaceNumber,
+              selected.spaceNumberSuffix == circle.spaceNumberSuffix else { return nil }
+        return maps.first { $0.id == selected.mapID && $0.dayID == circle.day }
     }
 }
