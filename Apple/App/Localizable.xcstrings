@@ -16671,31 +16671,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap anywhere on the guide to dismiss."
+            "value": "Tap to dismiss"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ガイド上のどこかをタップすると閉じます"
+            "value": "タップして閉じる"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가이드의 아무 곳이나 탭하여 닫습니다."
+            "value": "탭하여 닫기"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点指南任意位置即可关闭。"
+            "value": "轻点关闭"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下指南任一處即可關閉。"
+            "value": "點一下關閉"
           }
         }
       }
