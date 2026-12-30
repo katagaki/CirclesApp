@@ -20140,31 +20140,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the window to show or hide the buttons. Tap the left “10” to go back one step or the right “10” to go forward. Try it above."
+            "value": "Tap the window to show or hide the buttons. Tap the left “10” to go back one step or the right “10” to go forward."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ウインドウをタップするとボタンの表示・非表示を切り替えられます。左の「10」で前の案内に戻り、右の「10」で次に進みます。上の例で試せます。"
+            "value": "ウインドウをタップするとボタンの表示・非表示を切り替えられます。左の「10」で前の案内に戻り、右の「10」で次に進みます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "윈도우를 탭해 버튼을 표시하거나 숨길 수 있습니다. 왼쪽 ‘10’ 버튼은 이전 단계로, 오른쪽 ‘10’ 버튼은 다음 단계로 이동합니다. 위의 예시에서 직접 눌러 보세요."
+            "value": "윈도우를 탭해 버튼을 표시하거나 숨길 수 있습니다. 왼쪽 ‘10’ 버튼은 이전 단계로, 오른쪽 ‘10’ 버튼은 다음 단계로 이동합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点窗口可显示或隐藏按钮。左侧“10”按钮返回上一步，右侧“10”按钮前往下一步。可在上方示例中试用。"
+            "value": "轻点窗口可显示或隐藏按钮。左侧“10”按钮返回上一步，右侧“10”按钮前往下一步。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下視窗可顯示或隱藏按鈕。左側「10」按鈕返回上一步，右側「10」按鈕前往下一步。可在上方範例中試用。"
+            "value": "點一下視窗可顯示或隱藏按鈕。左側「10」按鈕返回上一步，右側「10」按鈕前往下一步。"
           }
         }
       }
