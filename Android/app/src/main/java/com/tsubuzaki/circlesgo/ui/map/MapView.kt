@@ -162,7 +162,7 @@ fun MapView(
     LaunchedEffect(highlightTarget) {
         val target = highlightTarget
         if (target != null) {
-            val success = mapper.highlightCircle(spaceSize)
+            val success = selectedDate?.id == target.day && mapper.highlightCircle(spaceSize)
             if (!success) {
                 val isSwitchingMap = withContext(Dispatchers.IO) {
                     val fetcher = DataFetcher(database.getTextDatabase())
@@ -190,7 +190,7 @@ fun MapView(
     }
 
     LaunchedEffect(layouts) {
-        if (highlightTarget != null) {
+        if (highlightTarget != null && selectedDate?.id == highlightTarget?.day) {
             mapper.highlightCircle(spaceSize)
         }
     }

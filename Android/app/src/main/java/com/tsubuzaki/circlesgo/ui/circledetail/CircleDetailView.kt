@@ -297,6 +297,7 @@ fun CircleDetailView(
                 destination = if (canGuide) RouteDestination.Circle(circle) else null,
                 unifier = unifier
             ) {
+                selections.setIsCorporate(false)
                 mapper.setHighlightTarget(circle)
                 unifier.requestSheetCollapse()
             }

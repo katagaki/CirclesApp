@@ -74,7 +74,7 @@ fun CorporateMapView(
         image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
         mapImage = image
         val first = currentFloor.layouts.firstOrNull()?.rect
-        if (first != null) {
+        if (first != null && mapper.scrollToPosition.value == null) {
             val bounds = currentFloor.layouts.drop(1).fold(RectF(first)) { acc, layout ->
                 acc.apply { union(layout.rect) }
             }
