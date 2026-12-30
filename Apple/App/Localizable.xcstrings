@@ -19863,6 +19863,40 @@
         }
       }
     },
+    "Navi.PictureInPicture.Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture in Picture"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiPの使い方"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画中画"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子母畫面"
+          }
+        }
+      }
+    },
     "Navi.PictureInPicture.Restore": {
       "localizations": {
         "en": {
@@ -19931,6 +19965,40 @@
         }
       }
     },
+    "Navi.PictureInPicture.Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Picture in Picture in Guide, start a route, then switch to another app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビでピクチャ・イン・ピクチャをオンにし、案内を開始してからほかのAppに切り替えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내비게이션에서 화면 속 화면을 켜고 안내를 시작한 후 다른 앱으로 전환하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在导航中开启画中画，开始导航后切换到其他App。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在導航中開啟子母畫面，開始導航後切換到其他App。"
+          }
+        }
+      }
+    },
     "Navi.PictureInPicture.Step.%lld": {
       "localizations": {
         "en": {
@@ -19961,6 +20029,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "第%lld步"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the map and your next turn in view while using other apps."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのAppを使いながら、地図と次の曲がり角を小さなウインドウで確認できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱을 사용하는 동안에도 지도와 다음 방향을 확인할 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用其他App时也能查看地图和下一个转弯处。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用其他App時也能查看地圖和下一個轉彎處。"
           }
         }
       }

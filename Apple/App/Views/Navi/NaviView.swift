@@ -28,6 +28,7 @@ struct NaviView: View {
     @State var corporateResults: [CorporateBooth]?
     @State var pendingDestination: ComiketCircle?
     @State var isOnboardingPresented: Bool = false
+    @State private var showsPictureInPictureHelp = false
     @State var pendingGo: (() -> Void)?
     @State var isSafetyAlertPresented: Bool = false
     @State var pendingCustomRouteStart: (() -> Void)?
@@ -38,6 +39,11 @@ struct NaviView: View {
     @AppStorage(wrappedValue: .grid, "Circles.DisplayMode") var displayMode: CircleDisplayMode
     @AppStorage(wrappedValue: .regular, "Circles.ListSize") var listDisplayMode: ListDisplayMode
     @AppStorage(wrappedValue: GridDisplayMode.medium.columns, "Circles.GridColumns") var gridColumns: Int
+
+    private func showGuideHelp() {
+        navigator.pendingMode = nil
+        isOnboardingPresented = true
+    }
 
     var isMapReady: Bool {
         selections.isCorporate
@@ -92,7 +98,7 @@ struct NaviView: View {
                         onSharedBuys: { go { routeThrough(sharedBuysOnMap) } }
                     )
                     if GuidePictureInPicture.isSupported {
-                        NaviPictureInPictureSection()
+                        NaviPictureInPictureSection(showsHelp: $showsPictureInPictureHelp)
                     }
                 }
                 .listSectionSpacing(.compact)
@@ -112,9 +118,15 @@ struct NaviView: View {
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
-                    Button("Route.Onboarding.Open", systemImage: "questionmark") {
-                        navigator.pendingMode = nil
-                        isOnboardingPresented = true
+                    if GuidePictureInPicture.isSupported {
+                        Menu("Route.Onboarding.Open", systemImage: "questionmark") {
+                            Button("ViewTitle.Navi", systemImage: "map", action: showGuideHelp)
+                            Button("Navi.PictureInPicture.Open", systemImage: "pip") {
+                                showsPictureInPictureHelp = true
+                            }
+                        }
+                    } else {
+                        Button("Route.Onboarding.Open", systemImage: "questionmark", action: showGuideHelp)
                     }
                 }
             }
@@ -173,6 +185,11 @@ struct NaviView: View {
             Button("Shared.OK", role: .cancel) {}
         } message: {
             Text("Route.NoStops.Message")
+        }
+        .sheet(isPresented: $showsPictureInPictureHelp) {
+            GuidePictureInPictureHelp()
+                .frame(idealWidth: 580, idealHeight: 790)
+                .presentationSizing(.fitted)
         }
         .sheet(isPresented: $isOnboardingPresented) {
             guard hasSeenOnboarding, let mode = navigator.pendingMode else {
