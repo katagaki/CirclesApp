@@ -2,46 +2,60 @@ import SwiftUI
 
 struct GuideExampleWindow: View {
 
+    let screenWidth: CGFloat
+    let compact: Bool
     let step: Int
     let tap: Int
     let move: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(systemName: ["arrow.turn.up.left", "arrow.up", "arrow.turn.up.right"][step - 1])
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(.tint, in: .rect(cornerRadius: 9))
-                Text("Navi.PictureInPicture.Step.\(step)")
-                    .font(.system(size: 15, weight: .semibold))
-                    .contentTransition(.numericText())
-                Spacer()
-                Text(verbatim: "\(step) / 3")
-                    .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            .padding(10)
-            RouteOnboardingHero(progress: 1)
-                .scaleEffect(1.45)
-                .offset(x: CGFloat(2 - step) * 42)
-                .clipped()
+        ZStack(alignment: .top) {
+            Color(uiColor: .systemBackground)
                 .overlay {
-                    HStack(spacing: 20) {
-                        control(-1)
-                        Image(systemName: "pause.fill")
-                            .accessibilityHidden(true)
-                        control(1)
-                    }
-                    .font(.system(size: 23, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.black.opacity(0.32))
+                    RouteOnboardingHero(progress: 1)
+                        .frame(width: 580, height: 580 * RouteOnboardingHero.height / RouteOnboardingHero.width)
+                        .scaleEffect(compact ? 0.61 : max(0.74, screenWidth / 580))
+                        .offset(x: CGFloat(2 - step) * 42, y: compact ? 25 : -28)
                 }
+            VStack(spacing: 0) {
+                HStack {
+                    Image(systemName: ["arrow.turn.up.left", "arrow.up", "arrow.turn.up.right"][step - 1])
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(.tint, in: .rect(cornerRadius: 9))
+                    Text("Navi.PictureInPicture.Step.\(step)")
+                        .font(.system(size: 15, weight: .semibold))
+                        .contentTransition(.numericText())
+                    Spacer()
+                    Text(verbatim: "\(step) / 3")
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .padding(10)
+                .background(.regularMaterial)
+                HStack(spacing: 20) {
+                    control(-1)
+                    Image(systemName: "pause.fill")
+                        .accessibilityHidden(true)
+                    control(1)
+                }
+                .font(.system(size: 23, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.black.opacity(0.32))
+            }
+            .opacity(compact ? 1 : 0)
+            .allowsHitTesting(compact)
+            .accessibilityHidden(!compact)
         }
-        .background(.background)
-        .clipShape(.rect(cornerRadius: 20))
+        .overlay(alignment: .bottom) {
+            GuideExamplePanel()
+                .offset(y: compact ? 80 : 0)
+                .opacity(compact ? 0 : 1)
+                .allowsHitTesting(false)
+        }
+        .clipShape(.rect(cornerRadius: compact ? 20 : 0))
         .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
     }
 

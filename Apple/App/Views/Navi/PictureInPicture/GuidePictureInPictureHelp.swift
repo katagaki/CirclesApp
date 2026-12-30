@@ -11,14 +11,6 @@ struct GuidePictureInPictureHelp: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28.0) {
                 GuidePictureInPictureExample()
-                    .padding(.horizontal, 24.0)
-                    .padding(.top, 16.0)
-                    .padding(.bottom, 28.0)
-                    .frame(maxWidth: .infinity)
-                    .background {
-                        Color.onboardingHeroBackground
-                            .padding(.top, -1000.0)
-                    }
                 VStack(alignment: .leading, spacing: 8.0) {
                     Text("Navi.PictureInPicture")
                         .font(.largeTitle.weight(.bold))

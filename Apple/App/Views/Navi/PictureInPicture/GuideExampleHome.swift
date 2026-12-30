@@ -2,40 +2,43 @@ import SwiftUI
 
 struct GuideExampleHome: View {
 
-    private let symbols = ["map.fill", "cloud.sun.fill", "envelope.fill", "camera.fill", "heart.fill", "calendar", "book.fill", "clock.fill", "message.fill", "sun.max.fill", "bookmark.fill", "gearshape.fill", "phone.fill", "safari.fill", "paperplane.fill", "folder.fill"]
-    private let colors: [Color] = [.blue, .cyan, .indigo, .gray, .pink, .red, .orange, .purple, .green, .orange, .teal, .gray, .green, .blue, .indigo, .cyan]
+    let columns: Int
 
     var body: some View {
-        VStack(spacing: 12) {
-            ForEach(0..<2) { row in
+        VStack(spacing: 0) {
+            ForEach(0..<4) { _ in
                 HStack {
-                    ForEach(0..<6) { column in
-                        icon(row * 6 + column)
+                    ForEach(0..<columns, id: \.self) { _ in
+                        icon
                             .frame(maxWidth: .infinity)
                     }
                 }
+                .frame(maxHeight: .infinity)
             }
-            Spacer()
             HStack(spacing: 14) {
-                ForEach(12..<16) { icon($0) }
+                ForEach(0..<4) { _ in icon }
             }
-            .padding(8)
+            .padding(6)
             .background(.ultraThinMaterial, in: .rect(cornerRadius: 18))
         }
         .padding(.horizontal, 10)
-        .padding(.top, 22)
-        .padding(.bottom, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 9)
         .background {
-            LinearGradient(colors: [.indigo, .blue.opacity(0.62), .mint], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(
+                colors: [
+                    Color(red: 0.58122, green: 0.82720, blue: 0.99659),
+                    Color(red: 0.44932, green: 0.55699, blue: 0.93725)
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
         }
         .accessibilityHidden(true)
     }
 
-    private func icon(_ index: Int) -> some View {
-        Image(systemName: symbols[index])
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 32, height: 32)
-            .background(colors[index].gradient, in: .rect(cornerRadius: 8))
+    private var icon: some View {
+        RoundedRectangle(cornerRadius: 10)
+            .fill(Color(uiColor: .secondarySystemBackground))
+            .frame(width: 36, height: 36)
     }
 }
