@@ -13,10 +13,6 @@ struct CircleLocationCallout: View {
                 .fill(gradient)
                 .stroke(.white, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
             details
-            Circle()
-                .foregroundStyle(.white)
-                .frame(width: 15, height: 15)
-                .position(x: frame.pinCenter.x - bubble.minX, y: frame.pinCenter.y - bubble.minY)
         }
         .frame(width: bubble.width, height: bubble.height)
         .compositingGroup()
@@ -69,7 +65,7 @@ struct CircleLocationCallout: View {
             [0, 0], [0.58, 0], [1, 0],
             [0, 0.44], [0.44, 0.37], [1, 0.31],
             [0, join], [anchor, join - 0.04], [1, join - 0.06],
-            [0, 0.86], [anchor, join + 0.095], [1, 0.81],
+            [0, 0.9], [anchor, join + 0.055], [1, 0.87],
             [0, 1], [anchor, 1], [1, 1]
         ], colors: [
             sky, .white, lilac,

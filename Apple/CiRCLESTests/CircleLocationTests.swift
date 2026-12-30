@@ -110,18 +110,26 @@ struct CircleLocationTests {
         #expect(custom.highlight == CGRect(x: 0, y: 0, width: 30, height: 36))
     }
 
-    @Test func connectsThePinToTheCalloutAndPointsAtTheSelectedSpace() throws {
+    @Test func tapersTheCalloutToTheSelectedSpace() throws {
         for suffix in 0...2 {
             let map = try #require(layout(.aOnLeft, suffix: suffix, neighbors: [0, 1, 2]))
             for showsHandle in [true, false] {
                 let frame = CircleLocationFrame(map: map, showsHandle: showsHandle)
                 let outline = CircleLocationPin(frame: frame).path(in: frame.bubble).cgPath
-                #expect(frame.pinCenter.x == frame.highlight.midX)
-                #expect(outline.contains(CGPoint(x: frame.pinCenter.x, y: frame.callout.maxY)))
-                #expect(outline.contains(frame.pinCenter))
+                let pointer = frame.pointer
+                #expect(frame.tip.x == frame.highlight.midX)
+                #expect(outline.contains(CGPoint(x: frame.tip.x, y: frame.callout.maxY)))
+                #expect(outline.contains(CGPoint(x: frame.tip.x, y: pointer.midY)))
+                for side in [-1.0, 1.0] {
+                    let offsetX = frame.tip.x + side * pointer.width / 4
+                    let besideTip = CGPoint(x: offsetX, y: pointer.maxY - pointer.height / 4)
+                    #expect(outline.contains(CGPoint(x: offsetX, y: pointer.minY + pointer.height / 4)))
+                    #expect(!outline.contains(besideTip))
+                    #expect(!frame.isCovered(CGRect(origin: besideTip, size: CGSize(width: 1, height: 1))))
+                }
                 #expect(outline.contains(CGPoint(x: frame.highlight.midX, y: frame.tip.y - 1)))
                 #expect(!outline.contains(CGPoint(x: frame.highlight.midX, y: frame.target.minY)))
-                #expect(frame.isCovered(CGRect(origin: frame.pinCenter, size: CGSize(width: 1, height: 1))))
+                #expect(frame.isCovered(pointer))
                 let neighbor = frame.target.offsetBy(dx: frame.target.width, dy: -frame.target.height)
                 let label = frame.labelArea(in: neighbor)
                 #expect(!label.isEmpty)

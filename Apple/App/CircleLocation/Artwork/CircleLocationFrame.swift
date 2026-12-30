@@ -28,6 +28,7 @@ struct CircleLocationFrame {
         let bounds = map.spaces.reduce(CGRect.null) { $0.union($1.rect) }
         let side = max(space.width, space.height)
         let height: CGFloat = showsHandle ? 154 : 126
+        let pointerHeight: CGFloat = 42
         let minTop = 166 + height
         let fit = min(640 / bounds.width, 375 / bounds.height)
         var scale = min(44 / side, max(32 / side, fit))
@@ -59,7 +60,7 @@ struct CircleLocationFrame {
         let radius = (hypot(target.width, target.height) + Self.ringStrokeWidth) / 2 + 0.5
         ring = CGRect(x: target.midX - radius, y: target.midY - radius, width: radius * 2, height: radius * 2)
         tip = CGPoint(x: highlight.midX, y: target.minY - 2)
-        callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: top - 72 - height, width: 464, height: height)
+        callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: tip.y - pointerHeight - height, width: 464, height: height)
         if let door = map.entrance {
             entrance = placement(for: door, bounds: bounds, spaces: map.spaces)
         }
@@ -89,17 +90,19 @@ struct CircleLocationFrame {
         callout.union(CGRect(origin: tip, size: .zero))
     }
 
-    var pinCenter: CGPoint {
-        CGPoint(x: tip.x, y: tip.y - 32)
+    var pointer: CGRect {
+        CGRect(x: tip.x - 22, y: callout.maxY, width: 44, height: tip.y - callout.maxY)
     }
 
-    private var pin: CGRect {
-        CGRect(x: tip.x - 23, y: callout.maxY, width: 46, height: tip.y - callout.maxY)
+    private func pointerBounds(at top: CGFloat) -> CGRect {
+        let progress = min(max((top - pointer.minY) / pointer.height, 0), 1)
+        return pointer.insetBy(dx: pointer.width * progress / 2 - 3, dy: 0)
     }
 
     func labelArea(in cell: CGRect) -> CGRect {
         var area = cell.insetBy(dx: 1.5, dy: 1)
         guard cell != target else { return area }
+        let pin = pointerBounds(at: area.minY)
         if area.intersects(pin), !(cell.minX...cell.maxX).contains(tip.x) {
             let edge: CGRectEdge = cell.midX < tip.x ? .maxXEdge : .minXEdge
             area = area.divided(atDistance: area.intersection(pin).width + 1, from: edge).remainder
@@ -121,7 +124,6 @@ struct CircleLocationFrame {
     func isCovered(_ rect: CGRect) -> Bool {
         callout.insetBy(dx: -4, dy: -4).intersects(rect)
             || entrance?.rect.insetBy(dx: -3, dy: -3).intersects(rect) == true
-            || pin.intersects(rect)
-            || CGRect(x: pin.minX - 12, y: pin.minY, width: pin.width + 24, height: 10).intersects(rect)
+            || pointerBounds(at: rect.minY).intersects(rect)
     }
 }
