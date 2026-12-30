@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.wayfinding
 
 import android.graphics.Bitmap
+import com.tsubuzaki.circlesgo.database.tables.CorporateLayout
 import kotlin.math.max
 import kotlin.math.min
 
@@ -48,26 +49,25 @@ fun WalkableMap.Companion.buildCorporate(
         }
     }
 
-    val clusters = corporateFloorClusters(tables)
+    val floors = corporateFloors(tables.map { it.rect })
     val pad = 12
     val walkable = BooleanArray(rows * columns)
     val floorHalls = mutableListOf<RouteHall>()
 
-    for ((clusterIndex, cluster) in clusters.withIndex()) {
+    for ((floorIndex, floor) in floors.withIndex()) {
+        val cluster = tables.filter { it.rect.midY in floor }
         if (cluster.isEmpty()) continue
         val minX = cluster.minOf { it.rect.minX }
         val maxX = cluster.maxOf { it.rect.maxX }
         val minY = cluster.minOf { it.rect.minY }
         val maxY = cluster.maxOf { it.rect.maxY }
-        val minRowLimit = if (clusterIndex > 0) {
-            val previousMaxY = clusters[clusterIndex - 1].maxOf { it.rect.maxY }
-            max(0, ((previousMaxY + minY) / 2.0).toInt() / size + 2)
+        val minRowLimit = if (floorIndex > 0) {
+            max(0, floor.start.toInt() / size + 2)
         } else {
             max(0, minY.toInt() / size - pad)
         }
-        val maxRowLimit = if (clusterIndex + 1 < clusters.size) {
-            val nextMinY = clusters[clusterIndex + 1].minOf { it.rect.minY }
-            min(rows - 1, ((maxY + nextMinY) / 2.0).toInt() / size - 2)
+        val maxRowLimit = if (floorIndex < floors.lastIndex) {
+            min(rows - 1, floor.endExclusive.toInt() / size - 2)
         } else {
             min(rows - 1, maxY.toInt() / size + pad)
         }
@@ -118,22 +118,26 @@ fun WalkableMap.Companion.buildCorporate(
  * Splits booths into separate floor plans whenever a wide horizontal gap with no booths
  * separates them (such as South 4F above West 4F).
  */
-private fun corporateFloorClusters(tables: List<RouteTable>): List<List<RouteTable>> {
-    val sorted = tables.sortedBy { it.rect.minY }
+internal fun corporateFloors(rects: List<RouteRect>): List<OpenEndRange<Double>> {
+    val sorted = rects.sortedBy { it.minY }
     val first = sorted.firstOrNull() ?: return emptyList()
-    val clusters = mutableListOf(mutableListOf(first))
-    var currentMaxY = first.rect.maxY
-    for (table in sorted.drop(1)) {
-        if (table.rect.minY - currentMaxY > 150.0) {
-            clusters.add(mutableListOf(table))
-            currentMaxY = table.rect.maxY
-        } else {
-            clusters.last().add(table)
-            currentMaxY = max(currentMaxY, table.rect.maxY)
+    val floors = mutableListOf<OpenEndRange<Double>>()
+    var start = 0.0
+    var bottom = first.maxY
+    for (rect in sorted.drop(1)) {
+        if (rect.minY - bottom > 150.0) {
+            val divider = (bottom + rect.minY) / 2
+            floors.add(start..<divider)
+            start = divider
         }
+        bottom = max(bottom, rect.maxY)
     }
-    return clusters
+    floors.add(start..<Double.POSITIVE_INFINITY)
+    return floors
 }
+
+internal val CorporateLayout.routeRect: RouteRect
+    get() = RouteRect(left.toDouble(), top.toDouble(), width.toDouble(), height.toDouble())
 
 private fun corporateFloorName(tables: List<RouteTable>): String {
     val numbers = tables.mapNotNull { it.blockName.toIntOrNull() }

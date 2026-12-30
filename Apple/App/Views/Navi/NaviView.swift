@@ -26,8 +26,7 @@ struct NaviView: View {
     @State var isSearchActive: Bool = false
     @State var results: [ComiketCircle]?
     @State var corporateResults: [CorporateBooth]?
-    @State var pendingDestination: ComiketCircle?
-    @State var pendingBooth: CorporateBooth?
+    @State var pendingDirections: RouteRequest?
     @State var isOnboardingPresented: Bool = false
     @State var pendingGo: (() -> Void)?
     @State var isSafetyAlertPresented: Bool = false
@@ -56,7 +55,7 @@ struct NaviView: View {
                         booths: corporateResults,
                         columns: gridColumns,
                         showsOverlayWhenEmpty: false,
-                        onSelect: startDirections(to:)
+                        onSelect: { startDirections(to: .booth($0)) }
                     )
                 }
             } else if let results {
@@ -69,14 +68,14 @@ struct NaviView: View {
                             columns: $gridColumns,
                             circles: results,
                             namespace: namespace,
-                            onSelect: startDirections(to:)
+                            onSelect: { startDirections(to: .circle($0)) }
                         )
                     case .list:
                         CircleList(
                             circles: results,
                             displayMode: $listDisplayMode,
                             namespace: namespace,
-                            onSelect: startDirections(to:)
+                            onSelect: { startDirections(to: .circle($0)) }
                         )
                     }
                 }
@@ -131,22 +130,19 @@ struct NaviView: View {
             await search()
         }
         .onChange(of: mapper.layouts) {
-            guard let destination = pendingDestination,
-                  let webCatalogID = destination.extendedInformation?.webCatalogID,
-                  mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) else { return }
-            pendingDestination = nil
-            routeDirectly(to: webCatalogID)
+            if let request = pendingDirections, case .circle = request.destination {
+                routeIfReady(request)
+            }
         }
-        .onChange(of: navigator.requestedDestination, initial: true) {
-            guard let destination = navigator.requestedDestination else { return }
-            navigator.requestedDestination = nil
-            go { startDirections(to: destination) }
+        .onChange(of: navigator.requestedDirections, initial: true) {
+            guard let request = navigator.requestedDirections else { return }
+            navigator.requestedDirections = nil
+            go { startDirections(to: request.destination, from: request.origin) }
         }
         .onChange(of: navigator.openMapID) {
-            guard let booth = pendingBooth else { return }
-            pendingBooth = nil
-            guard selections.isCorporate else { return }
-            startDirections(to: booth)
+            if let request = pendingDirections, case .booth = request.destination {
+                routeIfReady(request)
+            }
         }
         .alert(
             "Route.SafetyAlert.Title",
@@ -309,61 +305,51 @@ struct NaviView: View {
         }
     }
 
-    func startDirections(to destination: RouteDestination) {
-        pendingDestination = nil
-        pendingBooth = nil
+    func startDirections(to destination: RouteDestination, from origin: CGPoint? = nil) {
+        searchTerm = ""
+        isSearchActive = false
+        results = nil
+        corporateResults = nil
+        let request = RouteRequest(destination: destination, origin: origin)
+        pendingDirections = nil
+        guard !routeIfReady(request) else { return }
+        pendingDirections = request
         switch destination {
         case .circle(let circle):
-            startDirections(to: circle)
-        case .booth(let booth):
-            if selections.isCorporate {
-                startDirections(to: booth)
-            } else {
-                pendingBooth = booth
-                selections.isCorporate = true
-            }
-        }
-    }
-
-    func startDirections(to booth: CorporateBooth) {
-        searchTerm = ""
-        isSearchActive = false
-        corporateResults = nil
-        let color = favorites.corporateItems[booth.id]?.color ?? .uncolored
-        startRoute(favoriteColors: [booth.id: color], colorPriority: nil, includesVisited: true)
-    }
-
-    func startDirections(to circle: ComiketCircle) {
-        guard let webCatalogID = circle.extendedInformation?.webCatalogID else { return }
-        searchTerm = ""
-        isSearchActive = false
-        if !selections.isCorporate, mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) {
-            routeDirectly(to: webCatalogID)
-        } else {
-            pendingDestination = circle
             Task {
-                await openMap(for: circle)
+                let actor = DataFetcher(database: database.getTextDatabase())
+                let mapID = await actor.mapID(forBlock: circle.blockID)
+                guard pendingDirections == request else { return }
+                guard let mapID, let map = database.maps().first(where: { $0.id == mapID }),
+                      let date = database.dates().first(where: { $0.id == circle.day }) else {
+                    pendingDirections = nil
+                    return
+                }
+                selections.map = map
+                selections.date = date
             }
+        case .booth:
+            selections.isCorporate = true
         }
     }
 
-    func routeDirectly(to webCatalogID: Int) {
-        let color = favoriteColors()[webCatalogID] ?? .uncolored
-        startRoute(favoriteColors: [webCatalogID: color], colorPriority: nil, includesVisited: true)
-    }
-
-    /// The circle is on another hall or day: opens that map first, and the route starts once
-    /// its layouts have loaded.
-    func openMap(for circle: ComiketCircle) async {
-        let actor = DataFetcher(database: database.getTextDatabase())
-        guard let mapID = await actor.mapID(forBlock: circle.blockID),
-              let map = database.maps().first(where: { $0.id == mapID }),
-              let date = database.dates().first(where: { $0.id == circle.day }) else {
-            pendingDestination = nil
-            return
+    @discardableResult
+    func routeIfReady(_ request: RouteRequest) -> Bool {
+        let id: Int
+        switch request.destination {
+        case .circle(let circle):
+            guard !selections.isCorporate, selections.date?.id == circle.day,
+                  let webCatalogID = circle.extendedInformation?.webCatalogID,
+                  mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) else { return false }
+            id = webCatalogID
+        case .booth(let booth):
+            guard selections.isCorporate else { return false }
+            id = booth.id
         }
-        selections.map = map
-        selections.date = date
+        pendingDirections = nil
+        let color = favoriteColors()[id] ?? .uncolored
+        startRoute(favoriteColors: [id: color], colorPriority: nil, includesVisited: true, from: request.origin)
+        return true
     }
 
     /// How many favourites of each colour sit on the open map, so the colour list only
@@ -396,7 +382,10 @@ struct NaviView: View {
         return (favorites.wcIDMappedItems ?? [:]).mapValues(\.favorite.color)
     }
 
-    func startRoute(favoriteColors: [Int: WebCatalogColor], colorPriority: [WebCatalogColor]?, includesVisited: Bool) {
+    func startRoute(
+        favoriteColors: [Int: WebCatalogColor], colorPriority: [WebCatalogColor]?,
+        includesVisited: Bool, from origin: CGPoint? = nil
+    ) {
         let eventNumber = planner.activeEventNumber
         if selections.isCorporate {
             guard let area = database.corporateMaps().first?.area else { return }
@@ -420,7 +409,7 @@ struct NaviView: View {
                     corporateBooths: booths,
                     corporateLayouts: layouts
                 ),
-                database: database
+                database: database, from: origin
             )
             return
         }
@@ -446,7 +435,7 @@ struct NaviView: View {
         )
         if authenticator.isUsingWithoutAccount {
             pendingCustomRouteStart = {
-                navigator.start(context, database: database)
+                navigator.start(context, database: database, from: origin)
             }
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(150))
@@ -455,7 +444,7 @@ struct NaviView: View {
                 }
             }
         } else {
-            navigator.start(context, database: database)
+            navigator.start(context, database: database, from: origin)
         }
     }
 }

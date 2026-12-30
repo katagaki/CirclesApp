@@ -7,3 +7,5 @@ sealed interface RouteDestination {
     data class Circle(val circle: ComiketCircle) : RouteDestination
     data class Booth(val booth: CorporateBooth) : RouteDestination
 }
+
+data class RouteRequest(val destination: RouteDestination, val origin: RoutePoint? = null)

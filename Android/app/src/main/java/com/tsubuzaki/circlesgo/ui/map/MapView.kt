@@ -203,12 +203,8 @@ fun MapView(
                 .fillMaxSize(),
         ) {
             MapGestureLayer(
-                layouts = layouts,
-                spaceSize = spaceSize,
                 canvasWidth = canvasWidth,
                 canvasHeight = canvasHeight,
-                popoverData = popoverData,
-                mapper = mapper,
                 zoomScale = zoomScale,
                 onZoomChange = {
                     zoomScale = it
@@ -223,15 +219,12 @@ fun MapView(
                         navigator.hold(x, y, spaceSize)
                     }
                 },
-                onTapIntercept = { x, y ->
-                    when {
-                        navigator == null -> false
-                        navigator.selectClosure(x, y, spaceSize) -> true
-                        navigator.pendingPoint != null || navigator.selectedClosureID != null -> {
-                            navigator.cancelHold()
-                            true
-                        }
-                        else -> false
+                onTap = { x, y ->
+                    if (navigator?.selectClosure(x, y, spaceSize) == true) return@MapGestureLayer
+                    if (navigator?.pendingPoint != null || navigator?.selectedClosureID != null) {
+                        navigator.cancelHold()
+                    } else {
+                        mapper.togglePopoverAt(x, y, spaceSize)
                     }
                 },
                 popoverContent = { offset, currentZoom, viewportSize ->

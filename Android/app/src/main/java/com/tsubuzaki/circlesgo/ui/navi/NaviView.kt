@@ -50,6 +50,8 @@ import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteNoStopsCard
 import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
+import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
+import com.tsubuzaki.circlesgo.wayfinding.RouteRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -105,7 +107,12 @@ fun NaviView(
             favoriteItems.orEmpty().mapValues { WebCatalogColor.fromValue(it.value.favorite.color) }
         }
 
-    fun startRoute(colors: Map<Int, WebCatalogColor>, colorPriority: List<WebCatalogColor>?, includesVisited: Boolean) {
+    fun startRoute(
+        colors: Map<Int, WebCatalogColor>,
+        colorPriority: List<WebCatalogColor>?,
+        includesVisited: Boolean,
+        origin: RoutePoint? = null
+    ) {
         if (isCorporateGuide) {
             navigator.start(
                 Navigator.GuideContext(
@@ -122,7 +129,8 @@ fun NaviView(
                     colorPriority = colorPriority,
                     corporateFloor = corporateFloor,
                     corporateBooths = corporateBooths
-                )
+                ),
+                origin
             )
             return
         }
@@ -142,7 +150,8 @@ fun NaviView(
                     .filter { it.eventNumber == eventNumber }
                     .map { it.circleID },
                 colorPriority = colorPriority
-            )
+            ),
+            origin
         )
     }
 
@@ -150,11 +159,6 @@ fun NaviView(
         if (webCatalogIDs.isEmpty()) return
         val colors = favoriteColors()
         startRoute(webCatalogIDs.associateWith { colors[it] ?: WebCatalogColor.UNCOLORED }, null, true)
-    }
-
-    fun routeDirectly(webCatalogID: Int) {
-        val color = favoriteColors()[webCatalogID] ?: WebCatalogColor.UNCOLORED
-        startRoute(mapOf(webCatalogID to color), null, true)
     }
 
     /** How many favourites of each colour sit on the open map. */
@@ -204,7 +208,7 @@ fun NaviView(
             val webCatalogID = destination.circle.extendedInformation?.webCatalogID
             val map = selectedMap
             val date = selectedDate
-            !isCorporate && map != null && date != null &&
+            !isCorporate && map != null && date != null && date.id == destination.circle.day &&
                 navigator.openMapKey == Navigator.mapKey(map.id, date.id) &&
                 layouts.values.any { webCatalogID in it }
         }
@@ -212,55 +216,54 @@ fun NaviView(
             isCorporateGuide && navigator.openMapKey == Navigator.corporateMapKey(eventNumber)
     }
 
-    fun routeDirectly(destination: RouteDestination) {
-        when (destination) {
-            is RouteDestination.Circle ->
-                destination.circle.extendedInformation?.webCatalogID?.let { routeDirectly(it) }
-            is RouteDestination.Booth -> routeDirectly(destination.booth.id)
+    fun routeDirectly(request: RouteRequest) {
+        val id = when (val destination = request.destination) {
+            is RouteDestination.Circle -> destination.circle.extendedInformation?.webCatalogID ?: return
+            is RouteDestination.Booth -> destination.booth.id
         }
+        val color = favoriteColors()[id] ?: WebCatalogColor.UNCOLORED
+        startRoute(mapOf(id to color), null, true, request.origin)
     }
 
-    fun openMap(circle: ComiketCircle) {
-        scope.launch {
-            val fetcher = DataFetcher(database.getTextDatabase())
-            val mapID = fetcher.mapID(circle.blockID)
-            val map = withContext(Dispatchers.IO) { database.maps().firstOrNull { it.id == mapID } }
-            val date = withContext(Dispatchers.IO) { database.dates().firstOrNull { it.id == circle.day } }
-            if (map == null || date == null) {
-                navigator.pendingDestination = null
-                return@launch
-            }
-            selections.setMap(map)
-            selections.setDate(date)
-        }
-    }
-
-    fun startDirections(destination: RouteDestination) {
+    fun startDirections(request: RouteRequest) {
         searchTerm = ""
         results = null
-        navigator.pendingDestination = null
-        if (isShowing(destination)) {
-            routeDirectly(destination)
+        navigator.pendingDirections = null
+        if (isShowing(request.destination)) {
+            routeDirectly(request)
             return
         }
-        navigator.pendingDestination = destination
-        when (destination) {
-            is RouteDestination.Circle -> openMap(destination.circle)
+        navigator.pendingDirections = request
+        when (val destination = request.destination) {
+            is RouteDestination.Circle -> scope.launch {
+                val circle = destination.circle
+                val fetcher = DataFetcher(database.getTextDatabase())
+                val mapID = fetcher.mapID(circle.blockID)
+                val map = withContext(Dispatchers.IO) { database.maps().firstOrNull { it.id == mapID } }
+                val date = withContext(Dispatchers.IO) { database.dates().firstOrNull { it.id == circle.day } }
+                if (navigator.pendingDirections != request) return@launch
+                if (map == null || date == null) {
+                    navigator.pendingDirections = null
+                    return@launch
+                }
+                selections.setMap(map)
+                selections.setDate(date)
+            }
             is RouteDestination.Booth -> selections.setIsCorporate(true)
         }
     }
 
-    LaunchedEffect(navigator.requestedDestination) {
-        val destination = navigator.requestedDestination ?: return@LaunchedEffect
-        navigator.clearRequestedDestination()
-        go { startDirections(destination) }
+    LaunchedEffect(navigator.requestedDirections) {
+        val request = navigator.requestedDirections ?: return@LaunchedEffect
+        navigator.clearRequestedDirections()
+        go { startDirections(request) }
     }
 
-    LaunchedEffect(navigator.pendingDestination, navigator.openMapKey, layouts, isCorporateGuide) {
-        val destination = navigator.pendingDestination ?: return@LaunchedEffect
-        if (!isShowing(destination)) return@LaunchedEffect
-        navigator.pendingDestination = null
-        routeDirectly(destination)
+    LaunchedEffect(navigator.pendingDirections, navigator.openMapKey, layouts, isCorporateGuide) {
+        val request = navigator.pendingDirections ?: return@LaunchedEffect
+        if (!isShowing(request.destination)) return@LaunchedEffect
+        navigator.pendingDirections = null
+        routeDirectly(request)
     }
 
     LaunchedEffect(navigator.isActive) {
@@ -348,7 +351,7 @@ fun NaviView(
                     displayMode = gridSize,
                     database = database,
                     favorites = favorites,
-                    onSelect = { startDirections(RouteDestination.Circle(it)) }
+                    onSelect = { startDirections(RouteRequest(RouteDestination.Circle(it))) }
                 )
             } else {
                 CircleList(
@@ -356,7 +359,7 @@ fun NaviView(
                     displayMode = listSize,
                     database = database,
                     favorites = favorites,
-                    onSelect = { startDirections(RouteDestination.Circle(it)) }
+                    onSelect = { startDirections(RouteRequest(RouteDestination.Circle(it))) }
                 )
             }
             return@Column

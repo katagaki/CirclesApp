@@ -295,6 +295,8 @@ fun CircleDetailView(
             val canGuide = webCatalogID != null && circle.spaceName() != null && !isUsingWithoutAccount
             MapActionsMenu(
                 destination = if (canGuide) RouteDestination.Circle(circle) else null,
+                database = database,
+                selections = selections,
                 unifier = unifier
             ) {
                 selections.setIsCorporate(false)

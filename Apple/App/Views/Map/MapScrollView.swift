@@ -7,17 +7,20 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
     @Environment(Unifier.self) var unifier
 
     @Binding var zoomScale: CGFloat
+    let fittedViewport: CGSize?
     let onTap: @MainActor () -> Void
-    let onLongPress: @MainActor (CGPoint) -> Void
+    let onLongPress: (@MainActor (CGPoint) -> Void)?
     let content: Content
 
     init(
         zoomScale: Binding<CGFloat>,
-        onTap: @escaping @MainActor () -> Void,
-        onLongPress: @escaping @MainActor (CGPoint) -> Void,
+        fittedViewport: CGSize? = nil,
+        onTap: @escaping @MainActor () -> Void = {},
+        onLongPress: (@MainActor (CGPoint) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self._zoomScale = zoomScale
+        self.fittedViewport = fittedViewport
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.content = content()
@@ -28,7 +31,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.showsVerticalScrollIndicator = false
         scrollView.delegate = context.coordinator
-        scrollView.contentInsetAdjustmentBehavior = .always
+        scrollView.contentInsetAdjustmentBehavior = fittedViewport == nil ? .always : .never
         scrollView.minimumZoomScale = 0.25
         scrollView.maximumZoomScale = 3.0
 
@@ -47,11 +50,13 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         tapRecognizer.delegate = context.coordinator
         scrollView.addGestureRecognizer(tapRecognizer)
 
-        let longPressRecognizer = UILongPressGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.handleLongPress(_:))
-        )
-        scrollView.addGestureRecognizer(longPressRecognizer)
+        if onLongPress != nil {
+            let longPressRecognizer = UILongPressGestureRecognizer(
+                target: context.coordinator,
+                action: #selector(Coordinator.handleLongPress(_:))
+            )
+            scrollView.addGestureRecognizer(longPressRecognizer)
+        }
 
         context.coordinator.hostingController = hostingController
         context.coordinator.mapper = mapper
@@ -67,6 +72,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        context.coordinator.parent = self
         if let hostingController = context.coordinator.hostingController {
             hostingController.rootView = content
             hostingController.view.setNeedsLayout()
@@ -74,7 +80,10 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             hostingController.view.invalidateIntrinsicContentSize()
         }
 
-        if scrollView.contentInset.top != unifier.topStatusInset {
+        if let fittedViewport {
+            let size = mapper.canvasSize
+            scrollView.minimumZoomScale = min(1, fittedViewport.width / size.width, fittedViewport.height / size.height)
+        } else if scrollView.contentInset.top != unifier.topStatusInset {
             scrollView.contentInset.top = unifier.topStatusInset
         }
 
@@ -85,6 +94,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
                 mapper.zoomScale = scrollView.zoomScale
             }
         }
+        context.coordinator.centerMap(in: scrollView)
 
         if let position = mapper.zoomToPosition {
             zoom(scrollView, to: position)
@@ -157,8 +167,19 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         }
 
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
+            centerMap(in: scrollView)
             if let mapper, mapper.zoomScale != scrollView.zoomScale {
                 mapper.zoomScale = scrollView.zoomScale
+            }
+        }
+
+        func centerMap(in scrollView: UIScrollView) {
+            guard let viewport = parent.fittedViewport, let mapper else { return }
+            let horizontal = max(0, (viewport.width - mapper.canvasSize.width * scrollView.zoomScale) / 2)
+            let vertical = max(0, (viewport.height - mapper.canvasSize.height * scrollView.zoomScale) / 2)
+            let insets = UIEdgeInsets(top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+            if scrollView.contentInset != insets {
+                scrollView.contentInset = insets
             }
         }
 
@@ -174,7 +195,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
         @MainActor @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
             guard recognizer.state == .began, let contentView = hostingController?.view else { return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            parent.onLongPress(recognizer.location(in: contentView))
+            parent.onLongPress?(recognizer.location(in: contentView))
         }
 
         func gestureRecognizer(

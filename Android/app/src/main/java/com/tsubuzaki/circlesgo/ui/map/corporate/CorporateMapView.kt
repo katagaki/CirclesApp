@@ -109,12 +109,8 @@ fun CorporateMapView(
             .fillMaxSize()
     ) {
         MapGestureLayer(
-            layouts = emptyMap(),
-            spaceSize = SPACE_SIZE,
             canvasWidth = canvasWidth,
             canvasHeight = canvasHeight,
-            popoverData = null,
-            mapper = mapper,
             zoomScale = zoomScale,
             onZoomChange = {
                 zoomScale = it
@@ -128,17 +124,16 @@ fun CorporateMapView(
                     navigator.hold(x, y, SPACE_SIZE)
                 }
             },
-            onTapIntercept = { x, y ->
+            onTap = { x, y ->
                 if (navigator != null) {
-                    if (navigator.selectClosure(x, y, SPACE_SIZE)) return@MapGestureLayer true
+                    if (navigator.selectClosure(x, y, SPACE_SIZE)) return@MapGestureLayer
                     if (navigator.pendingPoint != null || navigator.selectedClosureID != null) {
                         navigator.cancelHold()
-                        return@MapGestureLayer true
+                        return@MapGestureLayer
                     }
                 }
                 val layout = layouts.firstOrNull { it.rect.contains(x, y) }
                 layout?.let { boothsByID[it.boothID] }?.let { unifier.showCorporateDetail(it) }
-                true
             },
             popoverContent = { offset, currentZoom, viewportSize ->
                 if (navigator != null) {

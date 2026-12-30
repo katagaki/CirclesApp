@@ -298,6 +298,9 @@
     <string name="route_end_short">End</string>
     <string name="route_end_confirm">End the guide?</string>
     <string name="route_go_here">Guide Me Here</string>
+    <string name="route_go_here_choose_origin">Tap where you are</string>
+    <string name="route_go_here_different_floor">You can start guidance only in the same hall as the booth.</string>
+    <string name="route_go_here_map_unavailable">Couldn’t Load the Map</string>
     <string name="route_go_here_replace_title">Replace the current route?</string>
     <string name="route_go_here_replace_message">The current route will end, and you’ll be guided only to this destination.</string>
     <string name="route_mark_visited">Visited</string>

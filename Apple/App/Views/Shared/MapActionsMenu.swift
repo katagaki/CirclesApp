@@ -10,34 +10,44 @@ struct MapActionsMenu: View {
     let locate: () -> Void
 
     @State private var isConfirmingReplacement = false
+    @State private var isChoosingOrigin = false
+    @State private var request: RouteRequest?
 
     var body: some View {
         Menu("Circles.MapActions", systemImage: "mappin.and.ellipse") {
             Button("Circles.ShowOnMap", systemImage: "scope", action: locate)
                 .disabled(!canLocate)
-            if let destination {
+            if destination != nil {
                 Button("Route.GoHere", systemImage: "figure.walk") {
                     if navigator.isActive && !navigator.isFinished {
                         isConfirmingReplacement = true
                     } else {
-                        requestDirections(to: destination)
+                        isChoosingOrigin = true
                     }
                 }
             }
         }
         .menuOrder(.fixed)
-        .alert("Route.GoHere.Replace.Title", isPresented: $isConfirmingReplacement, presenting: destination) { target in
+        .alert("Route.GoHere.Replace.Title", isPresented: $isConfirmingReplacement) {
             Button(role: .cancel) {}
             Button("Route.GoHere") {
-                requestDirections(to: target)
+                isChoosingOrigin = true
             }
-        } message: { _ in
+        } message: {
             Text("Route.GoHere.Replace.Message")
         }
-    }
-
-    private func requestDirections(to destination: RouteDestination) {
-        navigator.requestedDestination = destination
-        unifier.openGuide()
+        .fullScreenCover(isPresented: $isChoosingOrigin) {
+            guard let request else { return }
+            self.request = nil
+            navigator.requestedDirections = request
+            unifier.openGuide()
+        } content: {
+            if let destination {
+                RouteOriginPicker(destination: destination) { point in
+                    request = RouteRequest(destination: destination, origin: point)
+                    isChoosingOrigin = false
+                }
+            }
+        }
     }
 }

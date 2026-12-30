@@ -19,6 +19,7 @@ import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 import com.tsubuzaki.circlesgo.wayfinding.RouteHall
 import com.tsubuzaki.circlesgo.wayfinding.RoutePlanner
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
+import com.tsubuzaki.circlesgo.wayfinding.RouteRequest
 import com.tsubuzaki.circlesgo.wayfinding.RouteRect
 import com.tsubuzaki.circlesgo.wayfinding.RouteStep
 import com.tsubuzaki.circlesgo.wayfinding.RouteStop
@@ -31,6 +32,7 @@ import com.tsubuzaki.circlesgo.wayfinding.closureCells
 import com.tsubuzaki.circlesgo.wayfinding.entrances
 import com.tsubuzaki.circlesgo.wayfinding.instruction
 import com.tsubuzaki.circlesgo.wayfinding.narrowestCrossing
+import com.tsubuzaki.circlesgo.wayfinding.routeRect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -201,24 +203,29 @@ class Navigator(
         priorityRequest = null
     }
 
-    var requestedDestination by mutableStateOf<RouteDestination?>(null)
+    var requestedDirections by mutableStateOf<RouteRequest?>(null)
         private set
 
     /** Kept here because the Guide tab is rebuilt when the map it waits for is a corporate one. */
-    var pendingDestination by mutableStateOf<RouteDestination?>(null)
+    var pendingDirections by mutableStateOf<RouteRequest?>(null)
 
-    fun requestDirections(destination: RouteDestination) {
-        pendingDestination = null
-        requestedDestination = destination
+    fun requestDirections(destination: RouteDestination, origin: RoutePoint) {
+        pendingDirections = null
+        requestedDirections = RouteRequest(destination, origin)
     }
 
-    fun clearRequestedDestination() {
-        requestedDestination = null
+    fun clearRequestedDirections() {
+        requestedDirections = null
     }
 
-    fun start(guideContext: GuideContext) {
+    fun start(guideContext: GuideContext, startPoint: RoutePoint? = null) {
         val step = currentStep
-        if (step != null && (isFinished || !step.isStart)) origin = currentLocation
+        if (startPoint != null) {
+            cancelHold()
+            origin = startPoint
+        } else if (step != null && (isFinished || !step.isStart)) {
+            origin = currentLocation
+        }
         this.guideContext = guideContext
         savedSession = null
         remainingStopIDs = null
@@ -617,10 +624,7 @@ class Navigator(
         val numbers = booths.associate { it.id to it.boothNumber.toString() }
         return floor.layouts.map { layout ->
             RouteTable(
-                rect = RouteRect(
-                    layout.left.toDouble(), layout.top.toDouble(),
-                    layout.width.toDouble(), layout.height.toDouble()
-                ),
+                rect = layout.routeRect,
                 blockName = numbers[layout.boothID] ?: "",
                 opensSideways = layout.height >= layout.width
             )
@@ -636,9 +640,7 @@ class Navigator(
         val boothsByID = guide.corporateBooths.associateBy { it.id }
         val rectsByBoothID = HashMap<Int, RouteRect>()
         for (layout in floor.layouts) {
-            val rect = RouteRect(
-                layout.left.toDouble(), layout.top.toDouble(), layout.width.toDouble(), layout.height.toDouble()
-            )
+            val rect = layout.routeRect
             rectsByBoothID[layout.boothID] = rectsByBoothID[layout.boothID]?.union(rect) ?: rect
         }
         val requests = guide.favoriteColors.mapNotNull { (boothID, color) ->

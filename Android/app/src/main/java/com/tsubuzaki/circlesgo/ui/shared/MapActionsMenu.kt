@@ -17,23 +17,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.state.Unifier
+import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.route.RouteOriginPicker
 import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 
 @Composable
-fun MapActionsMenu(destination: RouteDestination?, unifier: Unifier, onLocate: () -> Unit) {
+fun MapActionsMenu(
+    destination: RouteDestination?,
+    database: CatalogDatabase,
+    selections: UserSelections,
+    unifier: Unifier,
+    onLocate: () -> Unit
+) {
     val navigator = LocalNavigator.current
     var expanded by remember(destination) { mutableStateOf(false) }
     var isConfirmingReplacement by remember(destination) { mutableStateOf(false) }
-
-    fun requestDirections() {
-        if (navigator == null || destination == null) return
-        navigator.requestDirections(destination)
-        unifier.openGuide()
-    }
+    var isChoosingOrigin by rememberSaveable(destination) { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -61,7 +66,7 @@ fun MapActionsMenu(destination: RouteDestination?, unifier: Unifier, onLocate: (
                         if (navigator.isActive && !navigator.isFinished) {
                             isConfirmingReplacement = true
                         } else {
-                            requestDirections()
+                            isChoosingOrigin = true
                         }
                     }
                 )
@@ -77,7 +82,7 @@ fun MapActionsMenu(destination: RouteDestination?, unifier: Unifier, onLocate: (
             confirmButton = {
                 TextButton(onClick = {
                     isConfirmingReplacement = false
-                    requestDirections()
+                    isChoosingOrigin = true
                 }) {
                     Text(stringResource(R.string.route_go_here))
                 }
@@ -88,5 +93,18 @@ fun MapActionsMenu(destination: RouteDestination?, unifier: Unifier, onLocate: (
                 }
             }
         )
+    }
+
+    if (isChoosingOrigin && destination != null && navigator != null) {
+        RouteOriginPicker(
+            destination = destination,
+            database = database,
+            selections = selections,
+            onDismiss = { isChoosingOrigin = false }
+        ) { point ->
+            isChoosingOrigin = false
+            navigator.requestDirections(destination, point)
+            unifier.openGuide()
+        }
     }
 }

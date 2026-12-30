@@ -146,6 +146,8 @@ fun CorporateDetailView(
             if (floor?.layouts?.any { it.boothID == booth.id } == true) {
                 MapActionsMenu(
                     destination = RouteDestination.Booth(booth),
+                    database = database,
+                    selections = selections,
                     unifier = unifier,
                     onLocate = ::showOnMap
                 )
