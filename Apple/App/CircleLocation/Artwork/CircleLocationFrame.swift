@@ -85,7 +85,17 @@ struct CircleLocationFrame {
         ))
     }
 
-    private var pin: CGRect { CGRect(x: tip.x - 21, y: tip.y - 50, width: 42, height: 50) }
+    var bubble: CGRect {
+        callout.union(CGRect(origin: tip, size: .zero))
+    }
+
+    var tag: CGRect {
+        pin.insetBy(dx: 3, dy: 14)
+    }
+
+    private var pin: CGRect {
+        CGRect(x: target.midX - 30, y: callout.maxY, width: 60, height: tip.y - callout.maxY)
+    }
 
     func labelArea(in cell: CGRect) -> CGRect {
         var area = cell.insetBy(dx: 1.5, dy: 1)
@@ -112,5 +122,6 @@ struct CircleLocationFrame {
         callout.insetBy(dx: -4, dy: -4).intersects(rect)
             || entrance?.rect.insetBy(dx: -3, dy: -3).intersects(rect) == true
             || pin.intersects(rect)
+            || CGRect(x: pin.minX - 12, y: pin.minY, width: pin.width + 24, height: 10).intersects(rect)
     }
 }
