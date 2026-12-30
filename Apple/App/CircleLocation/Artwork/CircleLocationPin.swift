@@ -7,8 +7,9 @@ struct CircleLocationPin: View {
         Canvas { context, _ in
             let ring = Path(ellipseIn: frame.ring)
             context.stroke(ring, with: .color(.white), lineWidth: CircleLocationFrame.ringStrokeWidth)
-            context.stroke(ring, with: .color(CircleLocationArtwork.red), lineWidth: 5)
+            context.stroke(ring, with: .color(CircleLocationArtwork.red), lineWidth: 3.5)
             context.translateBy(x: frame.tip.x, y: frame.tip.y)
+            context.scaleBy(x: 0.8, y: 0.8)
             var pin = Path()
             pin.move(to: .zero)
             pin.addCurve(to: CGPoint(x: -23, y: -35),

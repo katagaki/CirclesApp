@@ -4,6 +4,7 @@ struct CircleLocationPreview: View {
     let circle: CircleSummary
     let customEvent: CustomEvent?
     let fetcher: DataFetcher
+    let entrances: CircleLocationEntrances
 
     @State private var preview: Preview = .loading
 
@@ -33,7 +34,9 @@ struct CircleLocationPreview: View {
 
     private func load() async {
         do {
-            let location = try await fetcher.circleLocation(for: circle, customEvent: customEvent)
+            let location = try await fetcher.circleLocation(
+                for: circle, customEvent: customEvent, entrances: entrances
+            )
             guard !Task.isCancelled else { return }
             preview = location.map(Preview.ready) ?? .missing
         } catch {

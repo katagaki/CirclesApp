@@ -3,7 +3,9 @@ import Foundation
 import SQLite
 
 extension DataFetcher {
-    func circleLocation(for circle: CircleSummary, customEvent: CustomEvent?) throws -> CircleLocation? {
+    func circleLocation(
+        for circle: CircleSummary, customEvent: CustomEvent?, entrances: CircleLocationEntrances
+    ) async throws -> CircleLocation? {
         try Task.checkCancellation()
         guard let database else { throw CocoaError(.fileReadUnknown) }
         let event = Expression<Int>("comiketNo")
@@ -14,17 +16,14 @@ extension DataFetcher {
         let maps = Table("ComiketMapWC").filter(event == circle.eventNumber)
         let extended = Table("ComiketCircleExtend").filter(event == circle.eventNumber && identifier == circle.id)
 
-        let customMap: CustomMap?
+        let customMap = customEvent?.map(for: circle)
         let mapID: Int
-        if let customEvent {
-            guard let map = customEvent.map(for: circle) else { return nil }
-            customMap = map
-            mapID = map.id
+        if let customMap {
+            mapID = customMap.id
         } else {
             let map = Expression<Int>("mapId")
             let layout = Table("ComiketLayoutWC").select(map).filter(placement)
-            guard let row = try database.pluck(layout) else { return nil }
-            customMap = nil
+            guard customEvent == nil, let row = try database.pluck(layout) else { return nil }
             mapID = try row.get(map)
         }
         guard let hall = try database.pluck(maps.filter(identifier == mapID)),
@@ -41,18 +40,24 @@ extension DataFetcher {
         let rows = try Array(database.prepare(spacesOnDay))
         guard let selected = rows.first(where: { $0[identifier] == circle.id }),
               selected[suffix] == circle.spaceNumberSuffix,
-              let layout = CircleLocationMap(
+              var layout = CircleLocationMap(
                 spaces: spaces, circle: circle, suffixes: rows.map { $0[suffix] },
                 isCustom: customMap != nil
               ) else { return nil }
+
+        let name = try hall.get(Expression<String>("name"))
+        let halls = customMap == nil ? hallAreas(inMap: mapID) : []
+        let area = halls.first { !$0.name.isEmpty && $0.rect.contains(layout.center) }
+        if customMap == nil, let code = ComiketHall(rawValue: try hall.get(Expression<String>("filename"))) {
+            layout.entrance = try await entrances.nearest(to: layout, in: area, hall: code, day: circle.day)
+        }
 
         let twitter = try database.pluck(extended)?.get(Expression<String?>("twitterURL"))
         let profile = try selected.get(url)
         let handle = twitter.flatMap(CircleLocation.xHandle)
             ?? profile.flatMap { $0.contains("/") ? CircleLocation.xHandle($0) : nil }
         return CircleLocation(
-            circle: circle, date: ComiketDate(from: date).date, hall: try hall.get(Expression<String>("name")),
-            handle: handle, map: layout
+            circle: circle, date: ComiketDate(from: date).date, hall: area?.name ?? name, handle: handle, map: layout
         )
     }
 

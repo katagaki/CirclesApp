@@ -15,6 +15,9 @@ struct CircleLocationMap: Sendable {
     let spaces: [Space]
     let target: Space
     let highlight: CGRect
+    var entrance: CGPoint?
+
+    var center: CGPoint { CGPoint(x: target.rect.midX, y: target.rect.midY) }
 
     init?(spaces: [Space], circle: CircleSummary, suffixes: [Int], isCustom: Bool) {
         guard let target = spaces.first(where: {

@@ -15,6 +15,11 @@ struct CircleLocationArtwork: View {
         ZStack(alignment: .top) {
             CircleLocationSky()
             CircleLocationFloor(map: location.map, frame: frame)
+            if let entrance = frame.entrance {
+                CircleLocationEntrance(map: location.map, placement: entrance)
+                    .frame(width: entrance.rect.width, height: entrance.rect.height)
+                    .position(x: entrance.rect.midX, y: entrance.rect.midY)
+            }
             CircleLocationPin(frame: frame)
             CircleLocationCallout(location: location, date: date, handle: handle, frame: frame)
                 .position(x: frame.callout.midX, y: frame.callout.midY)
@@ -26,8 +31,8 @@ struct CircleLocationArtwork: View {
         .frame(width: Self.size.width, height: Self.size.height)
         .overlay(alignment: .bottomTrailing) {
             Text(verbatim: "Made with CiRCLES")
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
-                .foregroundStyle(Self.ink.opacity(0.7))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(Self.ink.opacity(0.42))
                 .padding(.trailing, 22)
                 .padding(.bottom, 16)
         }

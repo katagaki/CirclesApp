@@ -1,4 +1,4 @@
-public enum ComiketHall: String {
+public enum ComiketHall: String, Sendable {
     case east123 = "E123"
     case east456 = "E456"
     case east7 = "E7"

@@ -17,7 +17,7 @@ struct CircleLocationPicker: View {
     private enum Catalog {
         case loading
         case unavailable
-        case ready(String, DataFetcher)
+        case ready(String, DataFetcher, CircleLocationEntrances)
     }
 
     var body: some View {
@@ -31,9 +31,11 @@ struct CircleLocationPicker: View {
                 }
         } detail: {
             Group {
-                if let selection, case .ready(_, let fetcher) = catalog {
-                    CircleLocationPreview(circle: selection, customEvent: customEvent, fetcher: fetcher)
-                        .id(selection)
+                if let selection, case .ready(_, let fetcher, let entrances) = catalog {
+                    CircleLocationPreview(
+                        circle: selection, customEvent: customEvent, fetcher: fetcher, entrances: entrances
+                    )
+                    .id(selection)
                 } else {
                     ContentUnavailableView("Location.Choose", systemImage: "mappin.and.ellipse")
                 }
@@ -59,11 +61,13 @@ struct CircleLocationPicker: View {
                     catalog = .unavailable
                     return
                 }
-                catalog = .ready(event.name, DataFetcher(database: connection))
+                catalog = .ready(
+                    event.name, DataFetcher(database: connection), CircleLocationEntrances(database: database)
+                )
             }
         case .unavailable:
             ContentUnavailableView("Location.NoMap", systemImage: "map")
-        case .ready(let name, let fetcher):
+        case .ready(let name, let fetcher, _):
             let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
             CircleLocationResults(
                 eventNumber: eventNumber, customEvent: customEvent, query: query, fetcher: fetcher,

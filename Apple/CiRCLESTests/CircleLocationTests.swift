@@ -56,7 +56,9 @@ struct CircleLocationTests {
             spaceNumber: 12, spaceNumberSuffix: 1
         )
         await #expect(throws: SQLite.Result.self) {
-            try await fetcher.circleLocation(for: circle, customEvent: sampleEvent())
+            try await fetcher.circleLocation(
+                for: circle, customEvent: sampleEvent(), entrances: CircleLocationEntrances(database: Database())
+            )
         }
     }
 
@@ -101,8 +103,8 @@ struct CircleLocationTests {
         let space = frame.target
         let stroke = CircleLocationFrame.ringStrokeWidth / 2
         let inside = CGPath(ellipseIn: frame.ring.insetBy(dx: stroke, dy: stroke), transform: nil)
-        #expect(inside.contains(CGPoint(x: space.minX + 1, y: space.minY + 1)))
-        #expect(inside.contains(CGPoint(x: space.maxX - 1, y: space.maxY - 1)))
+        #expect(inside.contains(space.origin))
+        #expect(inside.contains(CGPoint(x: space.maxX, y: space.maxY)))
         let offsets: [(CGFloat, CGFloat)] = [(space.width, 0), (-space.width, 0), (0, space.height), (0, -space.height)]
         for (offsetX, offsetY) in offsets {
             let neighbor = space.offsetBy(dx: offsetX, dy: offsetY)
@@ -113,15 +115,109 @@ struct CircleLocationTests {
         }
     }
 
+    @Test func framesNearbyEntrancesAndUsesAnOverviewForDistantOnes() throws {
+        var map = try #require(layout(.aOnLeft, suffix: 0, neighbors: [0, 1]))
+        let original = CircleLocationFrame(map: map, showsHandle: true)
+        #expect(original.entrance == nil)
+        let door = CGPoint(x: 30, y: 280)
+        map.entrance = door
+        let nearby = CircleLocationFrame(map: map, showsHandle: true)
+        let canvas = CGRect(origin: .zero, size: CircleLocationArtwork.size)
+        let marker = try #require(nearby.entrance)
+        guard case .marker(let position) = marker else {
+            Issue.record("The nearby entrance should fit in the crop")
+            return
+        }
+        #expect(position == door.applying(nearby.transform))
+        #expect(canvas.contains(marker.rect))
+
+        let farDoor = CGPoint(x: 30, y: 1_500)
+        map.entrance = farDoor
+        let distant = CircleLocationFrame(map: map, showsHandle: true)
+        guard case .overview(let overview, let projection) = distant.entrance else {
+            Issue.record("The distant entrance should be in the hall overview")
+            return
+        }
+        let inset = CGRect(origin: .zero, size: overview.size)
+        #expect(inset.contains(map.center.applying(projection)))
+        #expect(inset.contains(farDoor.applying(projection)))
+        #expect(canvas.contains(overview))
+        #expect(!overview.intersects(distant.callout))
+        #expect(distant.target.size == original.target.size)
+    }
+
+    @Test func usesTheEntranceOfTheSelectedHallAndDayOnlyForOfficialMaps() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var event = sampleEvent()
+        event.maps[0].filename = "E123"
+        event.maps[0].imageWidth = 680
+        event.maps[0].imageHeight = 512
+        event.maps[0].spaces[0].x = 278
+        let file = folder.appending(path: "hall.db")
+        try CustomEventDatabaseBuilder.writeTextDatabase(event: event, to: file)
+        try Connection(file.path).run("UPDATE ComiketAreaWC SET name = '東2', x2 = 260, w2 = 420")
+        let database = Database()
+        database.textDatabaseURL = file
+        database.imageDatabase = try entranceImages()
+        let entrances = CircleLocationEntrances(database: database)
+        let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
+        let circles = await fetcher.circleSummaries([2])
+        let selected = try #require(circles.first)
+        let result = try await fetcher.circleLocation(for: selected, customEvent: nil, entrances: entrances)
+        let official = try #require(result)
+        let door = try #require(official.map.entrance)
+        #expect(official.hall == "東2")
+        #expect((440...600).contains(door.x))
+        #expect((352...512).contains(door.y))
+        let otherDay = try await entrances.nearest(to: official.map, in: nil, hall: .east123, day: 1)
+        #expect(otherDay == nil)
+        let imported = try await fetcher.circleLocation(for: selected, customEvent: event, entrances: entrances)
+        let custom = try #require(imported)
+        #expect(custom.map.entrance == nil)
+        #expect(custom.hall == "East")
+    }
+
     @Test func mapsOnlyTheSelectedDayAndExportsAnOpaqueLandscapePNG() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try await checkLocation(in: folder)
     }
+}
 
-    private func checkLocation(in folder: URL) async throws {
+private extension CircleLocationTests {
+    func entranceImages() throws -> Connection {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 680, height: 512), format: format)
+        let blank = renderer.pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 680, height: 512))
+        }
+        let image = renderer.pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 680, height: 512))
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 0, y: 480, width: 680, height: 32))
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 90, y: 480, width: 164, height: 32))
+            context.fill(CGRect(x: 440, y: 480, width: 160, height: 32))
+        }
+        let images = try Connection(.inMemory)
+        try images.execute("CREATE TABLE ComiketCommonImage (name TEXT, image BLOB)")
+        let table = Table("ComiketCommonImage")
+        let name = SQLite.Expression<String>("name")
+        let data = SQLite.Expression<Data>("image")
+        try images.run(table.insert(name <- "LWMP1E123", data <- blank))
+        try images.run(table.insert(name <- "LWMP2E123", data <- image))
+        return images
+    }
+
+    func checkLocation(in folder: URL) async throws {
         let database = Database()
+        let entrances = CircleLocationEntrances(database: database)
         let file = folder.appending(path: "catalog.db")
         let event = sampleEvent()
         try CustomEventDatabaseBuilder.writeTextDatabase(event: event, to: file)
@@ -131,7 +227,7 @@ struct CircleLocationTests {
         let summaries = await fetcher.circleSummaries(matches)
         let selected = try #require(summaries.first)
         #expect(selected.spaceName == "A12b")
-        let result = try await fetcher.circleLocation(for: selected, customEvent: event)
+        let result = try await fetcher.circleLocation(for: selected, customEvent: event, entrances: entrances)
         let location = try #require(result)
         #expect(location.hall == "East")
         #expect(location.handle == "Example")
@@ -144,20 +240,20 @@ struct CircleLocationTests {
         #expect(raster.width == 1600)
         #expect(raster.height == 1200)
         #expect([CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(raster.alphaInfo))
-        let official = try await fetcher.circleLocation(for: selected, customEvent: nil)
+        let official = try await fetcher.circleLocation(for: selected, customEvent: nil, entrances: entrances)
         #expect(official?.map.highlight == CGRect(x: 10, y: 20, width: 20, height: 40))
         var mismatched = event
         mismatched.eventNumber += 1
-        #expect(try await fetcher.circleLocation(for: selected, customEvent: mismatched) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: mismatched, entrances: entrances) == nil)
         var moved = event
         moved.circles[1].spaceNumber = 13
-        #expect(try await fetcher.circleLocation(for: selected, customEvent: moved) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: moved, entrances: entrances) == nil)
         var unmapped = event
         unmapped.maps[0].spaces = []
-        #expect(try await fetcher.circleLocation(for: selected, customEvent: unmapped) == nil)
+        #expect(try await fetcher.circleLocation(for: selected, customEvent: unmapped, entrances: entrances) == nil)
     }
 
-    private func layout(
+    func layout(
         _ direction: ComiketLayout.LayoutType, suffix: Int, neighbors: [Int], isCustom: Bool = false
     ) -> CircleLocationMap? {
         let circle = CircleSummary(
@@ -171,7 +267,7 @@ struct CircleLocationTests {
         return CircleLocationMap(spaces: [space], circle: circle, suffixes: neighbors, isCustom: isCustom)
     }
 
-    private func sampleEvent() -> CustomEvent {
+    func sampleEvent() -> CustomEvent {
         let space = CustomMapSpace(
             blockID: 1, blockName: "A", spaceNumber: 12, x: 10, y: 20, width: 60, height: 36, layoutTypeRaw: 3
         )
