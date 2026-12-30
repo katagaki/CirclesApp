@@ -15,7 +15,7 @@ struct CircleLocationResults: View {
 
     private struct Matches {
         let query: String
-        var heading: LocalizedStringKey = "Location.Choose"
+        var heading: LocalizedStringKey?
         var focus: [CircleSummary] = []
         var circles: [CircleSummary] = []
         var remaining: ArraySlice<Int> = []
@@ -40,7 +40,7 @@ struct CircleLocationResults: View {
                                 .task(id: next) { await showPage(of: matches) }
                         }
                     } header: {
-                        if query.isEmpty { Text(matches.heading) }
+                        if let heading = matches.heading { Text(heading) }
                     }
                 }
             }
@@ -49,9 +49,7 @@ struct CircleLocationResults: View {
             if let matches, matches.query == query {
                 if matches.focus.isEmpty && matches.circles.isEmpty {
                     if query.isEmpty {
-                        ContentUnavailableView(
-                            "Location.Choose", systemImage: "magnifyingglass", description: Text("Location.Search")
-                        )
+                        ContentUnavailableView("Circles.NoCircles", systemImage: "magnifyingglass")
                     } else {
                         ContentUnavailableView.search(text: query)
                     }

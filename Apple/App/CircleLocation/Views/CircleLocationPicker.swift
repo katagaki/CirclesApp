@@ -35,9 +35,7 @@ struct CircleLocationPicker: View {
                     CircleLocationPreview(circle: selection, customEvent: customEvent, fetcher: fetcher)
                         .id(selection)
                 } else {
-                    ContentUnavailableView(
-                        "Location.Choose", systemImage: "mappin.and.ellipse", description: Text("Location.Search")
-                    )
+                    ContentUnavailableView("Location.Choose", systemImage: "mappin.and.ellipse")
                 }
             }
             .toolbar { closeButton }

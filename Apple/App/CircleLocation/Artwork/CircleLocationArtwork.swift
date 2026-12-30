@@ -18,33 +18,14 @@ struct CircleLocationArtwork: View {
             CircleLocationPin(frame: frame)
             CircleLocationCallout(location: location, date: date, handle: handle, frame: frame)
                 .position(x: frame.callout.midX, y: frame.callout.midY)
-            HStack(spacing: 19) {
-                rays
-                Text("Location.Title")
-                    .font(.system(size: 36, weight: .heavy, design: .rounded))
-                    .tracking(1.5)
-                rays.scaleEffect(x: -1)
-            }
-            .foregroundStyle(.white)
-            .shadow(color: Self.ink.opacity(0.24), radius: 3, y: 3)
-            .padding(.top, 23)
+            Text("Location.Title")
+                .font(.system(size: 36, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.top, 23)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipped()
         .environment(\.colorScheme, .light)
-    }
-
-    private var rays: some View {
-        Path { path in
-            path.move(to: CGPoint(x: 7, y: 0))
-            path.addLine(to: CGPoint(x: 23, y: 10))
-            path.move(to: CGPoint(x: 0, y: 22))
-            path.addLine(to: CGPoint(x: 19, y: 23))
-            path.move(to: CGPoint(x: 10, y: 42))
-            path.addLine(to: CGPoint(x: 24, y: 35))
-        }
-        .stroke(style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-        .frame(width: 24, height: 42)
     }
 
     func image() -> UIImage? {

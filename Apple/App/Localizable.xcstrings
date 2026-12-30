@@ -16972,40 +16972,6 @@
         }
       }
     },
-    "Location.Search": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search this event by circle name or space number."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サークル名やスペース番号でイベント内を検索できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 이벤트에서 서클 이름이나 부스 번호로 검색하세요."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按社团名称或摊位号搜索此活动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "依社團名稱或攤位編號搜尋此活動。"
-          }
-        }
-      }
-    },
     "Location.Selected": {
       "localizations": {
         "en": {
