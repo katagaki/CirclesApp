@@ -42,8 +42,10 @@ struct CircleLocationTests {
         #expect(source() == .unavailable)
     }
 
-    @Test func opensTheLocationMakerFromItsQuickAction() {
-        #expect(CircleTool(shortcutType: CircleTool.location.shortcutType) == .location)
+    @Test func recognizesTheLocationMakerShortcut() {
+        let identifier = "com.tsubuzaki.CiRCLES.openLocation"
+        #expect(CircleTool.location.shortcutType == identifier)
+        #expect(CircleTool(shortcutType: identifier) == .location)
     }
 
     @Test func readsXProfilesAndHandles() {
