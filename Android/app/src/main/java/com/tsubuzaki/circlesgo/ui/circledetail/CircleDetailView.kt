@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -85,7 +84,7 @@ import com.tsubuzaki.circlesgo.customevents.AddCircleRequest
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalCustomEventStore
 import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
-import com.tsubuzaki.circlesgo.ui.shared.DirectionsButton
+import com.tsubuzaki.circlesgo.ui.shared.MapActionsMenu
 import com.tsubuzaki.circlesgo.ui.shared.DemoUnavailableDialog
 import com.tsubuzaki.circlesgo.ui.shared.LocalDemoMode
 import com.tsubuzaki.circlesgo.ui.shared.openCustomTab
@@ -293,15 +292,13 @@ fun CircleDetailView(
                     contentDescription = stringResource(R.string.next_circle)
                 )
             }
-            IconButton(onClick = {
+            val canGuide = webCatalogID != null && circle.spaceName() != null && !isUsingWithoutAccount
+            MapActionsMenu(
+                destination = if (canGuide) RouteDestination.Circle(circle) else null,
+                unifier = unifier
+            ) {
                 mapper.setHighlightTarget(circle)
                 unifier.requestSheetCollapse()
-            }) {
-                Icon(
-                    imageVector = Icons.Outlined.PinDrop,
-                    contentDescription = stringResource(R.string.show_on_map),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
 
@@ -364,14 +361,6 @@ fun CircleDetailView(
                     )
                 }
             }
-        }
-
-        if (webCatalogID != null && circle.spaceName() != null && !isUsingWithoutAccount) {
-            DirectionsButton(
-                destination = RouteDestination.Circle(circle),
-                unifier = unifier,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
-            )
         }
 
         HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))

@@ -4840,6 +4840,40 @@
         }
       }
     },
+    "Circles.MapActions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map Actions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップ操作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도 작업"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图操作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地圖操作"
+          }
+        }
+      }
+    },
     "Circles.NoCircles": {
       "localizations": {
         "en": {
@@ -5083,7 +5117,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show on Map"
+            "value": "Locate"
           }
         },
         "ja": {
@@ -26875,7 +26909,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go Here"
+            "value": "Guide Me Here"
           }
         },
         "ja": {

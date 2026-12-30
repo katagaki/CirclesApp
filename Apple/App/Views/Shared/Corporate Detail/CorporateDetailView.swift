@@ -27,14 +27,6 @@ struct CorporateDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
             }
-            if isOnMap {
-                Section {
-                    DirectionsButton(destination: .booth(booth))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
-                }
-            }
             if sharedBuys.isFeatureEnabled {
                 CircleDetailBuysSection(
                     entryID: BuysDatabase.corporateEntryID(for: booth.id),
@@ -71,8 +63,8 @@ struct CorporateDetailView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Circles.ShowOnMap", systemImage: "mappin.and.ellipse") {
-                    showOnMap()
+                if isOnMap {
+                    MapActionsMenu(destination: .booth(booth), locate: showOnMap)
                 }
             }
         }

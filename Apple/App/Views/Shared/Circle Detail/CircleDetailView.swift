@@ -63,14 +63,6 @@ struct CircleDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
             }
-            if circle.extendedInformation != nil, circle.spaceName() != nil {
-                Section {
-                    DirectionsButton(destination: .circle(circle))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(.init(top: 0.0, leading: 20.0, bottom: 0.0, trailing: 20.0))
-                }
-            }
             ForEach(visibleSections) { section in
                 sectionContent(for: section)
             }
@@ -128,10 +120,11 @@ struct CircleDetailView: View {
                         unifier.addCircleRequest = AddCircleRequest(editingCircle: customCircle)
                     }
                 }
-                Button("Circles.ShowOnMap", systemImage: "mappin.and.ellipse") {
-                    showOnMap()
-                }
-                .disabled(mapper.highlightTarget != nil)
+                MapActionsMenu(
+                    destination: circle.extendedInformation != nil && circle.spaceName() != nil ? .circle(circle) : nil,
+                    canLocate: mapper.highlightTarget == nil,
+                    locate: showOnMap
+                )
             }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItemGroup(placement: .topBarTrailing) {

@@ -170,6 +170,7 @@
     <string name="mark_not_visited">未訪問とする</string>
 
     <!-- Circle Detail -->
+    <string name="map_actions">マップ操作</string>
     <string name="show_on_map">マップで表示</string>
     <string name="previous_circle">前のサークルへ</string>
     <string name="next_circle">次のサークルへ</string>
