@@ -45,7 +45,6 @@ final class GuidePictureInPicture: NSObject {
     private static let secondsPerStep = 10.0
 
     private let mapper = Mapper()
-    private let trackControls = GuideTrackControls()
     private let timebase = try? CMTimebase(sourceClock: .hostTimeClock)
     private var navigator: Navigator?
     private var database: Database?
@@ -74,7 +73,6 @@ final class GuidePictureInPicture: NSObject {
             guard !Task.isCancelled else { return }
             render()
             arm()
-            updateTrackControls()
         }
     }
 
@@ -89,9 +87,7 @@ final class GuidePictureInPicture: NSObject {
 
     private func arm() {
         guard controller == nil else { return }
-        trackControls.onNext = { [weak self] in self?.step(forward: true) }
-        trackControls.onPrevious = { [weak self] in self?.step(forward: false) }
-        trackControls.start()
+        setAudioSession(active: true)
         displayLayer.controlTimebase = timebase
         // A stopped clock counts as paused, which keeps the controls over the map.
         try? timebase?.setRate(0.0001)
@@ -109,37 +105,16 @@ final class GuidePictureInPicture: NSObject {
         controller.stopPictureInPicture()
         self.controller = nil
         displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
-        trackControls.stop()
+        setAudioSession(active: false)
     }
 
-    private func step(forward: Bool) {
-        guard let navigator, let database else { return }
-        if forward {
-            navigator.skip()
-        } else {
-            navigator.previous(database: database)
+    /// Picture in Picture needs a playback session; mixing keeps the visitor's music going.
+    private func setAudioSession(active: Bool) {
+        let session = AVAudioSession.sharedInstance()
+        if active {
+            try? session.setCategory(.playback, options: .mixWithOthers)
         }
-    }
-
-    private func updateTrackControls() {
-        guard let navigator else { return }
-        let title = if navigator.isFinished {
-            String(localized: "Navi.Finished.Title")
-        } else if navigator.isTrapped {
-            String(localized: "Route.Trapped.Title")
-        } else {
-            navigator.currentInstruction ?? String(localized: "Navi.Planning")
-        }
-        var progress: String?
-        if !navigator.isFinished, let route = navigator.route, let step = navigator.currentStep {
-            progress = String(localized: "Route.Stop.\(step.stopIndex + 1).\(route.stops.count)")
-        }
-        trackControls.update(
-            title: title,
-            subtitle: progress,
-            canGoNext: navigator.route != nil && !navigator.isFinished,
-            canGoBack: navigator.isFinished || navigator.stepIndex > 0
-        )
+        try? session.setActive(active)
     }
 
     private func loadMapImage() async {
@@ -232,7 +207,13 @@ extension GuidePictureInPicture: @preconcurrency AVPictureInPictureSampleBufferP
         skipByInterval skipInterval: CMTime,
         completion completionHandler: @escaping () -> Void
     ) {
-        step(forward: skipInterval.seconds > 0.0)
+        if let navigator, let database {
+            if skipInterval.seconds > 0.0 {
+                navigator.skip()
+            } else {
+                navigator.previous(database: database)
+            }
+        }
         completionHandler()
     }
 }

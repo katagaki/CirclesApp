@@ -19834,31 +19834,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps the current step in a floating window when you switch to another app during Guide. The next and previous track buttons on your headphones also move between steps when nothing else is playing."
+            "value": "Keeps the current step in a floating window when you switch to another app during Guide."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビ中にほかのAppに切り替えると、現在の案内を小さなウインドウで表示し続けます。ほかの音声を再生していないときは、ヘッドフォンの曲送り・曲戻しでも案内を進めたり戻したりできます。"
+            "value": "ナビ中にほかのAppに切り替えると、現在の案内を小さなウインドウで表示し続けます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내비게이션 중 다른 앱으로 전환하면 현재 안내를 작은 윈도우로 계속 표시합니다. 다른 오디오를 재생하지 않을 때는 헤드폰의 다음/이전 트랙 버튼으로도 단계를 이동할 수 있습니다."
+            "value": "내비게이션 중 다른 앱으로 전환하면 현재 안내를 작은 윈도우로 계속 표시합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导航期间切换到其他App时，在浮动窗口中继续显示当前步骤。未播放其他音频时，也可以使用耳机的下一曲/上一曲按钮切换步骤。"
+            "value": "导航期间切换到其他App时，在浮动窗口中继续显示当前步骤。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航期間切換到其他App時，在浮動視窗中繼續顯示目前步驟。未播放其他音訊時，也可以使用耳機的下一首/上一首按鈕切換步驟。"
+            "value": "導航期間切換到其他App時，在浮動視窗中繼續顯示目前步驟。"
           }
         }
       }
