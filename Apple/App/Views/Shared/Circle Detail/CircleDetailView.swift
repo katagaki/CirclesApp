@@ -111,6 +111,10 @@ struct CircleDetailView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(circle.circleName)
         .navigationSubtitle(circle.penName)
+        .preference(
+            key: PanelCircleTitle.self,
+            value: unifier.displayMode == .panel ? PanelCircleTitle.title(for: circle) : nil
+        )
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

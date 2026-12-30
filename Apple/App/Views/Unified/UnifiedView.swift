@@ -19,9 +19,6 @@ struct UnifiedView: View {
     @AppStorage(wrappedValue: false, "Review.IsPrompted", store: .standard) var hasReviewBeenPrompted: Bool
     @AppStorage(wrappedValue: 0, "Review.LaunchCount", store: .standard) var launchCount: Int
 
-    let sidebarWidth: CGFloat = 360.0
-    let sidebarHeight: CGFloat = 400.0
-
     var usesPanelLayout: Bool {
         horizontalSizeClass == .regular && verticalSizeClass == .regular
     }
@@ -31,22 +28,16 @@ struct UnifiedView: View {
     }
 
     var mapLeadingPadding: CGFloat {
-        guard unifier.displayMode == .panel, unifier.isPanelSideDocked else { return 0.0 }
-        return unifier.sidebarPosition == .leading ? (sidebarWidth + 40.0) : 0.0
+        unifier.panelDock == .left ? MapPanelLayout.sideClearance : 0
     }
 
     var mapTrailingPadding: CGFloat {
-        guard unifier.displayMode == .panel, unifier.isPanelSideDocked else { return 0.0 }
-        return unifier.sidebarPosition == .trailing ? (sidebarWidth + 40.0) : 0.0
+        unifier.panelDock == .right ? MapPanelLayout.sideClearance : 0
     }
 
     var mapBottomPadding: CGFloat {
-        switch unifier.displayMode {
-        case .sheet:
-            return unifier.safeAreaHeight
-        case .panel:
-            return unifier.isPanelSideDocked ? 0.0 : (sidebarHeight + 40.0)
-        }
+        if unifier.displayMode == .sheet { return unifier.safeAreaHeight }
+        return unifier.panelDock == .bottom ? unifier.panelLayout.bottomHeight + 2 * MapPanelLayout.margin : 0
     }
 
     var body: some View {
@@ -56,6 +47,7 @@ struct UnifiedView: View {
                 .navigationTitle("ViewTitle.Map")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(usesPanelLayout ? .visible : .automatic, for: .navigationBar)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(.all, edges: usesPanelLayout ? [] : .top)
                 .contentShape(.rect)
@@ -121,27 +113,16 @@ struct UnifiedView: View {
         .overlay {
             if unifier.displayMode == .panel {
                 GeometryReader { reader in
-                    let isSideDocked = unifier.isPanelSideDocked
-                    let alignment: Alignment = {
-                        if !isSideDocked {
-                            return .bottom
-                        } else {
-                            return unifier.sidebarPosition == .leading ? .bottomLeading : .bottomTrailing
+                    let layout = MapPanelLayout(
+                        reader.size,
+                        controlCenter: unifier.controlFrame.midY - reader.frame(in: .global).minY
+                    )
+                    MovableMapPanel(layout: layout)
+                        .onChange(of: layout, initial: true) { _, value in
+                            unifier.panelLayout = value
                         }
-                    }()
-                    ZStack(alignment: alignment) {
-                        UnifiedPanel()
-                            .frame(
-                                width: isSideDocked ? sidebarWidth : reader.size.width - 40.0,
-                                height: isSideDocked ? reader.size.height * 0.85 : sidebarHeight
-                            )
-                            .glassEffect(.regular, in: .rect(cornerRadius: 20.0))
-                            .clipShape(.rect(cornerRadius: 20.0))
-                            .padding(20.0)
-                            .shadow(color: .black.opacity(0.1), radius: 16.0, y: 2.0)
-                        Color.clear
-                    }
                 }
+                .coordinateSpace(name: MovableMapPanel.coordinateSpace)
             }
         }
         .overlay {

@@ -67,6 +67,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        scrollView.clipsToBounds = unifier.displayMode == .panel
         if let hostingController = context.coordinator.hostingController {
             hostingController.rootView = content
             hostingController.view.setNeedsLayout()
@@ -76,6 +77,12 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
 
         if scrollView.contentInset.top != unifier.topStatusInset {
             scrollView.contentInset.top = unifier.topStatusInset
+        }
+
+        let bottomInset = unifier.displayMode == .panel && unifier.panel.isMinimized
+            ? MapPanelLayout.bottomClearance : 0
+        if scrollView.contentInset.bottom != bottomInset {
+            scrollView.contentInset.bottom = bottomInset
         }
 
         if context.coordinator.persistedZoomScale != zoomScale {
@@ -100,7 +107,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             let scaledY = position.y * zoomScale
 
             let halfWidth = scrollView.bounds.width / 2
-            let halfHeight = scrollView.bounds.height / 2
+            let halfHeight = (scrollView.bounds.height - bottomInset) / 2
 
             let centeredX = max(0, min(scaledX - halfWidth,
                                        scrollView.contentSize.width - scrollView.bounds.width))
@@ -108,7 +115,7 @@ struct MapScrollView<Content: View>: UIViewRepresentable {
             let minScrollY = -scrollView.adjustedContentInset.top
             let maxScrollY = max(
                 minScrollY,
-                scrollView.contentSize.height - scrollView.bounds.height + scrollView.safeAreaInsets.bottom
+                scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
             )
 
             let centeredY = max(minScrollY, min(scaledY - halfHeight, maxScrollY))

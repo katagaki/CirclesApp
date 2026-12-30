@@ -2,6 +2,8 @@ import SwiftUI
 
 struct DisplaySettingsMenu: View {
 
+    @Environment(Unifier.self) private var unifier
+
     @Binding var displayMode: CircleDisplayMode
     @Binding var listDisplayMode: ListDisplayMode
     @Binding var gridColumns: Int
@@ -40,7 +42,12 @@ struct DisplaySettingsMenu: View {
                 }
             }
         } label: {
-            Label("DisplaySettings", systemImage: "gearshape")
+            if unifier.displayMode == .panel {
+                Label("DisplaySettings", systemImage: displayMode == .grid ? "square.grid.2x2" : "list.bullet")
+                    .panelIcon()
+            } else {
+                Label("DisplaySettings", systemImage: "gearshape")
+            }
         }
         .menuActionDismissBehavior(.disabled)
     }

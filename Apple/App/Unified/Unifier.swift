@@ -15,22 +15,29 @@ enum UnifiedControlMenu {
     case customMap
 }
 
-enum SidebarPosition {
-    case leading
-    case trailing
-}
-
 @Observable
 class Unifier {
 
     var displayMode: UnifiedDisplayMode = .sheet
 
     var isPresenting: Bool = false
-    var sidebarPosition: SidebarPosition = .leading
-
     var windowSize: CGSize = .zero
-    var isPanelSideDocked: Bool {
-        windowSize.width > windowSize.height
+    var panel = MapPanelState()
+    var panelLayout = MapPanelLayout(.zero)
+    var isDraggingPanel = false
+
+    var panelDock: MapPanelPlacement? {
+        guard displayMode == .panel, !panel.isMinimized else { return nil }
+        return panelLayout.placement(for: panel.placement)
+    }
+
+    var usesWidePanel: Bool {
+        displayMode == .panel && !isDraggingPanel && panelLayout.viewport.width >= 680
+            && panelLayout.placement(for: panel.placement) == .bottom
+    }
+
+    var showsPanelFilterTitles: Bool {
+        !usesWidePanel || panelLayout.viewport.width >= 924
     }
 
     @MainActor
@@ -196,8 +203,11 @@ class Unifier {
 
     @MainActor
     func expand() {
-        guard displayMode == .sheet, isMinimized else { return }
-        selectedDetent = .height(360)
+        if displayMode == .panel {
+            panel.isMinimized = false
+        } else if isMinimized {
+            selectedDetent = .height(360)
+        }
     }
 
     @MainActor
@@ -222,6 +232,7 @@ class Unifier {
         if displayMode == .sheet {
             self.isPresenting = false
         }
+        panel.isMinimized = false
         self.current = nil
         self.sheetPath = []
     }
@@ -240,6 +251,7 @@ class Unifier {
 
     @MainActor
     func append(_ newPath: UnifiedPath) {
+        if displayMode == .panel { expand() }
         if self.current != nil {
             self.sheetPath.append(newPath)
             if displayMode == .sheet {
@@ -251,20 +263,18 @@ class Unifier {
         }
     }
 
-    func toggleSidebarPosition() {
-        withAnimation(.smooth.speed(2.0)) {
-            sidebarPosition = sidebarPosition == .leading ? .trailing : .leading
-        }
-    }
-
     @MainActor
     func updateDisplayMode(_ newMode: UnifiedDisplayMode) {
         guard newMode != displayMode else { return }
+        let wasMinimized = isMinimized
         displayMode = newMode
+        isDraggingPanel = false
         switch newMode {
         case .sheet:
+            selectedDetent = panel.isMinimized ? compactDetent : .height(360)
             show()
         case .panel:
+            panel.isMinimized = wasMinimized
             isPresenting = false
             selectedDetent = .height(360)
             if current == nil {

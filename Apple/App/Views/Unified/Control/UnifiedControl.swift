@@ -8,6 +8,7 @@ struct UnifiedControl: View {
     @Environment(Unifier.self) var unifier
 
     var body: some View {
+        let inPanel = unifier.displayMode == .panel && !authenticator.isUsingWithoutAccount
         Group {
             if authenticator.isUsingWithoutAccount {
                 if customEvents.activeEvent != nil && selections.map != nil {
@@ -23,20 +24,21 @@ struct UnifiedControl: View {
                     CustomEventPickerButton()
                 }
             } else if selections.date != nil && selections.map != nil {
-                HStack {
+                HStack(spacing: inPanel ? 0 : nil) {
                     DatePicker()
-                        .padding([.leading], 12.0)
-                    Spacer()
-                    HallPicker()
-                        .background(
-                            selections.isCorporate ? HallMinimap.corporateColor : accentColorForMap(selections.map)
-                        )
-                        .clipShape(.capsule)
+                        .padding(.leading, inPanel ? 0 : 12)
+                    if !inPanel {
+                        Spacer()
+                    }
+                    HallPicker(
+                        color: selections.isCorporate ? HallMinimap.corporateColor : accentColorForMap(selections.map)
+                    )
                 }
             }
         }
         .frame(minWidth: 100.0, maxWidth: 280.0)
-        .padding(5.0)
+        .padding(.horizontal, 5)
+        .padding(.vertical, inPanel ? 0 : 5)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -54,7 +56,7 @@ struct UnifiedControl: View {
         unifier.controlFrame = frame
     }
 
-    func accentColorForMap(_ map: ComiketMap?) -> Color? {
+    func accentColorForMap(_ map: ComiketMap?) -> Color {
         if let map {
             if map.name.starts(with: "東") {
                 return Color.red

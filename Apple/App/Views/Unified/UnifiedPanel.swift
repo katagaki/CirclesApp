@@ -15,21 +15,29 @@ struct UnifiedPanel: View {
                     unifier.view()
                 }
             }
+            .mapPanelBackground(unifier.displayMode == .panel)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    UnifiedViewPicker()
+                if !unifier.usesWidePanel {
+                    ToolbarItem(placement: .principal) {
+                        UnifiedViewPicker()
+                    }
                 }
             }
-            .toolbarVisibility(unifier.isMinimized ? .hidden : .visible, for: .navigationBar, .bottomBar)
+            .toolbarVisibility(unifier.isMinimized || unifier.usesWidePanel ? .hidden : .visible, for: .navigationBar)
+            .toolbarVisibility(unifier.isMinimized ? .hidden : .visible, for: .bottomBar)
             .navigationDestination(for: UnifiedPath.self) { path in
                 path.view()
+                    .mapPanelBackground(unifier.displayMode == .panel)
                     .toolbarVisibility(unifier.isMinimized ? .hidden : .visible, for: .navigationBar, .bottomBar)
             }
         }
         .overlay(alignment: .top) {
-            UnifiedCollapsedBar()
-                .opacity(unifier.isMinimized ? 1.0 : 0.0)
-                .allowsHitTesting(unifier.isMinimized)
+            if unifier.displayMode == .sheet {
+                UnifiedCollapsedBar()
+                    .opacity(unifier.isMinimized ? 1.0 : 0.0)
+                    .allowsHitTesting(unifier.isMinimized)
+                    .accessibilityHidden(!unifier.isMinimized)
+            }
         }
         .animation(.easeInOut(duration: 0.2), value: unifier.isMinimized)
         .sheet(isPresented: $unifier.isSharedBuysDebugPresenting) {
@@ -50,5 +58,19 @@ struct UnifiedPanel: View {
         .presentationDetents([unifier.compactDetent, .height(360), .large], selection: $unifier.selectedDetent)
         .presentationContentInteraction(.scrolls)
         .interactiveDismissDisabled()
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func mapPanelBackground(_ enabled: Bool) -> some View {
+        if enabled {
+            self
+                .containerBackground(.clear, for: .navigation)
+                .scrollContentBackground(.hidden)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        } else {
+            self
+        }
     }
 }

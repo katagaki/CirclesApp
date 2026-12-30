@@ -6,16 +6,22 @@ struct DatePicker: View {
     @Environment(Unifier.self) var unifier
 
     var body: some View {
+        let inPanel = unifier.displayMode == .panel
         Button {
             withAnimation(.smooth(duration: 0.25)) {
                 unifier.presentedControlMenu = .date
             }
         } label: {
-            if let selectedDate = selections.date {
-                Text("Shared.\(selectedDate.id)th.Day")
-            } else {
-                Text("Shared.Placeholder.NoDay")
+            Group {
+                if let selectedDate = selections.date {
+                    Text("Shared.\(selectedDate.id)th.Day")
+                } else {
+                    Text("Shared.Placeholder.NoDay")
+                }
             }
+            .padding(.horizontal, inPanel ? 10 : 0)
+            .frame(minWidth: inPanel ? 44 : nil, minHeight: inPanel ? 44 : nil)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(selections.isCorporate)

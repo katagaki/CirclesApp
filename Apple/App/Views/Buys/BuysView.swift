@@ -55,6 +55,9 @@ struct BuysView: View {
 
     var body: some View {
         VStack(spacing: 0.0) {
+            if unifier.displayMode == .panel {
+                BuysPanelToolbar(scope: $scope, isOnboardingPresented: $isOnboardingPresented)
+            }
             if scope == .mine {
                 privateBuys()
             } else {
@@ -85,37 +88,34 @@ struct BuysView: View {
             BuysOnboardingView()
         }
         .toolbar {
-            ToolbarItem(placement: .bottomBar) {
-                Picker("ViewTitle.Buys", selection: $scope) {
-                    Text("Buys.Scope.Mine").tag(BuysScope.mine)
-                    Text("Buys.Scope.Shared").tag(BuysScope.shared)
-                }
-                .pickerStyle(.segmented)
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-            if scope == .shared && !sharedBuys.isActive {
+            if unifier.displayMode == .sheet {
                 ToolbarItem(placement: .bottomBar) {
-                    Button("Buys.Guest.Scan", systemImage: "qrcode.viewfinder") {
-                        isShowingScanner = true
+                    BuysScopePicker(scope: $scope)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                if scope == .shared && !sharedBuys.isActive {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Buys.Guest.Scan", systemImage: "qrcode.viewfinder") {
+                            isShowingScanner = true
+                        }
+                        .labelStyle(.iconOnly)
+                    }
+                    ToolbarSpacer(.fixed, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Buys.Shared.Create") {
+                            startSharedBuys()
+                        }
+                    }
+                    ToolbarSpacer(.fixed, placement: .bottomBar)
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Buys.Onboarding.Open", systemImage: "questionmark") {
+                        isOnboardingPresented = true
                     }
                     .labelStyle(.iconOnly)
                 }
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-                ToolbarItem(placement: .bottomBar) {
-                    Button("Buys.Shared.Create") {
-                        startSharedBuys()
-                    }
-                }
-                ToolbarSpacer(.fixed, placement: .bottomBar)
             }
-            ToolbarItem(placement: .bottomBar) {
-                Button("Buys.Onboarding.Open", systemImage: "questionmark") {
-                    isOnboardingPresented = true
-                }
-                .labelStyle(.iconOnly)
-            }
-            SidebarPositionToolbarItem()
         }
         .onAppear {
             reloadEntries()
@@ -201,11 +201,15 @@ struct BuysView: View {
             uniquingKeysWith: { first, _ in first }
         )
         if !sharedBuys.isActive {
-            ContentUnavailableView(
-                "Buys.Shared.NotStarted",
-                systemImage: "person.2",
-                description: Text("Buys.Shared.Explain")
-            )
+            if unifier.displayMode == .panel {
+                SharedBuysStartView(scan: { isShowingScanner = true }, create: startSharedBuys)
+            } else {
+                ContentUnavailableView(
+                    "Buys.Shared.NotStarted",
+                    systemImage: "person.2",
+                    description: Text("Buys.Shared.Explain")
+                )
+            }
         } else if sharedBuys.items.isEmpty {
             VStack(spacing: 0.0) {
                 List {

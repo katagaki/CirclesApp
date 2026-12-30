@@ -5,6 +5,8 @@ struct HallPicker: View {
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
+    let color: Color
+
     var body: some View {
         Button {
             withAnimation(.smooth(duration: 0.25)) {
@@ -23,6 +25,9 @@ struct HallPicker: View {
             .padding(.horizontal, 16.0)
             .frame(height: 34.0)
             .foregroundStyle(.white)
+            .background(color, in: .capsule)
+            .frame(minHeight: unifier.displayMode == .panel ? 44 : nil)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }

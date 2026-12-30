@@ -8,7 +8,6 @@ struct CatalogView: View {
     @Environment(Database.self) var database
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
-    @Environment(Events.self) var planner
 
     @State var isSearchActive: Bool = false
     @State var searchTerm: String = ""
@@ -22,11 +21,8 @@ struct CatalogView: View {
     @State var gridColumnsState: Int = GridDisplayMode.medium.columns
 
     @AppStorage(wrappedValue: false, "Database.Initialized") var isDatabaseInitialized: Bool
-    @AppStorage(wrappedValue: true, "Customization.DoubleTapToVisit") var isDoubleTapToVisitEnabled: Bool
 
     @State var corporateBooths: [CorporateBooth] = []
-
-    @Namespace var namespace
 
     var displayedCorporateBooths: [CorporateBooth] {
         let term = searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -37,99 +33,45 @@ struct CatalogView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .center) {
-            let doubleTapAction = isDoubleTapToVisitEnabled ? toggleVisitState : nil
-            if selections.isCorporate {
-                let corporateDoubleTap: ((CorporateBooth) -> Void)? = isDoubleTapToVisitEnabled ? { booth in
-                    VisitActor.toggleInBackground(boothID: booth.id, eventNumber: planner.activeEventNumber)
-                } : nil
-                CorporateGrid(
-                    booths: displayedCorporateBooths,
-                    columns: gridColumnsState,
-                    onSelect: { booth in
-                        unifier.append(.corporateDetail(booth: booth))
-                    },
-                    onDoubleTap: corporateDoubleTap
-                )
-            } else if catalogCache.isLoading {
-                ProgressView("Circles.Loading")
-                Color.clear
-            } else {
-                switch displayModeState {
-                case .grid:
-                    if let searchedCircles = catalogCache.searchedCircles {
-                        CircleGrid(
-                            columns: $gridColumnsState,
-                            circles: searchedCircles,
-                            namespace: namespace,
-                            onSelect: { circle in
-                                unifier.append(.namespacedCircleDetail(circle: circle, namespace: namespace))
-                            },
-                            onDoubleTap: doubleTapAction
-                        )
-                    } else {
-                        CircleGrid(
-                            columns: $gridColumnsState,
-                            circles: catalogCache.displayedCircles,
-                            showsOverlayWhenEmpty: !selections.genres.isEmpty || selections.map != nil,
-                            namespace: namespace,
-                            onSelect: { circle in
-                                unifier.append(.namespacedCircleDetail(circle: circle, namespace: namespace))
-                            },
-                            onDoubleTap: doubleTapAction
-                        )
-                    }
-                case .list:
-                    if let searchedCircles = catalogCache.searchedCircles {
-                        CircleList(
-                            circles: searchedCircles,
-                            displayMode: $listDisplayModeState,
-                            namespace: namespace,
-                            onSelect: { circle in
-                                unifier.append(.namespacedCircleDetail(circle: circle, namespace: namespace))
-                            },
-                            onDoubleTap: doubleTapAction
-                        )
-                    } else {
-                        CircleList(
-                            circles: catalogCache.displayedCircles,
-                            showsOverlayWhenEmpty: !selections.genres.isEmpty || selections.map != nil,
-                            displayMode: $listDisplayModeState,
-                            namespace: namespace,
-                            onSelect: { circle in
-                                unifier.append(.namespacedCircleDetail(circle: circle, namespace: namespace))
-                            },
-                            onDoubleTap: doubleTapAction
-                        )
-                    }
-                }
-                if selections.genres.isEmpty && selections.map == nil && catalogCache.searchedCircles == nil {
-                    ContentUnavailableView(
-                        "Circles.NoFilterSelected",
-                        systemImage: "questionmark.square.dashed",
-                        description: Text("Circles.NoFilterSelected.Description")
+        Group {
+            if unifier.displayMode == .panel {
+                VStack(spacing: 0) {
+                    CatalogPanelToolbar(
+                        searchTerm: $searchTerm,
+                        isSearchActive: $isSearchActive,
+                        displayMode: $displayModeState,
+                        listDisplayMode: $listDisplayModeState,
+                        gridColumns: $gridColumnsState
                     )
+                    results
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipShape(.rect(cornerRadius: displayModeState == .grid ? 13 : 0))
+                        .padding(.horizontal, displayModeState == .grid ? 10 : 0)
+                        .padding(.bottom, unifier.panelDock == .floating ? 0 : 9)
                 }
+            } else {
+                results
+                    .toolbar {
+                        CatalogToolbar()
+                        ToolbarSpacer(.fixed, placement: .bottomBar)
+                        ToolbarItem(placement: .bottomBar) {
+                            DisplaySettingsMenu(
+                                displayMode: $displayModeState,
+                                listDisplayMode: $listDisplayModeState,
+                                gridColumns: $gridColumnsState
+                            )
+                        }
+                    }
+                    .searchable(
+                        text: $searchTerm,
+                        isPresented: $isSearchActive,
+                        placement: .toolbar,
+                        prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
+                    )
             }
         }
         .navigationTitle(selections.isCorporate ? "ViewTitle.Corporate" : "ViewTitle.Circles")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            CatalogToolbar()
-            ToolbarSpacer(.fixed, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
-                displaySettingsMenu()
-            }
-            SidebarPositionToolbarItem()
-        }
-        .searchable(
-            text: $searchTerm,
-            isPresented: $isSearchActive,
-            placement: unifier.displayMode == .panel && unifier.isPanelSideDocked
-                ? .navigationBarDrawer(displayMode: .always)
-                : .toolbar,
-            prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
-        )
         .onAppear {
             if catalogCache.invalidationID != selections.catalogSelectionID {
                 reloadDisplayedCircles()
@@ -180,10 +122,10 @@ struct CatalogView: View {
         }
     }
 
-    @ViewBuilder
-    func displaySettingsMenu() -> some View {
-        DisplaySettingsMenu(
-            displayMode: $displayModeState,
+    private var results: some View {
+        CatalogResults(
+            corporateBooths: displayedCorporateBooths,
+            displayMode: displayModeState,
             listDisplayMode: $listDisplayModeState,
             gridColumns: $gridColumnsState
         )
@@ -248,10 +190,6 @@ struct CatalogView: View {
             catalogCache.isLoading = true
             loadCircles()
         }
-    }
-
-    func toggleVisitState(circle: ComiketCircle) {
-        VisitActor.toggleInBackground(circleID: circle.id, eventNumber: planner.activeEventNumber)
     }
 
     func searchCircles() async {

@@ -6,6 +6,7 @@ struct FavoritesCircleCollection: View {
     @Environment(Authenticator.self) var authenticator
     @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
+    @Environment(Unifier.self) private var unifier
     @EnvironmentObject var filters: FavoritesFilters
 
     var groups: [String: [ComiketCircle]]
@@ -146,7 +147,13 @@ struct FavoritesCircleCollection: View {
         .overlay {
             if !hasCircles && !hasCorporate {
                 if authenticator.isUsingWithoutAccount {
-                    if customEvents.activeEvent?.maps.isEmpty ?? true {
+                    if unifier.displayMode == .panel && !customEvents.hasAnyMaps {
+                        ContentUnavailableView(
+                            "Favorites.NoFavorites",
+                            systemImage: "star.leadinghalf.filled",
+                            description: Text("CustomEvents.AddCircle.ImportMapFirst")
+                        )
+                    } else if customEvents.activeEvent?.maps.isEmpty ?? true {
                         ContentUnavailableView {
                             Label("CustomEvents.NoMaps", systemImage: "map")
                         } description: {

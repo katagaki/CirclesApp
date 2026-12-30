@@ -46,54 +46,15 @@ struct NaviView: View {
     }
 
     var body: some View {
-        Group {
-            if let corporateResults, selections.isCorporate {
-                if corporateResults.isEmpty {
-                    ContentUnavailableView.search(text: searchTerm)
-                } else {
-                    CorporateGrid(
-                        booths: corporateResults,
-                        columns: gridColumns,
-                        showsOverlayWhenEmpty: false,
-                        onSelect: startDirections(to:)
-                    )
-                }
-            } else if let results {
-                if results.isEmpty {
-                    ContentUnavailableView.search(text: searchTerm)
-                } else {
-                    switch displayMode {
-                    case .grid:
-                        CircleGrid(
-                            columns: $gridColumns,
-                            circles: results,
-                            namespace: namespace,
-                            onSelect: startDirections(to:)
-                        )
-                    case .list:
-                        CircleList(
-                            circles: results,
-                            displayMode: $listDisplayMode,
-                            namespace: namespace,
-                            onSelect: startDirections(to:)
-                        )
-                    }
-                }
-            } else if navigator.isActive {
-                NaviActiveRoute()
-            } else {
-                List {
-                    NaviModesSection(
-                        isEnabled: isMapReady,
-                        ownBuysCount: ownBuysOnMap.count,
-                        sharedBuysCount: sharedBuys.isActive ? sharedBuysOnMap.count : nil,
-                        onChoose: { mode in go { choose(mode) } },
-                        onOwnBuys: { go { routeThrough(ownBuysOnMap) } },
-                        onSharedBuys: { go { routeThrough(sharedBuysOnMap) } }
-                    )
-                }
-                .listSectionSpacing(.compact)
+        VStack(spacing: 0) {
+            if unifier.displayMode == .panel {
+                NaviPanelToolbar(
+                    searchTerm: $searchTerm,
+                    isSearchActive: $isSearchActive,
+                    showHelp: showHelp
+                )
             }
+            guideContent
         }
         .navigationTitle("ViewTitle.Navi")
         .navigationBarTitleDisplayMode(.inline)
@@ -105,17 +66,13 @@ struct NaviView: View {
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 NaviStepToolbar()
-            } else {
+            } else if unifier.displayMode == .sheet {
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
-                    Button("Route.Onboarding.Open", systemImage: "questionmark") {
-                        navigator.pendingMode = nil
-                        isOnboardingPresented = true
-                    }
+                    Button("Route.Onboarding.Open", systemImage: "questionmark", action: showHelp)
                 }
             }
-            SidebarPositionToolbarItem()
         }
         .onChange(of: navigator.isActive) {
             guard navigator.isActive else { return }
@@ -187,24 +144,41 @@ struct NaviView: View {
         }
     }
 
-    func search() async {
-        if selections.isCorporate {
-            results = nil
-            let term = searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !term.isEmpty else {
-                corporateResults = nil
-                return
+    private func showHelp() {
+        navigator.pendingMode = nil
+        isOnboardingPresented = true
+    }
+
+    private var guideContent: some View {
+        Group {
+            if let corporateResults, selections.isCorporate {
+                if corporateResults.isEmpty {
+                    ContentUnavailableView.search(text: searchTerm)
+                } else {
+                    CorporateGrid(
+                        booths: corporateResults,
+                        columns: gridColumns,
+                        showsOverlayWhenEmpty: false,
+                        onSelect: startDirections(to:)
+                    )
+                }
+            } else if let results {
+                circleResults(results)
+            } else if navigator.isActive {
+                NaviActiveRoute()
+            } else {
+                List {
+                    NaviModesSection(
+                        isEnabled: isMapReady,
+                        ownBuysCount: ownBuysOnMap.count,
+                        sharedBuysCount: sharedBuys.isActive ? sharedBuysOnMap.count : nil,
+                        onChoose: { mode in go { choose(mode) } },
+                        onOwnBuys: { go { routeThrough(ownBuysOnMap) } },
+                        onSharedBuys: { go { routeThrough(sharedBuysOnMap) } }
+                    )
+                }
+                .listSectionSpacing(.compact)
             }
-            corporateResults = database.corporateBooths().filter {
-                $0.name.localizedCaseInsensitiveContains(term) || String($0.boothNumber).hasPrefix(term)
-            }
-            return
-        }
-        corporateResults = nil
-        if let identifiers = await CatalogCache.searchCircles(searchTerm, database: database) {
-            results = database.circles(identifiers)
-        } else {
-            results = nil
         }
     }
 
@@ -295,47 +269,6 @@ struct NaviView: View {
             navigator.priorityCounts = colorCounts()
             unifier.openRouteScreen(.routePriority)
         }
-    }
-
-    func startDirections(to booth: CorporateBooth) {
-        searchTerm = ""
-        isSearchActive = false
-        corporateResults = nil
-        let color = favorites.corporateItems[booth.id]?.color ?? .uncolored
-        startRoute(favoriteColors: [booth.id: color], colorPriority: nil, includesVisited: true)
-    }
-
-    func startDirections(to circle: ComiketCircle) {
-        guard let webCatalogID = circle.extendedInformation?.webCatalogID else { return }
-        searchTerm = ""
-        isSearchActive = false
-        if mapper.layouts.values.contains(where: { $0.contains(webCatalogID) }) {
-            routeDirectly(to: webCatalogID)
-        } else {
-            pendingDestination = circle
-            Task {
-                await openMap(for: circle)
-            }
-        }
-    }
-
-    func routeDirectly(to webCatalogID: Int) {
-        let color = favoriteColors()[webCatalogID] ?? .uncolored
-        startRoute(favoriteColors: [webCatalogID: color], colorPriority: nil, includesVisited: true)
-    }
-
-    /// The circle is on another hall or day: opens that map first, and the route starts once
-    /// its layouts have loaded.
-    func openMap(for circle: ComiketCircle) async {
-        let actor = DataFetcher(database: database.getTextDatabase())
-        guard let mapID = await actor.mapID(forBlock: circle.blockID),
-              let map = database.maps().first(where: { $0.id == mapID }),
-              let date = database.dates().first(where: { $0.id == circle.day }) else {
-            pendingDestination = nil
-            return
-        }
-        selections.map = map
-        selections.date = date
     }
 
     /// How many favourites of each colour sit on the open map, so the colour list only
