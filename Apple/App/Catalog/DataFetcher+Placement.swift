@@ -169,20 +169,12 @@ struct CircleSummary: Sendable, Hashable, Identifiable {
     let spaceNumberSuffix: Int
 
     var spaceName: String {
-        spaceLabel(block: blockName)
-    }
-
-    var spaceTag: String {
-        spaceLabel(block: spaceNumber == 0 ? blockName : "")
-    }
-
-    private func spaceLabel(block: String) -> String {
         let suffix = switch spaceNumberSuffix {
         case 0: "a"
         case 1: "b"
         case 2: "c"
         default: ""
         }
-        return MapArea.code(block: block, number: spaceNumber) + suffix
+        return MapArea.code(block: blockName, number: spaceNumber) + suffix
     }
 }

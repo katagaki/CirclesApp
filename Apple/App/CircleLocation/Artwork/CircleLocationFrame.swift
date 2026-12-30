@@ -58,7 +58,7 @@ struct CircleLocationFrame {
         highlight = map.highlight.applying(transform)
         let radius = (hypot(target.width, target.height) + Self.ringStrokeWidth) / 2 + 0.5
         ring = CGRect(x: target.midX - radius, y: target.midY - radius, width: radius * 2, height: radius * 2)
-        tip = CGPoint(x: tipX, y: top - 2)
+        tip = CGPoint(x: highlight.midX, y: target.minY - 2)
         callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: top - 72 - height, width: 464, height: height)
         if let door = map.entrance {
             entrance = placement(for: door, bounds: bounds, spaces: map.spaces)
@@ -89,12 +89,12 @@ struct CircleLocationFrame {
         callout.union(CGRect(origin: tip, size: .zero))
     }
 
-    var tag: CGRect {
-        pin.insetBy(dx: 3, dy: 14)
+    var pinCenter: CGPoint {
+        CGPoint(x: tip.x, y: tip.y - 32)
     }
 
     private var pin: CGRect {
-        CGRect(x: target.midX - 30, y: callout.maxY, width: 60, height: tip.y - callout.maxY)
+        CGRect(x: tip.x - 23, y: callout.maxY, width: 46, height: tip.y - callout.maxY)
     }
 
     func labelArea(in cell: CGRect) -> CGRect {

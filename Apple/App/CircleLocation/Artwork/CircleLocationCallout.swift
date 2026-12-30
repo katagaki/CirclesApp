@@ -8,19 +8,15 @@ struct CircleLocationCallout: View {
 
     var body: some View {
         let bubble = frame.bubble
-        let tag = frame.tag
         ZStack(alignment: .topLeading) {
             CircleLocationPin(frame: frame)
                 .fill(gradient)
                 .stroke(.white, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
             details
-            Text(verbatim: location.circle.spaceTag)
-                .font(.system(size: 22, weight: .heavy))
+            Circle()
                 .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .frame(width: tag.width - 14, height: tag.height)
-                .position(x: tag.midX - bubble.minX, y: tag.midY - bubble.minY)
+                .frame(width: 15, height: 15)
+                .position(x: frame.pinCenter.x - bubble.minX, y: frame.pinCenter.y - bubble.minY)
         }
         .frame(width: bubble.width, height: bubble.height)
         .compositingGroup()
@@ -63,7 +59,7 @@ struct CircleLocationCallout: View {
     }
 
     private var gradient: MeshGradient {
-        let anchor = Float((frame.tag.midX - frame.bubble.minX) / frame.bubble.width)
+        let anchor = Float((frame.tip.x - frame.bubble.minX) / frame.bubble.width)
         let join = Float(frame.callout.height / frame.bubble.height)
         let sky = Color(red: 0.84, green: 0.94, blue: 1)
         let lilac = Color(red: 0.88, green: 0.86, blue: 1)

@@ -74,7 +74,7 @@ struct CircleLocationTests {
         #expect(CircleLocation.xHandle("") == nil)
     }
 
-    @Test func keepsSuffixesAndUnnumberedBlocksInSpaceTags() {
+    @Test func keepsSuffixesAndUnnumberedBlocksInTheFullSpaceName() {
         func circle(_ number: Int, _ suffix: Int) -> CircleSummary {
             CircleSummary(
                 id: 1, eventNumber: 109, blockID: 1, name: "Test", penName: "", day: 1, blockName: "え",
@@ -82,10 +82,9 @@ struct CircleLocationTests {
             )
         }
         #expect(circle(8, 1).spaceName == "え08b")
-        #expect(circle(8, 1).spaceTag == "08b")
-        #expect(circle(3, -1).spaceTag == "03")
-        #expect(circle(125, 2).spaceTag == "125c")
-        #expect(circle(0, -1).spaceTag == "え")
+        #expect(circle(3, -1).spaceName == "え03")
+        #expect(circle(125, 2).spaceName == "え125c")
+        #expect(circle(0, -1).spaceName == "え")
     }
 
     @Test func placesEachPartOfASharedSpace() throws {
@@ -111,17 +110,18 @@ struct CircleLocationTests {
         #expect(custom.highlight == CGRect(x: 0, y: 0, width: 30, height: 36))
     }
 
-    @Test func connectsTheTagToTheCalloutAndPointsAtTheSelectedSpace() throws {
+    @Test func connectsThePinToTheCalloutAndPointsAtTheSelectedSpace() throws {
         for suffix in 0...2 {
             let map = try #require(layout(.aOnLeft, suffix: suffix, neighbors: [0, 1, 2]))
             for showsHandle in [true, false] {
                 let frame = CircleLocationFrame(map: map, showsHandle: showsHandle)
                 let outline = CircleLocationPin(frame: frame).path(in: frame.bubble).cgPath
-                #expect(outline.contains(CGPoint(x: frame.tag.midX, y: frame.callout.maxY)))
-                #expect(outline.contains(CGPoint(x: frame.tag.midX, y: frame.tag.midY)))
+                #expect(frame.pinCenter.x == frame.highlight.midX)
+                #expect(outline.contains(CGPoint(x: frame.pinCenter.x, y: frame.callout.maxY)))
+                #expect(outline.contains(frame.pinCenter))
                 #expect(outline.contains(CGPoint(x: frame.highlight.midX, y: frame.tip.y - 1)))
                 #expect(!outline.contains(CGPoint(x: frame.highlight.midX, y: frame.target.minY)))
-                #expect(frame.isCovered(frame.tag))
+                #expect(frame.isCovered(CGRect(origin: frame.pinCenter, size: CGSize(width: 1, height: 1))))
                 let neighbor = frame.target.offsetBy(dx: frame.target.width, dy: -frame.target.height)
                 let label = frame.labelArea(in: neighbor)
                 #expect(!label.isEmpty)
