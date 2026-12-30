@@ -34,11 +34,16 @@ struct MapView: View {
     var mapInvalidationID: String? {
         guard unifier.isDataReady else { return nil }
         let filename = selections.map?.filename ?? ""
-        return "E\(planner.activeEventNumber)_M\(selections.fullMapID)_R\(useHighResolutionMaps ? "H" : "L")_\(filename)"
+        let resolution = useHighResolutionMaps ? "H" : "L"
+        return "E\(planner.activeEventNumber)_M\(selections.fullMapID)_R\(resolution)_\(filename)"
     }
 
     var popoverInvalidationID: String {
         "R\(useHighResolutionMaps ? 1 : 0)"
+    }
+
+    var canShowRouteOptions: Bool {
+        navigator.isActive || favorites.isAvailable
     }
 
     var body: some View {
@@ -54,7 +59,7 @@ struct MapView: View {
                 ), onTap: {
                     unifier.closeOfflineStatus()
                 }, onLongPress: { location in
-                    guard navigator.isActive || favorites.isAvailable else { return }
+                    guard canShowRouteOptions else { return }
                     navigator.hold(location, spaceSize: CGFloat(spaceSize))
                 }, content: {
                     ZStack(alignment: .topLeading) {
@@ -74,6 +79,10 @@ struct MapView: View {
                         MapRouteHoldLayer(spaceSize: spaceSize)
                     }
                 })
+                .ignoresSafeArea(.all, edges: unifier.displayMode == .sheet ? .top : [])
+                .overlay {
+                    MapGestureGuide(canShowRouteOptions: canShowRouteOptions)
+                }
                 .onChange(of: mapper.popoverPosition) { _, newValue in
                     if scrollType == .popover {
                         mapper.scrollToPosition = newValue

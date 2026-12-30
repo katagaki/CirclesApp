@@ -57,7 +57,6 @@ struct UnifiedView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ignoresSafeArea(.all, edges: usesPanelLayout ? [] : .top)
                 .contentShape(.rect)
                 .simultaneousGesture(TapGesture().onEnded { unifier.closeOfflineStatus() })
                 .overlay(alignment: .top) {
@@ -178,6 +177,7 @@ struct UnifiedView: View {
 
     func prepareTipKit() {
         let hideAllTips = CommandLine.arguments.contains("-HidesAllTips")
+        let mapGuideDismissed = UserDefaults.standard.bool(forKey: MapGestureGuide.dismissalKey)
         Task.detached(priority: .utility) {
             // Set by the AppStoreScreenshots UI test, so no tip covers a capture.
             if hideAllTips {
@@ -187,6 +187,7 @@ struct UnifiedView: View {
                 .displayFrequency(.immediate),
                 .datastoreLocation(.applicationDefault)
             ])
+            DoubleTapVisitTip.mapGuideDismissedAtLaunch = mapGuideDismissed
         }
     }
 

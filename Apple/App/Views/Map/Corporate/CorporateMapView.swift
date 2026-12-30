@@ -20,6 +20,10 @@ struct CorporateMapView: View {
         Int(Navigator.planningSpaceSize)
     }
 
+    var canShowRouteOptions: Bool {
+        navigator.isActive || !favorites.corporateItems.isEmpty
+    }
+
     var body: some View {
         Group {
             if let mapImage {
@@ -29,7 +33,7 @@ struct CorporateMapView: View {
                 ), onTap: {
                     unifier.closeOfflineStatus()
                 }, onLongPress: { location in
-                    guard navigator.isActive || !favorites.corporateItems.isEmpty else { return }
+                    guard canShowRouteOptions else { return }
                     navigator.hold(location, spaceSize: Navigator.planningSpaceSize)
                 }, content: {
                     ZStack(alignment: .topLeading) {
@@ -46,6 +50,10 @@ struct CorporateMapView: View {
                         MapRouteHoldLayer(spaceSize: routeSpaceSize)
                     }
                 })
+                .ignoresSafeArea(.all, edges: unifier.displayMode == .sheet ? .top : [])
+                .overlay {
+                    MapGestureGuide(canShowRouteOptions: canShowRouteOptions)
+                }
             } else {
                 ProgressView()
             }
