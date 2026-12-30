@@ -70,8 +70,8 @@ struct MapGestureGuide: View {
 
     private var dismissalCaption: some View {
         Text("Map.Guide.DismissHint")
-            .font(.caption)
-            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tint)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel("Map.Guide.Dismiss")
