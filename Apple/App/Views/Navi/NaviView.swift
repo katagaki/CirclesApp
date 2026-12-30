@@ -91,6 +91,9 @@ struct NaviView: View {
                         onOwnBuys: { go { routeThrough(ownBuysOnMap) } },
                         onSharedBuys: { go { routeThrough(sharedBuysOnMap) } }
                     )
+                    if GuidePictureInPicture.isSupported {
+                        NaviPictureInPictureSection()
+                    }
                 }
                 .listSectionSpacing(.compact)
             }
