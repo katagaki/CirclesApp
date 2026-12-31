@@ -271,7 +271,7 @@
     <string name="navi_no_results">見つかりませんでした</string>
     <string name="route_walk_ahead">まっすぐ進み</string>
     <string name="route_walk_back">引き返し</string>
-    <string name="route_walk_toward">%2$sに向かって%1$s</string>
+    <string name="route_walk_toward">%2$sへ%1$s</string>
     <string name="route_begin">%1$sから出発します</string>
     <string name="route_entrance">マップに示した出入口から入場します</string>
     <string name="route_entrance_hall">マップに示した%1$sの出入口から入場します</string>
@@ -285,6 +285,7 @@
     <string name="route_turn_left">%1$s、左に曲がって%2$sに入ります</string>
     <string name="route_turn_right">%1$s、右に曲がって%2$sに入ります</string>
     <string name="route_turn_straight">%1$s、そのまま%2$sに入ります</string>
+    <string name="route_arrive_here">%1$sはすぐそばです</string>
     <string name="route_arrive_left">%1$s、%2$sは左側です</string>
     <string name="route_arrive_right">%1$s、%2$sは右側です</string>
     <string name="route_arrive_ahead">%1$s、%2$sは正面です</string>
@@ -292,6 +293,13 @@
     <string name="route_passage_corridor_along">%1$s沿いの通路</string>
     <string name="route_passage_aisle_between">%1$s・%2$s間の通路</string>
     <string name="route_passage_aisle_through">%1$sブロック内の通路</string>
+    <string name="route_return_active">スキップした場所へ</string>
+    <string name="route_return_complete">スキップした場所もすべて回りました。</string>
+    <string name="route_return_end_warning">ナビを終了すると、あとで回る場所のリストが消去されます。</string>
+    <string name="route_return_pending">あとで回る · %1$s</string>
+    <string name="route_return_start">もう一度案内</string>
+    <string name="route_return_title">あとで回る場所</string>
+    <string name="route_return_unavailable">ルートが見つかりませんでした。あとで回る場所は保存されています。</string>
     <string name="route_skipped">%1$sには行けないため除外しました</string>
     <string name="route_blocked">迂回</string>
     <string name="route_previous">戻る</string>
@@ -325,7 +333,7 @@
     <string name="route_onboarding_origin_title">長押しで現在地を設定</string>
     <string name="route_onboarding_origin_message">マップを長押しして「現在地」を選択してください。設定しない場合は、出入口から出発します。</string>
     <string name="route_onboarding_steps_title">ボタンで一歩ずつ</string>
-    <string name="route_onboarding_steps_message">訪問したら「訪問済み」をオンにし、「次へ」で進みます。</string>
+    <string name="route_onboarding_steps_message">訪問したら「訪問済み」をオンにします。オフのまま「次へ」で進むと、最後にもう一度案内します。</string>
     <string name="route_onboarding_detour_title">通れないときは迂回</string>
     <string name="route_onboarding_detour_message">先が通れないときは「迂回」をタップしてください。通路やホールを閉じるときは、マップを長押しします。通行止めは30分後に自動で解除されます。</string>
     <string name="route_onboarding_start">はじめる</string>

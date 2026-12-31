@@ -30,7 +30,7 @@ import com.tsubuzaki.circlesgo.state.Navigator
  */
 @Composable
 fun NaviStepToolbar(navigator: Navigator) {
-    val isOnStep = navigator.currentStep != null && !navigator.isFinished && !navigator.isTrapped
+    val isOnStep = navigator.currentStep != null && !navigator.isFinished && !navigator.isTrapped && !navigator.isPlanning
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -49,7 +49,7 @@ fun NaviStepToolbar(navigator: Navigator) {
         }
         FilledTonalIconButton(
             onClick = { navigator.previous() },
-            enabled = navigator.isFinished || (isOnStep && navigator.stepIndex > 0)
+            enabled = navigator.canGoBack
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.route_previous))
         }

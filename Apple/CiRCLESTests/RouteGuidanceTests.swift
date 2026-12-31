@@ -94,6 +94,7 @@ struct RouteGuidanceTests {
         let route = try plan([16, 16, 8, 28, 12], halls: halls)
         let directions = route.steps.indices.compactMap { route.guidance(at: $0, halls: halls) }
         try #require(directions.map(\.turnsBack) == [false, false, true, true, true])
+        #expect(directions[1].instruction == String(localized: "Route.Arrive.Here.\(directions[1].stop.spaceName)"))
         #expect(directions[2].symbolName == "arrow.uturn.down")
         #expect(directions[2].hallMove == nil)
         #expect(directions[2].instruction.contains("A8"))
@@ -116,6 +117,17 @@ struct RouteGuidanceTests {
         try #require(arrow.count == 3)
         #expect(arrow[1].x > arrow[0].x)
         #expect(arrow[1].y == 105)
+    }
+
+    @Test func returnArrowClearsInterveningStops() throws {
+        let path = [CGPoint(x: 160, y: 55), CGPoint(x: 0, y: 55)]
+        let badge = CGPoint(x: 80, y: 55)
+        let arrow = RouteStraightener.arrow(on: path, spaceSize: 40, avoiding: [badge])
+        try #require(arrow.count == 3)
+        #expect(arrow[1].x < arrow[0].x)
+        #expect(arrow.allSatisfy { abs($0.x - badge.x) > 30 })
+        let crowded = [CGPoint(x: 50, y: 55), CGPoint(x: 110, y: 55)]
+        #expect(RouteStraightener.arrow(on: path, spaceSize: 40, avoiding: crowded).isEmpty)
     }
 
     @Test func leavesUnrelatedTurnsAndCorporateFloorsAlone() throws {

@@ -7,7 +7,11 @@ struct NaviActiveRoute: View {
     var body: some View {
         ScrollView {
             Group {
-                if navigator.isFinished {
+                if navigator.isPlanning {
+                    NaviPlanningCard()
+                } else if navigator.canCircleBack {
+                    NaviReturnCard()
+                } else if navigator.isFinished {
                     NaviFinishedCard()
                 } else if navigator.isTrapped {
                     UnifiedRouteTrappedSection()

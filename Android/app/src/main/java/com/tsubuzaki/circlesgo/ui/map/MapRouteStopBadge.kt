@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,13 +20,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 
-enum class MapRouteStopPhase { DONE, CURRENT, UPCOMING }
+enum class MapRouteStopPhase { DONE, LATER, CURRENT, UPCOMING }
 
 @Composable
 fun MapRouteStopBadge(number: Int, phase: MapRouteStopPhase, size: Dp, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val fill = when (phase) {
         MapRouteStopPhase.DONE -> MaterialTheme.colorScheme.outline
+        MapRouteStopPhase.LATER -> Color(0xFF5856D6)
         MapRouteStopPhase.CURRENT -> accent
         MapRouteStopPhase.UPCOMING -> MaterialTheme.colorScheme.surface
     }
@@ -43,6 +45,8 @@ fun MapRouteStopBadge(number: Int, phase: MapRouteStopPhase, size: Dp, modifier:
     ) {
         if (phase == MapRouteStopPhase.DONE) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.55f))
+        } else if (phase == MapRouteStopPhase.LATER) {
+            Icon(Icons.Filled.Replay, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.7f))
         } else {
             Text(
                 "$number", color = content, fontSize = fontSize, lineHeight = fontSize,

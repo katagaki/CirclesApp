@@ -288,6 +288,7 @@
     <string name="route_turn_left">%1$s, then turn left into %2$s</string>
     <string name="route_turn_right">%1$s, then turn right into %2$s</string>
     <string name="route_turn_straight">%1$s and carry on into %2$s</string>
+    <string name="route_arrive_here">Stop here for %1$s</string>
     <string name="route_arrive_left">%1$s. %2$s is on your left</string>
     <string name="route_arrive_right">%1$s. %2$s is on your right</string>
     <string name="route_arrive_ahead">%1$s. %2$s is straight ahead</string>
@@ -295,6 +296,13 @@
     <string name="route_passage_corridor_along">the corridor along %1$s</string>
     <string name="route_passage_aisle_between">the aisle between %1$s and %2$s</string>
     <string name="route_passage_aisle_through">the aisle through %1$s</string>
+    <string name="route_return_active">Circling back</string>
+    <string name="route_return_complete">You’ve visited all the stops you skipped.</string>
+    <string name="route_return_end_warning">Ending Guide clears your list of skipped stops.</string>
+    <string name="route_return_pending">Saved for later · %1$s</string>
+    <string name="route_return_start">Circle Back</string>
+    <string name="route_return_title">Saved for Later</string>
+    <string name="route_return_unavailable">Guide couldn’t find a route. Your stops are still saved.</string>
     <string name="route_skipped">No way through to %1$s, so it was left out</string>
     <string name="route_blocked">Detour</string>
     <string name="route_previous">Back</string>
@@ -328,7 +336,7 @@
     <string name="route_onboarding_origin_title">Long-Press Where You Are</string>
     <string name="route_onboarding_origin_message">Long-press the map and choose You Are Here. Otherwise, the route starts from an entrance.</string>
     <string name="route_onboarding_steps_title">Step Through with Buttons</string>
-    <string name="route_onboarding_steps_message">At each stop, turn on Visited to record your visit. Tap Next to continue.</string>
+    <string name="route_onboarding_steps_message">Turn on Visited at each stop. Tap Next with Visited off to save it for the end of the route.</string>
     <string name="route_onboarding_detour_title">Detour Around Closures</string>
     <string name="route_onboarding_detour_message">Tap Detour when the way ahead is blocked, or long-press the map to close off an aisle or a hall. Closures reopen after 30 minutes.</string>
     <string name="route_onboarding_start">Get Started</string>

@@ -15,27 +15,28 @@ nonisolated struct RouteGuidance {
 }
 
 extension PlannedRoute {
-    func guidance(at index: Int, halls: [RouteHall]) -> RouteGuidance? {
+    func guidance(at index: Int, halls: [RouteHall], approach: RouteStep? = nil) -> RouteGuidance? {
         guard steps.indices.contains(index) else { return nil }
         let step = steps[index]
         guard stops.indices.contains(step.stopIndex) else { return nil }
         let stop = stops[step.stopIndex]
         let areas = stop.isCorporate ? [] : halls
         return RouteGuidance(
-            step: step, stop: stop, turnsBack: turnsBack(at: index),
+            step: step, stop: stop, turnsBack: turnsBack(at: index, approach: approach),
             hallMove: hallMove(at: index, halls: areas),
-            stopHall: areas.count > 1 ? areas.hallName(at: stop.spaceCenter) : nil
+            stopHall: stop.hallName(in: areas)
         )
     }
 
-    private func turnsBack(at index: Int) -> Bool {
+    private func turnsBack(at index: Int, approach: RouteStep?) -> Bool {
         let step = steps[index]
         guard !step.isStart, let start = step.path.first, let end = step.path.last, start != end else { return false }
-        for previous in steps[..<index].reversed() {
-            guard case .arrive = previous.action, previous.stopIndex != step.stopIndex,
-                  previous.path.last == start, let approach = previous.path.first else { return false }
-            if approach == start { continue }
-            let incoming = CGPoint(x: start.x - approach.x, y: start.y - approach.y)
+        for offset in stride(from: index - 1, through: -1, by: -1) {
+            guard let previous = offset < 0 ? approach : steps[offset],
+                  case .arrive = previous.action, offset < 0 || previous.stopIndex != step.stopIndex,
+                  previous.path.last == start, let from = previous.path.first else { return false }
+            if from == start { continue }
+            let incoming = CGPoint(x: start.x - from.x, y: start.y - from.y)
             let outgoing = CGPoint(x: end.x - start.x, y: end.y - start.y)
             let dot = incoming.x * outgoing.x + incoming.y * outgoing.y
             let cross = incoming.x * outgoing.y - incoming.y * outgoing.x
@@ -68,6 +69,13 @@ extension PlannedRoute {
               let origin = RouteHall.displayName(exit),
               let destination = RouteHall.displayName(entry) else { return nil }
         return origin == destination ? .reenter(destination) : .transfer(origin: origin, destination: destination)
+    }
+}
+
+extension RouteStop {
+    func hallName(in halls: [RouteHall]) -> String? {
+        guard !isCorporate, halls.count > 1 else { return nil }
+        return halls.hallName(at: spaceCenter)
     }
 }
 

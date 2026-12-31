@@ -28,6 +28,7 @@ extension RouteGuidance {
         case .turn(let turn, let passage):
             return Self.turnInstruction(turn, walk: walk, into: passage.name)
         case .arrive(let side):
+            if step.path.count == 1 { return String(localized: "Route.Arrive.Here.\(stop.spaceName)") }
             switch side {
             case .left: return String(localized: "Route.Arrive.Left.\(walk).\(stop.spaceName)")
             case .right: return String(localized: "Route.Arrive.Right.\(walk).\(stop.spaceName)")

@@ -134,8 +134,8 @@ struct MapView: View {
                 loadLayouts(requestID: requestID)
             }
         }
-        .onChange(of: mapper.layouts) {
-            resumeGuide()
+        .task(id: mapper.layouts) {
+            await resumeGuide()
         }
         .onChange(of: navigator.currentStep) { _, step in
             if let step, let first = step.path.first, let last = step.path.last {

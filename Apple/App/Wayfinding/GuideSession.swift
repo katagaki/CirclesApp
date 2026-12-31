@@ -21,6 +21,7 @@ nonisolated struct GuideSession: Codable, Sendable {
     let isFinished: Bool
     var isCorporate: Bool? = nil
     var corporateArea: String? = nil
+    var returnQueue: GuideReturnQueue?
 
     private static var url: URL {
         URL.applicationSupportDirectory.appending(path: "GuideSession.json")

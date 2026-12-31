@@ -249,6 +249,8 @@ enum OnHandPayloadBuilder {
             isPlanning: navigator.isPlanning,
             isTrapped: navigator.isTrapped,
             isFinished: navigator.isFinished,
+            canCircleBack: navigator.canCircleBack,
+            canGoBack: navigator.canGoBack,
             stopRect: stopRect,
             stepPath: stepPath,
             legPath: legPath,

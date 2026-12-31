@@ -16,9 +16,15 @@ struct NaviFinishedCard: View {
                 VStack(alignment: .leading, spacing: 4.0) {
                     Text("Navi.Finished.Title")
                         .font(.headline)
-                    Text("Navi.Finished.Message.\(navigator.route?.stops.count ?? 0)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if navigator.returnQueue.isReturning {
+                            Text("Route.Return.Complete")
+                        } else {
+                            Text("Navi.Finished.Message.\(navigator.route?.stops.count ?? 0)")
+                        }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
             }
             .frame(minHeight: 80.0, alignment: .top)

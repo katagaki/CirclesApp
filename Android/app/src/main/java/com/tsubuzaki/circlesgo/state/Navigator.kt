@@ -10,6 +10,7 @@ import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.DataFetcher
 import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
 import com.tsubuzaki.circlesgo.database.types.LayoutType
+import com.tsubuzaki.circlesgo.wayfinding.GuideReturnQueue
 import com.tsubuzaki.circlesgo.wayfinding.GuideSession
 import com.tsubuzaki.circlesgo.wayfinding.PlannedRoute
 import com.tsubuzaki.circlesgo.wayfinding.RouteAction
@@ -32,8 +33,10 @@ import com.tsubuzaki.circlesgo.wayfinding.entrances
 import com.tsubuzaki.circlesgo.wayfinding.guidance
 import com.tsubuzaki.circlesgo.wayfinding.narrowestCrossing
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -63,7 +66,8 @@ class Navigator(
         val visitedCircleIDs: List<Int>,
         val colorPriority: List<WebCatalogColor>?,
         val corporateFloor: CorporateState.Floor? = null,
-        val corporateBooths: List<CorporateBooth> = emptyList()
+        val corporateBooths: List<CorporateBooth> = emptyList(),
+        val returnOrder: Map<Int, Int> = emptyMap()
     ) {
         val isCorporate: Boolean get() = corporateFloor != null
     }
@@ -83,6 +87,10 @@ class Navigator(
     var closures by mutableStateOf<List<RouteClosure>>(emptyList())
         private set
     var skippedSpaces by mutableStateOf<List<String>>(emptyList())
+        private set
+    var returnQueue by mutableStateOf(GuideReturnQueue())
+        private set
+    var returnUnavailable by mutableStateOf(false)
         private set
     var halls by mutableStateOf<List<RouteHall>>(emptyList())
         private set
@@ -120,20 +128,18 @@ class Navigator(
     private var planningJob: Job? = null
     private var retryJob: Job? = null
     private var hallsJob: Job? = null
-    private var savedSession: GuideSession? = null
+    private var sessionLoad: Deferred<GuideSession?>? = scope.async(Dispatchers.IO) { GuideSession.load(context) }
 
     init {
         scope.launch {
-            val (seen, hides, session) = withContext(Dispatchers.IO) {
-                Triple(
+            val (seen, hides) = withContext(Dispatchers.IO) {
+                Pair(
                     prefs.getBoolean(HAS_SEEN_ONBOARDING_KEY, false),
-                    prefs.getBoolean(HIDES_SAFETY_ALERT_KEY, false),
-                    GuideSession.load(context)
+                    prefs.getBoolean(HIDES_SAFETY_ALERT_KEY, false)
                 )
             }
             hasSeenOnboarding = seen
             hidesSafetyAlert = hides
-            savedSession = session
         }
     }
 
@@ -153,19 +159,19 @@ class Navigator(
      * so it follows them as they step through it, otherwise the spot they long-pressed.
      */
     val currentLocation: RoutePoint?
-        get() {
-            if (isFinished) currentStep?.path?.lastOrNull()?.let { return it }
-            currentStep?.path?.firstOrNull()?.let { return it }
-            return origin
-        }
+        get() = if (isFinished) origin else currentStep?.path?.firstOrNull() ?: origin
 
     val currentGuidance: RouteGuidance?
-        get() = route?.guidance(stepIndex, halls)
+        get() = route?.guidance(stepIndex, halls, returnQueue.previousRoute?.steps?.lastOrNull())
+
+    val canCircleBack: Boolean get() = isFinished && returnQueue.pending.isNotEmpty()
+    val hasSavedStops: Boolean get() = returnQueue.pending.isNotEmpty() || (returnQueue.isReturning && !isFinished)
+    val canGoBack: Boolean get() = !isPlanning && (isFinished || stepIndex > 0 || returnQueue.previousRoute != null)
 
     val activeClosures: List<RouteClosure> get() = closures.filter { it.isActive }
 
     val canReportBlocked: Boolean
-        get() = when (currentStep?.action) {
+        get() = !isPlanning && !isFinished && (currentStep?.path?.size ?: 0) > 1 && when (currentStep?.action) {
             null, is RouteAction.Begin, is RouteAction.Entrance, is RouteAction.Enter -> false
             is RouteAction.Turn, is RouteAction.Arrive, is RouteAction.Exit -> true
         }
@@ -199,8 +205,9 @@ class Navigator(
 
     fun start(guideContext: GuideContext) {
         this.guideContext = guideContext
-        savedSession = null
+        sessionLoad = null
         remainingStopIDs = null
+        returnQueue = GuideReturnQueue()
         plan()
     }
 
@@ -208,14 +215,18 @@ class Navigator(
         isNoStopsAlertPresented = false
     }
 
-    fun plan() {
-        val guide = guideContext ?: return
+    private fun plan(returningFrom: PlannedRoute? = null) {
+        val nextQueue = if (returningFrom == null) returnQueue else returnQueue.begin(returningFrom)
+        val guide = guideContext?.copy(returnOrder = nextQueue.order) ?: return
+        val start = origin
+        val targets = if (returningFrom == null) remainingStopIDs else nextQueue.pendingIDs
         planningJob?.cancel()
+        returnUnavailable = false
         isPlanning = true
         planningJob = scope.launch {
             val key = if (guide.isCorporate) corporateMapKey(guide.eventNumber) else mapKey(guide.mapID, guide.day)
             val outcome = makeRoute(
-                guide, origin, activeClosures, remainingStopIDs,
+                guide, start, activeClosures, targets,
                 if (walkableMapKey == key) walkableMap else null
             )
             if (!this.isActive) return@launch
@@ -225,14 +236,23 @@ class Navigator(
             }
             if (outcome.halls.isNotEmpty()) halls = outcome.halls
             val planned = outcome.route?.takeIf { it.steps.isNotEmpty() }
-            val trapped = planned == null && outcome.route?.skippedSpaces?.isNotEmpty() == true
+            val unavailable = planned == null && outcome.route?.skippedSpaces.isNullOrEmpty()
+            if (returningFrom != null && unavailable) {
+                isPlanning = false
+                returnUnavailable = true
+                return@launch
+            }
+            val trapped = planned == null && (!unavailable || nextQueue.isReturning || nextQueue.pending.isNotEmpty())
+            returnQueue = nextQueue.planned(planned, targets, isNewPass = returningFrom != null && !trapped)
+            origin = start
+            remainingStopIDs = targets
             route = planned
             skippedSpaces = outcome.route?.skippedSpaces ?: emptyList()
             stepIndex = 0
             isFinished = false
             isPlanning = false
             isTrapped = trapped
-            if (planned == null && !trapped) isNoStopsAlertPresented = true
+            isNoStopsAlertPresented = planned == null && !trapped
             persist()
             if (trapped) retryWhenClosuresLapse()
         }
@@ -269,6 +289,10 @@ class Navigator(
         val point = pendingPoint ?: return
         origin = point
         pendingPoint = null
+        if (isFinished) {
+            persist()
+            return
+        }
         keepRemainingStops()
         if (guideContext != null) plan()
     }
@@ -414,42 +438,72 @@ class Navigator(
 
     private fun replanFromCurrentStep() {
         if (guideContext == null) return
+        if (isFinished) {
+            persist()
+            return
+        }
         val step = currentStep
         if (step != null && !step.isStart) step.path.firstOrNull()?.let { origin = it }
         keepRemainingStops()
         plan()
     }
 
-    fun next() {
-        val route = route ?: return
-        if (stepIndex + 1 >= route.steps.size) return
-        stepIndex += 1
-        persist()
-    }
-
     fun previous() {
+        if (!canGoBack) return
+        returnUnavailable = false
         if (isFinished) {
             isFinished = false
-            persist()
-            return
+            origin = route?.origin
+        } else if (stepIndex > 0) {
+            stepIndex -= 1
+        } else {
+            val prior = returnQueue.previousRoute ?: return
+            returnQueue = returnQueue.undoReturn(visitedIDs())
+            route = prior
+            origin = prior.origin
+            skippedSpaces = prior.skippedSpaces
+            stepIndex = prior.steps.lastIndex.coerceAtLeast(0)
+            keepRemainingStops()
         }
-        if (stepIndex <= 0) return
-        stepIndex -= 1
+        currentStop?.let { returnQueue = returnQueue.back(it) }
         persist()
     }
 
-    /**
-     * Moves past the current step without marking anything; past the last stop, the
-     * visitor is told they are done, and the route stays up until they end it.
-     */
     fun skip() {
-        val route = route
-        if (route != null && stepIndex + 1 < route.steps.size) {
-            next()
-        } else if (route != null && !isFinished) {
+        if (isPlanning || isFinished) return
+        val route = route ?: return
+        val step = currentStep ?: return
+        val stop = currentStop ?: return
+        if (step.isArrival) returnQueue = returnQueue.passed(step, stop, visitedIDs())
+        if (stepIndex + 1 < route.steps.size) {
+            stepIndex += 1
+            persist()
+        } else {
+            origin = step.path.lastOrNull() ?: origin
             isFinished = true
             persist()
+            if (returnQueue.shouldCircleBack(stop)) plan(returningFrom = route)
         }
+    }
+
+    fun circleBack() {
+        if (!canCircleBack || isPlanning) return
+        val route = route ?: return
+        refreshQueuedVisits()
+        if (canCircleBack) plan(returningFrom = route)
+    }
+
+    fun refreshQueuedVisits() {
+        if (returnQueue.pending.isEmpty() || isPlanning) return
+        val count = returnQueue.pending.size
+        returnQueue = returnQueue.removeVisited(visitedIDs())
+        if (returnQueue.pending.size != count) persist()
+    }
+
+    private fun visitedIDs(): Set<Int> {
+        val guide = guideContext ?: return emptySet()
+        return if (guide.isCorporate) corporate.visitedBoothIDs(guide.eventNumber)
+        else visitsState.visitedCircleIDs(guide.eventNumber).toSet()
     }
 
     val activeEventNumber: Int? get() = guideContext?.eventNumber
@@ -472,13 +526,15 @@ class Navigator(
         pendingPoint = null
         selectedClosureID = null
         skippedSpaces = emptyList()
+        returnQueue = GuideReturnQueue()
+        returnUnavailable = false
         isTrapped = false
         isFinished = false
         isPlanning = false
         stepIndex = 0
         guideContext = null
         remainingStopIDs = null
-        savedSession = null
+        sessionLoad = null
         GuideSession.remove(context)
     }
 
@@ -498,19 +554,19 @@ class Navigator(
             route = route, stepIndex = stepIndex, origin = origin,
             closures = activeClosures, skippedSpaces = skippedSpaces,
             remainingStopIDs = remainingStopIDs, isTrapped = isTrapped, isFinished = isFinished,
-            isCorporate = guide.isCorporate
+            isCorporate = guide.isCorporate, returnQueue = returnQueue
         ).save(context)
     }
 
-    fun resume(
+    suspend fun resume(
         eventNumber: Int, mapID: Int, mapName: String, hall: ComiketHall, day: Int,
         layouts: Map<LayoutCatalogMapping, List<Int>>
     ) {
-        val session = savedSession ?: return
-        if (isActive || guideContext != null || layouts.isEmpty() || session.isCorporate ||
+        val session = sessionLoad?.await() ?: return
+        if (sessionLoad == null || isActive || guideContext != null || layouts.isEmpty() || session.isCorporate ||
             session.eventNumber != eventNumber || session.mapID != mapID || session.day != day
         ) return
-        savedSession = null
+        sessionLoad = null
         guideContext = GuideContext(
             eventNumber = eventNumber, mapID = mapID, mapName = mapName, hall = hall, day = day,
             layouts = layouts,
@@ -522,10 +578,12 @@ class Navigator(
     }
 
     /** Picks up a corporate session left when the app last closed, once the booth map is open. */
-    fun resumeCorporate(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
-        val session = savedSession ?: return
-        if (isActive || guideContext != null || !session.isCorporate || session.eventNumber != eventNumber) return
-        savedSession = null
+    suspend fun resumeCorporate(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
+        val session = sessionLoad?.await() ?: return
+        if (sessionLoad == null || isActive || guideContext != null || !session.isCorporate ||
+            session.eventNumber != eventNumber
+        ) return
+        sessionLoad = null
         guideContext = GuideContext(
             eventNumber = eventNumber, mapID = CORPORATE_MAP_ID, mapName = "", hall = null, day = CORPORATE_MAP_ID,
             layouts = emptyMap(),
@@ -540,6 +598,7 @@ class Navigator(
 
     private fun restore(session: GuideSession) {
         remainingStopIDs = session.remainingStopIDs
+        returnQueue = session.returnQueue.removeVisited(visitedIDs())
         closures = session.closures.filter { it.isActive }
         origin = session.origin
         val saved = session.route
@@ -551,6 +610,7 @@ class Navigator(
         stepIndex = session.stepIndex.coerceIn(0, saved.steps.size - 1)
         skippedSpaces = session.skippedSpaces
         isFinished = session.isFinished
+        if (isFinished && !hasSavedStops) origin = currentStep?.path?.lastOrNull() ?: origin
     }
 
     // Planning
@@ -629,7 +689,7 @@ class Navigator(
                 webCatalogID = boothID, circleID = boothID, name = booth.name,
                 spaceName = booth.boothNumber.toString(), spaceRect = rect,
                 opensSideways = rect.height >= rect.width,
-                rank = guide.colorPriority?.indexOf(color)?.takeIf { it >= 0 } ?: 0,
+                rank = guide.returnOrder[boothID] ?: guide.colorPriority?.indexOf(color)?.takeIf { it >= 0 } ?: 0,
                 colorRawValue = color.value, isCorporate = true
             )
         }
@@ -713,7 +773,7 @@ class Navigator(
             RouteStopRequest(
                 webCatalogID = webCatalogID, circleID = circle.circleID, name = circle.name,
                 spaceName = circle.spaceName, spaceRect = rect, opensSideways = opensSideways,
-                rank = guide.colorPriority?.indexOf(color)?.takeIf { it >= 0 } ?: 0,
+                rank = guide.returnOrder[webCatalogID] ?: guide.colorPriority?.indexOf(color)?.takeIf { it >= 0 } ?: 0,
                 colorRawValue = color.value
             )
         }

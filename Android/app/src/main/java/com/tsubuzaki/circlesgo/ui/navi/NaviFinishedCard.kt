@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 
 @Composable
-fun NaviFinishedCard(stopCount: Int) {
+fun NaviFinishedCard(stopCount: Int, isReturning: Boolean) {
     val resources = LocalContext.current.resources
     Row(
         modifier = Modifier.heightIn(min = 80.dp),
@@ -44,7 +44,8 @@ fun NaviFinishedCard(stopCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.navi_finished_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                resources.getQuantityString(R.plurals.navi_finished_message, stopCount, stopCount),
+                if (isReturning) stringResource(R.string.route_return_complete)
+                else resources.getQuantityString(R.plurals.navi_finished_message, stopCount, stopCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

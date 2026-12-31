@@ -26252,6 +26252,40 @@
         }
       }
     },
+    "Route.Arrive.Here.%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop here for %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はすぐそばです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바로 여기가 %@입니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@就在这里"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@就在這裡"
+          }
+        }
+      }
+    },
     "Route.Arrive.Left.%@.%@": {
       "localizations": {
         "en": {
@@ -27894,31 +27928,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At each stop, turn on Visited to record your visit. Tap Next to continue. You can also use the Lock Screen controls."
+            "value": "Turn on Visited at each stop. Tap Next with Visited off to save it for the end of the route. You can also use the Lock Screen controls."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "訪問したら「訪問済み」をオンにし、「次へ」で進みます。ロック画面からも操作できます。"
+            "value": "訪問したら「訪問済み」をオンにします。オフのまま「次へ」で進むと、最後にもう一度案内します。ロック画面からも操作できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "방문한 곳에서 ‘방문 완료’를 켜고 ‘다음’을 눌러 진행하세요. 잠금 화면에서도 조작할 수 있습니다."
+            "value": "방문한 곳에서는 ‘방문 완료’를 켜세요. 켜지 않고 ‘다음’을 누르면 경로 마지막에 다시 안내합니다. 잠금 화면에서도 조작할 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "到访后打开“已到访”，再轻点“下一步”继续。也可在锁定屏幕上操作。"
+            "value": "到访后打开“已到访”。如果未打开就轻点“下一步”，导航会在路线最后带你回来。也可在锁定屏幕上操作。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "到訪後開啟「已到訪」，再點一下「下一步」繼續。也可在鎖定畫面上操作。"
+            "value": "到訪後開啟「已到訪」。若未開啟就點一下「下一步」，導覽會在路線最後帶你回來。也可在鎖定畫面上操作。"
           }
         }
       }
@@ -28305,6 +28339,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "前往順序"
+          }
+        }
+      }
+    },
+    "Route.Return.Active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circling back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキップした場所へ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건너뛴 곳으로 돌아가는 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在返回跳过的地点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在返回略過的地點"
+          }
+        }
+      }
+    },
+    "Route.Return.Complete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve visited all the stops you skipped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキップした場所もすべて回りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건너뛴 곳까지 모두 방문했습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到访所有跳过的地点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到訪所有略過的地點。"
+          }
+        }
+      }
+    },
+    "Route.Return.EndWarning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ending Guide clears your list of skipped stops."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビを終了すると、あとで回る場所のリストが消去されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안내를 종료하면 나중에 방문할 곳 목록이 지워집니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束导航会清除稍后前往的地点列表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束導覽會清除稍後前往的地點列表。"
+          }
+        }
+      }
+    },
+    "Route.Return.Pending.%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved for later · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで回る · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 방문 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后前往 · %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後前往 · %@"
+          }
+        }
+      }
+    },
+    "Route.Return.Progress.%lld.%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return %1$lld/%2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再案内 %1$lld/%2$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재방문 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Route.Return.Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle Back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度案内"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 안내"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次导航"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新導覽"
+          }
+        }
+      }
+    },
+    "Route.Return.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved for Later"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで回る場所"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 방문할 곳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后前往的地点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後前往的地點"
+          }
+        }
+      }
+    },
+    "Route.Return.Unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide couldn’t find a route. Your stops are still saved."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルートが見つかりませんでした。あとで回る場所は保存されています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로를 찾지 못했습니다. 나중에 방문할 곳은 그대로 저장되어 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能找到路线。已为你保留这些地点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到路線。已為你保留這些地點。"
           }
         }
       }
@@ -28891,7 +29197,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@に向かって%1$@"
+            "value": "%2$@へ%1$@"
           }
         },
         "ko": {

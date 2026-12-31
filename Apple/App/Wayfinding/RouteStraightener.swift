@@ -85,13 +85,24 @@ nonisolated enum RouteStraightener {
         return result
     }
 
-    static func arrow(on path: [CGPoint], spaceSize: CGFloat) -> [CGPoint] {
+    static func arrow(on path: [CGPoint], spaceSize: CGFloat, avoiding badges: [CGPoint] = []) -> [CGPoint] {
         let points = corners(of: path)
         guard let (start, end) = zip(points, points.dropFirst()).max(by: {
             distance($0.0, $0.1) < distance($1.0, $1.1)
         }), distance(start, end) >= spaceSize * 1.8 else { return [] }
         let direction = unit(start, end)
-        let center = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+        let length = distance(start, end)
+        let cuts = badges.compactMap { point -> CGFloat? in
+            let delta = CGPoint(x: point.x - start.x, y: point.y - start.y)
+            let along = dot(delta, direction)
+            let across = abs(delta.x * direction.y - delta.y * direction.x)
+            return along > 0 && along < length && across < spaceSize * 0.9 ? along : nil
+        }
+        let edges = [0] + cuts.sorted() + [length]
+        guard let gap = zip(edges, edges.dropFirst()).max(by: { $0.1 - $0.0 < $1.1 - $1.0 }),
+              gap.1 - gap.0 >= spaceSize * 1.8 else { return [] }
+        let midpoint = (gap.0 + gap.1) / 2
+        let center = CGPoint(x: start.x + direction.x * midpoint, y: start.y + direction.y * midpoint)
         let offset = CGPoint(x: direction.x * spaceSize * 0.24, y: direction.y * spaceSize * 0.24)
         let base = CGPoint(x: center.x - offset.x * 0.5, y: center.y - offset.y * 0.5)
         return [

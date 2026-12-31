@@ -91,6 +91,8 @@ struct OnHandGuide: Codable, Sendable, Equatable, Hashable {
     var isPlanning: Bool
     var isTrapped: Bool
     var isFinished: Bool
+    var canCircleBack: Bool
+    var canGoBack: Bool
     var stopRect: OnHandRect?
     var stepPath: [OnHandPoint]
     var legPath: [OnHandPoint] = []
@@ -120,6 +122,8 @@ extension OnHandGuide {
         isPlanning = try container.decode(Bool.self, forKey: .isPlanning)
         isTrapped = try container.decode(Bool.self, forKey: .isTrapped)
         isFinished = try container.decode(Bool.self, forKey: .isFinished)
+        canCircleBack = try container.decodeIfPresent(Bool.self, forKey: .canCircleBack) ?? false
+        canGoBack = try container.decodeIfPresent(Bool.self, forKey: .canGoBack) ?? (stepIndex > 0 || isFinished)
         stopRect = try container.decodeIfPresent(OnHandRect.self, forKey: .stopRect)
         stepPath = try container.decodeIfPresent([OnHandPoint].self, forKey: .stepPath) ?? []
         legPath = try container.decodeIfPresent([OnHandPoint].self, forKey: .legPath) ?? []
@@ -160,6 +164,7 @@ struct OnHandIntent: Codable, Sendable, Equatable {
         case toggleVisited
         case cycleBuyItem
         case guideNext
+        case guideCircleBack
         case guidePrevious
         case guideMarkVisited
         case guideReportBlocked

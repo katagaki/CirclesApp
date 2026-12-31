@@ -15,11 +15,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
 import com.tsubuzaki.circlesgo.wayfinding.RouteStraightener
+import kotlin.math.hypot
 
 private val closureRed = Color(0xFFFF3B30)
 
@@ -30,8 +36,8 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
     val passed = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     val ink = MaterialTheme.colorScheme.onSurface
     val route = navigator.route
-    val currentStop = navigator.currentStep?.stopIndex ?: 0
-    val step = navigator.currentStep
+    val currentStop = if (navigator.isFinished) route?.stops?.size ?: 0 else navigator.currentStep?.stopIndex ?: 0
+    val step = navigator.currentStep?.takeUnless { navigator.isFinished }
     val closureLines = navigator.closureLines
     val pendingLine = navigator.pendingClosureLine
 
@@ -72,8 +78,9 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                         )
                     )
                 }
-                if (step != null && !navigator.isFinished && !navigator.isPlanning) {
-                    val arrow = path(RouteStraightener.arrow(step.path, Navigator.PLANNING_SPACE_SIZE))
+                if (step != null && !navigator.isPlanning) {
+                    val badges = (route.stops + navigator.returnQueue.pending).map { it.accessPoint }
+                    val arrow = path(RouteStraightener.arrow(step.path, Navigator.PLANNING_SPACE_SIZE, badges))
                     drawPath(arrow, Color.White, style = round(lineWidth * 1.2f))
                     drawPath(arrow, accent, style = round(lineWidth * 0.7f))
                 }
@@ -92,7 +99,9 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                 )
             }
         }
+        val pending = navigator.returnQueue.pendingIDs
         route?.stops?.forEachIndexed { index, stop ->
+            if (stop.id in pending) return@forEachIndexed
             val size = spaceSize.dp * if (index == currentStop) 0.95f else 0.7f
             MapRouteStopBadge(
                 number = index + 1,
@@ -103,6 +112,23 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                 },
                 size = size,
                 modifier = Modifier.centered(stop.accessPoint, scale, size)
+            )
+        }
+        navigator.returnQueue.pending.forEachIndexed { index, stop ->
+            val isHere = navigator.currentLocation?.let {
+                hypot(it.x - stop.accessPoint.x, it.y - stop.accessPoint.y) < Navigator.PLANNING_SPACE_SIZE * 0.7
+            } ?: false
+            val size = spaceSize.dp * if (isHere) 0.62f else 0.8f
+            val offset = if (isHere) spaceSize.dp * 0.4f else 0.dp
+            val label = stringResource(R.string.route_return_pending, stop.spaceName)
+            MapRouteStopBadge(
+                number = index + 1,
+                phase = MapRouteStopPhase.LATER,
+                size = size,
+                modifier = Modifier.centered(stop.accessPoint, scale, size)
+                    .offset(offset, -offset)
+                    .zIndex(if (isHere) 1f else 0f)
+                    .semantics { contentDescription = label }
             )
         }
         navigator.activeClosures.forEach { closure ->

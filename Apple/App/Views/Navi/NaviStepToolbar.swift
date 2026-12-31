@@ -9,7 +9,7 @@ struct NaviStepToolbar: ToolbarContent {
     @Environment(Navigator.self) var navigator
 
     var isOnStep: Bool {
-        navigator.currentStep != nil && !navigator.isFinished && !navigator.isTrapped
+        navigator.currentStep != nil && !navigator.isFinished && !navigator.isTrapped && !navigator.isPlanning
     }
 
     var body: some ToolbarContent {
@@ -24,12 +24,12 @@ struct NaviStepToolbar: ToolbarContent {
             Button("Route.Previous", systemImage: "chevron.backward") {
                 navigator.previous(database: database)
             }
-            .disabled(!navigator.isFinished && (!isOnStep || navigator.stepIndex == 0))
+            .disabled(!navigator.canGoBack)
             Button(
                 "Route.Next",
                 systemImage: "chevron.forward"
             ) {
-                navigator.skip()
+                navigator.skip(database: database)
             }
             .disabled(!isOnStep)
         }

@@ -15,7 +15,7 @@ struct UnifiedRouteStepBar: View {
     @State var circle: ComiketCircle?
 
     var isOnStep: Bool {
-        navigator.currentStep != nil && !navigator.isFinished && !navigator.isTrapped
+        navigator.currentStep != nil && !navigator.isFinished && !navigator.isTrapped && !navigator.isPlanning
     }
 
     var body: some View {
@@ -75,7 +75,11 @@ struct UnifiedRouteStepBar: View {
 
     @ViewBuilder
     var icon: some View {
-        if navigator.isFinished {
+        if navigator.isPlanning {
+            ProgressView()
+        } else if navigator.canCircleBack {
+            badge("arrow.counterclockwise", color: .accentColor)
+        } else if navigator.isFinished {
             badge("flag.checkered", color: .green)
         } else if navigator.isTrapped {
             badge("exclamationmark.triangle.fill", color: .orange)
@@ -88,7 +92,11 @@ struct UnifiedRouteStepBar: View {
 
     @ViewBuilder
     var title: some View {
-        if navigator.isFinished {
+        if navigator.isPlanning {
+            Text("Navi.Planning")
+        } else if navigator.canCircleBack {
+            Text("Route.Return.Title")
+        } else if navigator.isFinished {
             Text("Navi.Finished.Title")
         } else if navigator.isTrapped {
             Text("Route.Trapped.Title")

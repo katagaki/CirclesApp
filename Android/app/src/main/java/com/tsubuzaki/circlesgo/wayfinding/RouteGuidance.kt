@@ -16,28 +16,28 @@ data class RouteGuidance(
     }
 }
 
-fun PlannedRoute.guidance(index: Int, halls: List<RouteHall>): RouteGuidance? {
+fun PlannedRoute.guidance(index: Int, halls: List<RouteHall>, approach: RouteStep? = null): RouteGuidance? {
     val step = steps.getOrNull(index) ?: return null
     val stop = stops.getOrNull(step.stopIndex) ?: return null
     val areas = if (stop.isCorporate) emptyList() else halls
     return RouteGuidance(
-        step, stop, turnsBack(index), hallMove(index, areas),
-        if (areas.size > 1) areas.hallName(stop.spaceCenter) else null
+        step, stop, turnsBack(index, approach), hallMove(index, areas),
+        stop.hallName(areas)
     )
 }
 
-private fun PlannedRoute.turnsBack(index: Int): Boolean {
+private fun PlannedRoute.turnsBack(index: Int, approach: RouteStep?): Boolean {
     val step = steps[index]
     val start = step.path.firstOrNull() ?: return false
     val end = step.path.last()
     if (step.isStart || start == end) return false
-    for (i in index - 1 downTo 0) {
-        val previous = steps[i]
-        if (previous.action !is RouteAction.Arrive || previous.stopIndex == step.stopIndex ||
+    for (i in index - 1 downTo -1) {
+        val previous = steps.getOrNull(i) ?: approach ?: return false
+        if (previous.action !is RouteAction.Arrive || (i >= 0 && previous.stopIndex == step.stopIndex) ||
             previous.path.lastOrNull() != start) return false
-        val approach = previous.path.first()
-        if (approach == start) continue
-        val incoming = RoutePoint(start.x - approach.x, start.y - approach.y)
+        val from = previous.path.first()
+        if (from == start) continue
+        val incoming = RoutePoint(start.x - from.x, start.y - from.y)
         val outgoing = RoutePoint(end.x - start.x, end.y - start.y)
         val dot = incoming.x * outgoing.x + incoming.y * outgoing.y
         val cross = incoming.x * outgoing.y - incoming.y * outgoing.x
@@ -69,6 +69,9 @@ private fun PlannedRoute.hallMove(index: Int, halls: List<RouteHall>): RouteGuid
         is RouteAction.Begin, is RouteAction.Entrance -> null
     }
 }
+
+fun RouteStop.hallName(halls: List<RouteHall>): String? =
+    if (!isCorporate && halls.size > 1) halls.hallName(spaceCenter) else null
 
 fun List<RouteHall>.hallName(point: RoutePoint, isDoor: Boolean = false): String? {
     val across = filter { point.x >= it.rect.minX && point.x < it.rect.maxX }

@@ -61,6 +61,7 @@ struct GuideView: View {
     }
 
     func backgroundTint(for guide: OnHandGuide) -> Color {
+        if guide.canCircleBack { return .accentColor }
         if guide.isFinished { return .green }
         if guide.isTrapped { return .orange }
         return OnHandColor(value: guide.colorValue).background
@@ -193,6 +194,16 @@ struct GuideView: View {
                         .lineLimit(3)
                 }
                 .frame(maxWidth: .infinity)
+            } else if guide.canCircleBack {
+                VStack(spacing: 6.0) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.tint)
+                    Text("OnHand.Guide.Saved")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             } else {
                 VStack(spacing: 6.0) {
                     Image(systemName: "flag.checkered")
@@ -231,13 +242,24 @@ struct GuideView: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
 
-                    Button {
-                        store.guideEnd()
-                    } label: {
-                        actionLabel("checkmark")
+                    if guide.canCircleBack {
+                        Button {
+                            store.guideCircleBack()
+                        } label: {
+                            actionLabel("arrow.counterclockwise")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("OnHand.Guide.CircleBack")
+                        .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .capsule)
+                    } else {
+                        Button {
+                            store.guideEnd()
+                        } label: {
+                            actionLabel("checkmark")
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.tint(Color.green).interactive(), in: .capsule)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color.green).interactive(), in: .capsule)
                 } else if guide.isTrapped {
                     Button {
                         store.guideEnd()
@@ -253,8 +275,8 @@ struct GuideView: View {
                         actionLabel("chevron.backward")
                     }
                     .buttonStyle(.plain)
-                    .disabled(guide.stepIndex == 0)
-                    .opacity(guide.stepIndex == 0 ? 0.4 : 1.0)
+                    .disabled(!guide.canGoBack)
+                    .opacity(guide.canGoBack ? 1.0 : 0.4)
                     .glassEffect(.regular.interactive(), in: .capsule)
 
                     Button {

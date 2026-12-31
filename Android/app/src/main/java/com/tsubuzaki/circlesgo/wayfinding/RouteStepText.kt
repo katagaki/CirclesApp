@@ -4,6 +4,9 @@ import android.content.Context
 import com.tsubuzaki.circlesgo.R
 
 fun RouteGuidance.instruction(context: Context): String {
+    if (step.action is RouteAction.Arrive && step.path.size == 1) {
+        return context.getString(R.string.route_arrive_here, stop.spaceName)
+    }
     val blocks = step.blocks
     val direction = when {
         turnsBack && blocks > 0 -> context.resources.getQuantityString(R.plurals.route_walk_back_blocks, blocks, blocks)

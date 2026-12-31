@@ -2,6 +2,7 @@ import AXiS
 import CoreGraphics
 import Observation
 import RADiUS
+import SwiftData
 import SwiftUI
 
 /// Plans a walk through the favourites on the open hall map and steps through it.
@@ -25,6 +26,7 @@ final class Navigator {
         var corporateArea: String? = nil
         var corporateBooths: [CorporateBooth] = []
         var corporateLayouts: [CorporateLayout] = []
+        var returnOrder: [Int: Int] = [:]
     }
 
     enum Mode {
@@ -44,6 +46,8 @@ final class Navigator {
     private(set) var origin: CGPoint?
     private(set) var closures: [RouteClosure] = []
     private(set) var skippedSpaces: [String] = []
+    private(set) var returnQueue = GuideReturnQueue()
+    private(set) var returnUnavailable = false
     private(set) var halls: [RouteHall] = []
     private(set) var pendingPoint: CGPoint?
     private(set) var selectedClosureID: UUID?
@@ -65,18 +69,8 @@ final class Navigator {
     @ObservationIgnored private var hallLoadTask: Task<Void, Never>?
     @ObservationIgnored private var planningTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    @ObservationIgnored private var savedSession: GuideSession?
-    @ObservationIgnored private var didLoadSavedSession: Bool = false
-
-    init() {
-        Task.detached(priority: .utility) { [weak self] in
-            let loaded = GuideSession.load()
-            await MainActor.run {
-                guard let self, !self.didLoadSavedSession else { return }
-                self.savedSession = loaded
-                self.didLoadSavedSession = true
-            }
-        }
+    @ObservationIgnored private var sessionLoad: Task<GuideSession?, Never>? = Task.detached(priority: .utility) {
+        GuideSession.load()
     }
 
     var isActive: Bool { route != nil || isPlanning || isTrapped }
@@ -110,25 +104,23 @@ final class Navigator {
     /// Where the visitor is standing: the start of the step they are on while a route is up,
     /// so it follows them as they step through it, otherwise the spot they long-pressed.
     var currentLocation: CGPoint? {
-        if isFinished, let end = currentStep?.path.last {
-            return end
-        }
-        if let start = currentStep?.path.first {
-            return start
-        }
-        return origin
+        isFinished ? origin : currentStep?.path.first ?? origin
     }
 
     var currentGuidance: RouteGuidance? {
-        route?.guidance(at: stepIndex, halls: halls)
+        route?.guidance(at: stepIndex, halls: halls, approach: returnQueue.previousRoute?.steps.last)
     }
+
+    var canCircleBack: Bool { isFinished && !returnQueue.pending.isEmpty }
+    var hasSavedStops: Bool { !returnQueue.pending.isEmpty || (returnQueue.isReturning && !isFinished) }
+    var canGoBack: Bool { !isPlanning && (isFinished || stepIndex > 0 || returnQueue.previousRoute != nil) }
 
     var activeClosures: [RouteClosure] {
         closures.filter(\.isActive)
     }
 
     var canReportBlocked: Bool {
-        guard let currentStep else { return false }
+        guard !isPlanning, !isFinished, let currentStep, currentStep.path.count > 1 else { return false }
         switch currentStep.action {
         case .begin, .entrance, .enter: return false
         case .turn, .arrive, .exit: return true
@@ -137,8 +129,9 @@ final class Navigator {
 
     func start(_ context: Context, database: Database) {
         self.context = context
-        savedSession = nil
+        sessionLoad = nil
         remainingStopIDs = nil
+        returnQueue = GuideReturnQueue()
         plan(database: database)
     }
 
@@ -146,49 +139,66 @@ final class Navigator {
         context?.colorPriority
     }
 
-    func plan(database: Database) {
-        guard let context else { return }
+    private func plan(database: Database, returningFrom previous: PlannedRoute? = nil) {
+        guard var context else { return }
         planningTask?.cancel()
+        var nextQueue = returnQueue
+        if let previous { nextQueue.begin(from: previous) }
+        context.returnOrder = nextQueue.order
+        let start = origin
+        let targets = previous == nil ? remainingStopIDs : nextQueue.pendingIDs
+        returnUnavailable = false
         isPlanning = true
         planningTask = Task {
             let route = await Self.makeRoute(
-                context: context, origin: origin, closures: activeClosures,
-                remainingStopIDs: remainingStopIDs, database: database,
+                context: context, origin: start, closures: activeClosures,
+                remainingStopIDs: targets, database: database,
                 cached: walkableMapKey == Self.cacheKey(context) ? walkableMap : nil,
                 cachedHalls: walkableMapKey == Self.cacheKey(context) ? halls : []
             )
             guard !Task.isCancelled else { return }
-            if let map = route.map {
-                walkableMap = map
-                walkableMapKey = Self.cacheKey(context)
-            }
-            if !route.halls.isEmpty {
-                halls = route.halls
-            }
+            cacheMap(from: route, for: context)
             let planned = route.route.flatMap { $0.steps.isEmpty ? nil : $0 }
-            let trapped = planned == nil && !(route.route?.skippedSpaces.isEmpty ?? true)
+            let unavailable = planned == nil && (route.route?.skippedSpaces.isEmpty ?? true)
+            if previous != nil && unavailable {
+                isPlanning = false
+                returnUnavailable = true
+                endActivity()
+                return
+            }
+            let trapped = planned == nil && (!unavailable || nextQueue.isReturning || !nextQueue.pending.isEmpty)
+            nextQueue.planned(planned, targets: targets, isNewPass: previous != nil && !trapped)
             withAnimation(.smooth) {
+                self.returnQueue = nextQueue
+                self.origin = start
+                self.remainingStopIDs = targets
                 self.route = planned
                 self.skippedSpaces = route.route?.skippedSpaces ?? []
                 self.stepIndex = 0
                 self.isFinished = false
                 self.isPlanning = false
                 self.isTrapped = trapped
-                if planned == nil && !trapped {
-                    self.isNoStopsAlertPresented = true
-                }
+                self.isNoStopsAlertPresented = planned == nil && !trapped
             }
             persist()
-            if trapped {
+            guard let planned else {
                 endActivity()
-                retryWhenClosuresLapse(database: database)
-            } else if planned == nil {
-                endActivity()
-            } else if let planned {
-                await storeActivityCuts(for: planned.stops, database: database)
-                guard !Task.isCancelled else { return }
-                updateActivity(hallName: context.mapName)
+                if trapped { retryWhenClosuresLapse(database: database) }
+                return
             }
+            await storeActivityCuts(for: planned.stops, database: database)
+            guard !Task.isCancelled, !isFinished else { return }
+            updateActivity(hallName: context.mapName)
+        }
+    }
+
+    private func cacheMap(from outcome: Outcome, for context: Context) {
+        if let map = outcome.map {
+            walkableMap = map
+            walkableMapKey = Self.cacheKey(context)
+        }
+        if !outcome.halls.isEmpty {
+            halls = outcome.halls
         }
     }
 
@@ -229,6 +239,10 @@ final class Navigator {
         withAnimation(.smooth) {
             origin = pendingPoint
             self.pendingPoint = nil
+        }
+        if isFinished {
+            persist()
+            return
         }
         keepRemainingStops()
         if context != nil {
@@ -385,6 +399,10 @@ final class Navigator {
 
     private func replanFromCurrentStep(database: Database) {
         guard context != nil else { return }
+        if isFinished {
+            persist()
+            return
+        }
         if let step = currentStep, !step.isStart, let start = step.path.first {
             origin = start
         }
@@ -392,44 +410,92 @@ final class Navigator {
         plan(database: database)
     }
 
-    func next() {
-        guard let route, stepIndex + 1 < route.steps.count else { return }
-        withAnimation(.smooth) { stepIndex += 1 }
-        persist()
-        updateActivity()
-    }
-
     func previous(database: Database) {
+        guard canGoBack else { return }
+        returnUnavailable = false
         if isFinished {
-            withAnimation(.smooth) { isFinished = false }
+            withAnimation(.smooth) {
+                isFinished = false
+                origin = route?.origin
+                if let currentStop { returnQueue.back(to: currentStop) }
+            }
             persist()
             guard let route, let context else { return }
             Task {
                 await storeActivityCuts(for: route.stops, database: database)
-                updateActivity(hallName: context.mapName)
+                if isActive && !isFinished { updateActivity(hallName: context.mapName) }
             }
             return
         }
-        guard stepIndex > 0 else { return }
-        withAnimation(.smooth) { stepIndex -= 1 }
+        withAnimation(.smooth) {
+            if stepIndex > 0 {
+                stepIndex -= 1
+            } else if let prior = returnQueue.undoReturn(visited: visitedIDs()) {
+                route = prior
+                origin = prior.origin
+                skippedSpaces = prior.skippedSpaces
+                stepIndex = max(0, prior.steps.count - 1)
+                keepRemainingStops()
+            }
+            if let currentStop { returnQueue.back(to: currentStop) }
+        }
         persist()
         updateActivity()
     }
 
-    /// Moves past the current step without marking anything; past the last stop, the
-    /// visitor is told they are done, and the route stays up until they end it.
-    func skip() {
-        if let route, stepIndex + 1 < route.steps.count {
-            next()
-        } else if route != nil, !isFinished {
-            withAnimation(.smooth) { isFinished = true }
+    func skip(database: Database, markedVisited: Bool = false) {
+        guard !isPlanning, !isFinished, let route, let step = currentStep, let stop = currentStop else { return }
+        if step.isArrival {
+            var visited = visitedIDs()
+            if markedVisited { visited.insert(stop.circleID) }
+            returnQueue.passed(step, stop: stop, visited: visited)
+        }
+        if stepIndex + 1 < route.steps.count {
+            withAnimation(.smooth) { stepIndex += 1 }
             persist()
-            endActivity()
+            updateActivity()
+        } else {
+            withAnimation(.smooth) {
+                origin = step.path.last ?? origin
+                isFinished = true
+            }
+            persist()
+            if returnQueue.shouldCircleBack(after: stop) {
+                plan(database: database, returningFrom: route)
+            } else {
+                endActivity()
+            }
         }
     }
 
-    func markVisitedAndContinue() {
-        guard let currentStop, let eventNumber = context?.eventNumber else { return }
+    func circleBack(database: Database) {
+        guard canCircleBack, !isPlanning, let route else { return }
+        refreshQueuedVisits()
+        if canCircleBack { plan(database: database, returningFrom: route) }
+    }
+
+    func refreshQueuedVisits() {
+        guard !returnQueue.pending.isEmpty, !isPlanning else { return }
+        let count = returnQueue.pending.count
+        returnQueue.removeVisited(visitedIDs())
+        if returnQueue.pending.count != count { persist() }
+    }
+
+    private func visitedIDs() -> Set<Int> {
+        guard let context else { return [] }
+        let event = context.eventNumber
+        let model = sharedModelContainer.mainContext
+        if context.isCorporate {
+            let query = FetchDescriptor<CorporateVisitEntry>(predicate: #Predicate { $0.eventNumber == event })
+            return Set((try? model.fetch(query))?.map(\.boothID) ?? [])
+        }
+        let query = FetchDescriptor<CirclesVisitEntry>(predicate: #Predicate { $0.eventNumber == event })
+        return Set((try? model.fetch(query))?.map(\.circleID) ?? [])
+    }
+
+    func markVisitedAndContinue(database: Database) {
+        guard !isPlanning, !isFinished, currentStep?.isArrival == true,
+              let currentStop, let eventNumber = context?.eventNumber else { return }
         let targetID = currentStop.circleID
         let isCorporate = currentStop.isCorporate
         Task.detached {
@@ -440,7 +506,7 @@ final class Navigator {
                 await actor.markVisited(circleID: targetID, eventNumber: eventNumber)
             }
         }
-        skip()
+        skip(database: database, markedVisited: true)
     }
 
     func end() {
@@ -452,6 +518,8 @@ final class Navigator {
             pendingPoint = nil
             selectedClosureID = nil
             skippedSpaces = []
+            returnQueue = GuideReturnQueue()
+            returnUnavailable = false
             isTrapped = false
             isFinished = false
             isPlanning = false
@@ -459,7 +527,7 @@ final class Navigator {
         }
         context = nil
         remainingStopIDs = nil
-        savedSession = nil
+        sessionLoad = nil
         GuideSession.remove()
         endActivity()
     }
@@ -477,7 +545,7 @@ final class Navigator {
             colorPriority: context.colorPriority, route: route, stepIndex: stepIndex, origin: origin,
             closures: closures.filter(\.isActive), skippedSpaces: skippedSpaces,
             remainingStopIDs: remainingStopIDs, isTrapped: isTrapped, isFinished: isFinished,
-            isCorporate: context.isCorporate, corporateArea: context.corporateArea
+            isCorporate: context.isCorporate, corporateArea: context.corporateArea, returnQueue: returnQueue
         ).save()
     }
 
@@ -487,11 +555,12 @@ final class Navigator {
         eventNumber: Int, mapID: Int, mapName: String, hall: ComiketHall?,
         mapFilename: String? = nil, customSpaceSize: CGFloat? = nil,
         day: Int, layouts: Mapper.Layouts, database: Database
-    ) {
-        guard let session = savedSession, !isActive, context == nil, !layouts.isEmpty,
+    ) async {
+        guard !layouts.isEmpty, let session = await sessionLoad?.value, !Task.isCancelled,
+              sessionLoad != nil, !isActive, context == nil,
               session.isCorporate != true,
               session.eventNumber == eventNumber, session.mapID == mapID, session.day == day else { return }
-        savedSession = nil
+        sessionLoad = nil
         context = Context(
             eventNumber: eventNumber, mapID: mapID, mapName: mapName, hall: hall,
             mapFilename: mapFilename, customSpaceSize: customSpaceSize, day: day,
@@ -504,12 +573,13 @@ final class Navigator {
     func resumeCorporate(
         eventNumber: Int, area: String, mapName: String,
         booths: [CorporateBooth], layouts: [CorporateLayout], database: Database
-    ) {
-        guard let session = savedSession, !isActive, context == nil, !layouts.isEmpty,
+    ) async {
+        guard !layouts.isEmpty, let session = await sessionLoad?.value, !Task.isCancelled,
+              sessionLoad != nil, !isActive, context == nil,
               session.isCorporate == true,
               session.eventNumber == eventNumber,
               session.corporateArea == area else { return }
-        savedSession = nil
+        sessionLoad = nil
         context = Context(
             eventNumber: eventNumber, mapID: 0, mapName: mapName, hall: nil, day: 0,
             layouts: [:], favoriteColors: session.favoriteColors,
@@ -521,6 +591,8 @@ final class Navigator {
 
     private func restore(_ session: GuideSession, mapName: String, database: Database) {
         remainingStopIDs = session.remainingStopIDs
+        returnQueue = session.returnQueue ?? GuideReturnQueue()
+        returnQueue.removeVisited(visitedIDs())
         closures = session.closures.filter(\.isActive)
         origin = session.origin
         guard let route = session.route, !session.isTrapped, !route.steps.isEmpty else {
@@ -532,6 +604,7 @@ final class Navigator {
             stepIndex = min(max(session.stepIndex, 0), route.steps.count - 1)
             skippedSpaces = session.skippedSpaces
             isFinished = session.isFinished
+            if isFinished && !hasSavedStops { origin = currentStep?.path.last ?? origin }
         }
         guard !session.isFinished else { return }
         Task {
@@ -668,7 +741,8 @@ final class Navigator {
             return RouteStopRequest(
                 webCatalogID: webCatalogID, circleID: circle.circleID, name: circle.name,
                 spaceName: circle.spaceName, spaceRect: rect, opensSideways: opensSideways,
-                rank: context.colorPriority?.firstIndex(of: color) ?? 0, colorRawValue: color.rawValue
+                rank: context.returnOrder[webCatalogID] ?? context.colorPriority?.firstIndex(of: color) ?? 0,
+                colorRawValue: color.rawValue
             )
         }
         guard !requests.isEmpty else { return Outcome(route: nil, map: nil) }
@@ -721,7 +795,7 @@ final class Navigator {
                 spaceName: String(booth.boothNumber),
                 spaceRect: rect,
                 opensSideways: rect.height >= rect.width,
-                rank: context.colorPriority?.firstIndex(of: color) ?? 0,
+                rank: context.returnOrder[boothID] ?? context.colorPriority?.firstIndex(of: color) ?? 0,
                 colorRawValue: color.rawValue,
                 isCorporate: true
             )

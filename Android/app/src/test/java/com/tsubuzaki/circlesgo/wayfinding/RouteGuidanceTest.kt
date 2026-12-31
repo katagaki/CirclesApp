@@ -111,11 +111,13 @@ class RouteGuidanceTest {
         val route = plan(listOf(16, 16, 8, 28, 12))
         val directions = route.steps.indices.map { requireNotNull(route.guidance(it, halls)) }
         assertEquals(listOf(false, false, true, true, true), directions.map { it.turnsBack })
+        assertEquals("Stop here for A16", directions[1].text())
+        assertEquals("A16はすぐそばです", directions[1].text(Locale.JAPANESE))
         assertNull(directions[2].hallMove)
         assertTrue(directions[2].text().startsWith("Head back"))
         assertTrue(directions[2].text().contains("A8"))
         assertEquals(RouteGuidance.HallMove.Toward("East 1"), directions[4].hallMove)
-        assertTrue(directions[4].text(Locale.JAPANESE).contains("East 1に向かって引き返し"))
+        assertTrue(directions[4].text(Locale.JAPANESE).contains("East 1へ引き返し"))
     }
 
     @Test
@@ -133,6 +135,18 @@ class RouteGuidanceTest {
         assertEquals(3, arrow.size)
         assertTrue(arrow[1].x > arrow[0].x)
         assertEquals(105.0, arrow[1].y, 0.001)
+    }
+
+    @Test
+    fun returnArrowClearsInterveningStops() {
+        val path = listOf(RoutePoint(160.0, 55.0), RoutePoint(0.0, 55.0))
+        val badge = RoutePoint(80.0, 55.0)
+        val arrow = RouteStraightener.arrow(path, 40.0, listOf(badge))
+        assertEquals(3, arrow.size)
+        assertTrue(arrow[1].x < arrow[0].x)
+        assertTrue(arrow.all { kotlin.math.abs(it.x - badge.x) > 30 })
+        val crowded = listOf(RoutePoint(50.0, 55.0), RoutePoint(110.0, 55.0))
+        assertTrue(RouteStraightener.arrow(path, 40.0, crowded).isEmpty())
     }
 
     @Test

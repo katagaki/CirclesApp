@@ -4,6 +4,7 @@ struct MapRouteStopBadge: View {
 
     enum Phase {
         case done
+        case later
         case current
         case upcoming
     }
@@ -18,6 +19,9 @@ struct MapRouteStopBadge: View {
             case .done:
                 Circle()
                     .fill(Color.secondary)
+            case .later:
+                Circle()
+                    .fill(Color.indigo)
             case .current:
                 Circle()
                     .fill(Color.accentColor)
@@ -34,6 +38,9 @@ struct MapRouteStopBadge: View {
             if state == .done {
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.45, weight: .heavy))
+            } else if state == .later {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: size * 0.55, weight: .heavy))
             } else {
                 Text("\(number)")
                     .font(.system(size: size * 0.5, weight: .bold, design: .rounded))

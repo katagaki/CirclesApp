@@ -22,7 +22,8 @@ struct OnHandLifecycle: ViewModifier {
         let guidance = navigator.currentGuidance
         let state = "\(navigator.isActive)-\(navigator.isPlanning)-\(navigator.isTrapped)-\(navigator.isFinished)"
         let stopID = guidance?.stop.circleID ?? 0
-        return "\(state)-\(navigator.stepIndex)-\(stepCount)-\(stopID)-\(guidance?.instruction ?? "")"
+        let progress = "\(navigator.stepIndex)-\(stepCount)-\(stopID)"
+        return "\(state)-\(navigator.canCircleBack)-\(progress)-\(guidance?.instruction ?? "")"
     }
 
     func body(content: Content) -> some View {
@@ -218,11 +219,13 @@ struct OnHandLifecycle: ViewModifier {
             BuysDatabase.shared.updateItem(item, eventNumber: eventNumber)
             await pushPayload()
         case .guideNext:
-            navigator.skip()
+            navigator.skip(database: database)
+        case .guideCircleBack:
+            navigator.circleBack(database: database)
         case .guidePrevious:
             navigator.previous(database: database)
         case .guideMarkVisited:
-            navigator.markVisitedAndContinue()
+            navigator.markVisitedAndContinue(database: database)
             await pushPayload()
         case .guideReportBlocked:
             navigator.reportBlocked(database: database)
