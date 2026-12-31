@@ -68,6 +68,7 @@ struct BuyItemTile<Accessory: View>: View {
     func photoControl(_ image: UIImage?) -> some View {
         if requiresHoldForPhoto, let image {
             photoView(image)
+                .onTapGesture(perform: onToggle)
                 .onLongPressGesture { onPhotoTap(image) }
                 .accessibilityElement()
                 .accessibilityLabel(name)
