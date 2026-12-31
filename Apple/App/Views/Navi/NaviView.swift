@@ -230,7 +230,7 @@ struct NaviView: View {
     /// Circles or booths on the open map with a shared item still to buy that is yours or nobody's.
     var sharedBuysOnMap: [Int] {
         let pendingItems = sharedBuys.items
-            .filter { $0.status == .pending && ($0.assignee == nil || $0.assignee == sharedBuys.actorPID) }
+            .filter { $0.isPendingForGuide(actorPID: sharedBuys.actorPID) }
         if selections.isCorporate {
             let onMap = corporateBoothIDsOnMap
             let boothIDs = pendingItems.compactMap { BuysDatabase.corporateBoothID(from: $0.circleID) }

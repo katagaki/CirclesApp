@@ -28,6 +28,7 @@ import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.ui.buys.BuysTotalRow
 import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCircleCut
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCorporateCut
@@ -49,7 +50,8 @@ fun NaviUpcomingCircle(
     database: CatalogDatabase,
     favorites: FavoritesState,
     selections: UserSelections,
-    unifier: Unifier
+    unifier: Unifier,
+    totalNeeded: Long?
 ) {
     var circle by remember(stop.circleID) { mutableStateOf<ComiketCircle?>(null) }
     LaunchedEffect(stop.circleID) {
@@ -89,6 +91,13 @@ fun NaviUpcomingCircle(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (totalNeeded != null) {
+                    BuysTotalRow(
+                        label = stringResource(R.string.navi_buys_total_needed),
+                        cost = totalNeeded,
+                        emphasized = true
+                    )
+                }
             }
             if (memo.isNotEmpty()) {
                 Column {

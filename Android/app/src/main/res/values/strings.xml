@@ -270,6 +270,7 @@
     <string name="navi_buys_shared">Shared Buys</string>
     <string name="navi_buys_none">Nothing left to buy in this hall</string>
     <string name="navi_buys_shared_footer">Shared Buys visits items assigned to you or to no one.</string>
+    <string name="navi_buys_total_needed">Total needed</string>
     <string name="navi_favorite_memo">Notes (Favorites)</string>
     <string name="navi_no_results">No Results Found</string>
     <string name="route_walk_ahead">Walk ahead</string>

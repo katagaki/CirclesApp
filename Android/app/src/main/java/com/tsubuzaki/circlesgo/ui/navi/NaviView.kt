@@ -31,7 +31,6 @@ import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.DataFetcher
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
-import com.tsubuzaki.circlesgo.sharedbuys.SharedBuyStatus
 import com.tsubuzaki.circlesgo.state.CatalogCache
 import com.tsubuzaki.circlesgo.state.CircleDisplayMode
 import com.tsubuzaki.circlesgo.state.ComiketHall
@@ -49,6 +48,7 @@ import com.tsubuzaki.circlesgo.ui.route.RouteSafetyAlert
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteNoStopsCard
+import com.tsubuzaki.circlesgo.wayfinding.isPendingForGuide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -278,10 +278,7 @@ fun NaviView(
         sharedBuysOnMap = if (sharedBuys != null && sharedItems != null) {
             onMapIDs(
                 sharedItems
-                    .filter {
-                        it.status == SharedBuyStatus.PENDING &&
-                            (it.assignee == null || it.assignee == sharedBuys.actorPid)
-                    }
+                    .filter { it.isPendingForGuide(sharedBuys.actorPid) }
                     .map { it.circleId }
                     .distinct()
             )

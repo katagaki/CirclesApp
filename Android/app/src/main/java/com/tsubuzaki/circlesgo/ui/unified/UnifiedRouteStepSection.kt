@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +15,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +32,8 @@ import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.navi.NaviBuysCarousel
 import com.tsubuzaki.circlesgo.ui.navi.NaviUpcomingCircle
 import com.tsubuzaki.circlesgo.ui.navi.icon
+import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
+import com.tsubuzaki.circlesgo.wayfinding.GuideBuys
 
 @Composable
 fun UnifiedRouteStepSection(
@@ -44,6 +48,13 @@ fun UnifiedRouteStepSection(
     val step = navigator.currentStep ?: return
     val stop = navigator.currentStop ?: return
     val instruction = navigator.currentInstruction ?: return
+    val circleID = if (stop.isCorporate) BuysCache.corporateEntryID(stop.circleID) else stop.circleID
+    val buysVersion by buysCache.version.collectAsState()
+    val ownItems = remember(buysCache, circleID, eventNumber, buysVersion) {
+        buysCache.entry(circleID, eventNumber)?.items.orEmpty()
+    }
+    val session = LocalSharedBuys.current?.takeIf { it.isActive }
+    val buys = GuideBuys(circleID, ownItems, session?.items.orEmpty(), session?.actorPid)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -83,13 +94,12 @@ fun UnifiedRouteStepSection(
                 )
             }
         }
-        NaviUpcomingCircle(stop, step.isArrival, navigator, database, favorites, selections, unifier)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            NaviBuysCarousel(
-                if (stop.isCorporate) BuysCache.corporateEntryID(stop.circleID) else stop.circleID,
-                eventNumber,
-                buysCache
-            )
+        NaviUpcomingCircle(
+            stop, step.isArrival, navigator, database, favorites, selections, unifier,
+            totalNeeded = if (buys.isEmpty) null else buys.totalNeeded
+        )
+        if (!buys.isEmpty) {
+            NaviBuysCarousel(buys, eventNumber, buysCache)
         }
     }
 }

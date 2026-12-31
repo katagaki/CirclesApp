@@ -11,6 +11,7 @@ struct NaviUpcomingCircle: View {
 
     let stop: RouteStop
     let isArrival: Bool
+    let totalNeeded: Decimal?
 
     @State var circle: ComiketCircle?
     @State var booth: CorporateBooth?
@@ -43,6 +44,15 @@ struct NaviUpcomingCircle: View {
                     Text(stop.name)
                         .font(.headline)
                         .lineLimit(2)
+                    if let totalNeeded {
+                        LabeledContent("Navi.Buys.TotalNeeded") {
+                            Text(verbatim: "¥\(totalNeeded.formatted(.number))")
+                                .fontWeight(.bold)
+                                .monospacedDigit()
+                                .foregroundStyle(.primary)
+                        }
+                        .font(.subheadline)
+                    }
                 }
                 if !favoriteMemo.isEmpty {
                     InfoStackSection(
