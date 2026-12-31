@@ -49,7 +49,8 @@ object RoutePlanner {
             if (door == null) {
                 ""
             } else {
-                halls.firstOrNull { it.rect.minX <= door.sign.midX && door.sign.midX < it.rect.maxX }?.name ?: ""
+                halls.hallName(RoutePoint(door.sign.midX, door.sign.midY), isDoor = true)
+                    ?: halls.hallName(map.center(of = cell)).orEmpty()
             }
         }
         val outside: (GridPoint, GridPoint) -> List<RoutePoint> = { from, to ->

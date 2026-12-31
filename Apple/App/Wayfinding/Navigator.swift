@@ -103,7 +103,7 @@ final class Navigator {
     }
 
     var currentStop: RouteStop? {
-        guard let route, let currentStep else { return nil }
+        guard let route, let currentStep, route.stops.indices.contains(currentStep.stopIndex) else { return nil }
         return route.stops[currentStep.stopIndex]
     }
 
@@ -119,9 +119,8 @@ final class Navigator {
         return origin
     }
 
-    var currentInstruction: String? {
-        guard let currentStep, let currentStop else { return nil }
-        return currentStep.instruction(stop: currentStop)
+    var currentGuidance: RouteGuidance? {
+        route?.guidance(at: stepIndex, halls: halls)
     }
 
     var activeClosures: [RouteClosure] {
@@ -276,7 +275,11 @@ final class Navigator {
             let fetcher = DataFetcher(database: database.newReadOnlyTextConnection())
             let halls = await fetcher.hallAreas(inMap: mapID)
             guard !Task.isCancelled else { return }
+            let previousMove = currentGuidance?.hallMove
             self.halls = halls
+            if activity != nil, context?.mapID == mapID, previousMove != currentGuidance?.hallMove {
+                updateActivity()
+            }
         }
     }
 

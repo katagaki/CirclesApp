@@ -9,13 +9,14 @@ import androidx.compose.material.icons.filled.TurnRight
 import androidx.compose.material.icons.filled.DoorFront
 import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.Straight
+import androidx.compose.material.icons.filled.UTurnLeft
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.tsubuzaki.circlesgo.wayfinding.RouteAction
-import com.tsubuzaki.circlesgo.wayfinding.RouteStep
+import com.tsubuzaki.circlesgo.wayfinding.RouteGuidance
 import com.tsubuzaki.circlesgo.wayfinding.RouteTurn
 
-val RouteStep.icon: ImageVector
-    get() = when (val action = action) {
+val RouteGuidance.icon: ImageVector
+    get() = if (turnsBack) Icons.Filled.UTurnLeft else when (val action = step.action) {
         is RouteAction.Turn -> when (action.turn) {
             RouteTurn.LEFT -> Icons.Filled.TurnLeft
             RouteTurn.RIGHT -> Icons.Filled.TurnRight

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
+import com.tsubuzaki.circlesgo.wayfinding.RouteStraightener
 
 private val closureRed = Color(0xFFFF3B30)
 
@@ -70,6 +71,11 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                             PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.3f, lineWidth * 1.2f))
                         )
                     )
+                }
+                if (step != null && !navigator.isFinished && !navigator.isPlanning) {
+                    val arrow = path(RouteStraightener.arrow(step.path, Navigator.PLANNING_SPACE_SIZE))
+                    drawPath(arrow, Color.White, style = round(lineWidth * 1.2f))
+                    drawPath(arrow, accent, style = round(lineWidth * 0.7f))
                 }
             }
             val closureEffect = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.6f, lineWidth * 0.4f))

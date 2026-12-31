@@ -3,6 +3,7 @@ package com.tsubuzaki.circlesgo.ui.navi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,6 +45,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun NaviUpcomingCircle(
     stop: RouteStop,
+    hall: String?,
     isArrival: Boolean,
     navigator: Navigator,
     database: CatalogDatabase,
@@ -82,7 +84,10 @@ fun NaviUpcomingCircle(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CircleBlockPill(text = stop.spaceName)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (hall != null) CircleBlockPill(text = hall)
+                    CircleBlockPill(text = stop.spaceName)
+                }
                 Text(
                     stop.name,
                     style = MaterialTheme.typography.titleMedium,

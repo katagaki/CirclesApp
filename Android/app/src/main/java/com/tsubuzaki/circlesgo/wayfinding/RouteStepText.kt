@@ -3,22 +3,37 @@ package com.tsubuzaki.circlesgo.wayfinding
 import android.content.Context
 import com.tsubuzaki.circlesgo.R
 
-fun RouteStep.instruction(context: Context, stop: RouteStop): String {
-    val resources = context.resources
-    val walk = if (blocks > 0) {
-        resources.getQuantityString(R.plurals.route_walk_blocks, blocks, blocks)
-    } else {
-        context.getString(R.string.route_walk_ahead)
+fun RouteGuidance.instruction(context: Context): String {
+    val blocks = step.blocks
+    val direction = when {
+        turnsBack && blocks > 0 -> context.resources.getQuantityString(R.plurals.route_walk_back_blocks, blocks, blocks)
+        turnsBack -> context.getString(R.string.route_walk_back)
+        blocks > 0 -> context.resources.getQuantityString(R.plurals.route_walk_blocks, blocks, blocks)
+        else -> context.getString(R.string.route_walk_ahead)
     }
-    return when (val action = action) {
+    val walk = if (hallMove is RouteGuidance.HallMove.Toward) {
+        context.getString(R.string.route_walk_toward, direction, hallMove.hall)
+    } else direction
+    return when (val action = step.action) {
         is RouteAction.Begin -> context.getString(R.string.route_begin, stop.spaceName)
-        is RouteAction.Entrance -> if (action.hall.isEmpty()) {
+        is RouteAction.Entrance -> if (action.hall.isBlank()) {
             context.getString(R.string.route_entrance)
         } else {
-            context.getString(R.string.route_entrance_hall, action.hall)
+            context.getString(R.string.route_entrance_hall, action.hall.trim())
         }
-        is RouteAction.Exit -> context.getString(R.string.route_exit, walk, action.hall)
-        is RouteAction.Enter -> context.getString(R.string.route_enter, action.hall)
+        is RouteAction.Exit -> when {
+            hallMove is RouteGuidance.HallMove.Reenter ->
+                context.getString(R.string.route_exit_return, walk, hallMove.hall)
+            hallMove is RouteGuidance.HallMove.Transfer ->
+                context.getString(R.string.route_exit_transfer, walk, hallMove.origin, hallMove.destination)
+            action.hall.isBlank() -> context.getString(R.string.route_exit_unnamed, walk)
+            else -> context.getString(R.string.route_exit, walk, action.hall.trim())
+        }
+        is RouteAction.Enter -> when {
+            hallMove is RouteGuidance.HallMove.Reenter -> context.getString(R.string.route_enter_return, hallMove.hall)
+            action.hall.isBlank() -> context.getString(R.string.route_enter_unnamed)
+            else -> context.getString(R.string.route_enter, action.hall.trim())
+        }
         is RouteAction.Turn -> {
             val into = action.into.name(context)
             when (action.turn) {

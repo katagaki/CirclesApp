@@ -10,6 +10,7 @@ struct NaviUpcomingCircle: View {
     @Environment(Favorites.self) var favorites
 
     let stop: RouteStop
+    let hall: String?
     let isArrival: Bool
 
     @State var circle: ComiketCircle?
@@ -25,6 +26,16 @@ struct NaviUpcomingCircle: View {
         return memo.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    @ViewBuilder
+    var location: some View {
+        if stop.isCorporate {
+            CircleBlockPill("Shared.Building.Corporate")
+        } else if let hall {
+            CircleBlockPill(LocalizedStringKey(hall))
+        }
+        CircleBlockPill(LocalizedStringKey(stop.spaceName))
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12.0) {
             if stop.isCorporate {
@@ -34,12 +45,12 @@ struct NaviUpcomingCircle: View {
             }
             VStack(alignment: .leading, spacing: 8.0) {
                 VStack(alignment: .leading, spacing: 6.0) {
-                    HStack(spacing: 5.0) {
-                        if stop.isCorporate {
-                            CircleBlockPill("Shared.Building.Corporate")
-                        }
-                        CircleBlockPill(LocalizedStringKey(stop.spaceName))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5.0) { location }
+                        VStack(alignment: .leading, spacing: 5.0) { location }
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     Text(stop.name)
                         .font(.headline)
                         .lineLimit(2)

@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
@@ -30,6 +31,7 @@ import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.navi.NaviBuysCarousel
 import com.tsubuzaki.circlesgo.ui.navi.NaviUpcomingCircle
 import com.tsubuzaki.circlesgo.ui.navi.icon
+import com.tsubuzaki.circlesgo.wayfinding.instruction
 
 @Composable
 fun UnifiedRouteStepSection(
@@ -41,9 +43,9 @@ fun UnifiedRouteStepSection(
     buysCache: BuysCache,
     eventNumber: Int
 ) {
-    val step = navigator.currentStep ?: return
-    val stop = navigator.currentStop ?: return
-    val instruction = navigator.currentInstruction ?: return
+    val guidance = navigator.currentGuidance ?: return
+    val stop = guidance.stop
+    val instruction = guidance.instruction(LocalContext.current)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -52,7 +54,7 @@ fun UnifiedRouteStepSection(
                     .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedContent(targetState = step.icon, label = "stepIcon") { icon ->
+                AnimatedContent(targetState = guidance.icon, label = "stepIcon") { icon ->
                     Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
@@ -83,7 +85,7 @@ fun UnifiedRouteStepSection(
                 )
             }
         }
-        NaviUpcomingCircle(stop, step.isArrival, navigator, database, favorites, selections, unifier)
+        NaviUpcomingCircle(stop, guidance.stopHall, guidance.step.isArrival, navigator, database, favorites, selections, unifier)
         Box(modifier = Modifier.fillMaxWidth()) {
             NaviBuysCarousel(
                 if (stop.isCorporate) BuysCache.corporateEntryID(stop.circleID) else stop.circleID,

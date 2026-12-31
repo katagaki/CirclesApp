@@ -18,10 +18,7 @@ nonisolated enum RoutePlanner {
         let doorName: (GridPoint) -> String = { cell in
             guard let door = doorsByCell[map.index(cell)] else { return "" }
             let point = CGPoint(x: door.sign.midX, y: door.sign.midY)
-            if let containing = halls.first(where: { $0.rect.contains(point) }) {
-                return containing.name
-            }
-            return halls.first { $0.rect.minX <= door.sign.midX && door.sign.midX < $0.rect.maxX }?.name ?? ""
+            return halls.hallName(at: point, isDoor: true) ?? halls.hallName(at: map.center(of: cell)) ?? ""
         }
         let outside: (GridPoint, GridPoint) -> [CGPoint] = { from, to in
             guard let exit = doorsByCell[map.index(from)], let entry = doorsByCell[map.index(to)] else {

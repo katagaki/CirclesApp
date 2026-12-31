@@ -19,8 +19,10 @@ struct OnHandLifecycle: ViewModifier {
 
     private var guideSyncTrigger: String {
         let stepCount = navigator.route?.steps.count ?? 0
-        let stopID = navigator.currentStop?.circleID ?? 0
-        return "\(navigator.isActive)-\(navigator.isPlanning)-\(navigator.isTrapped)-\(navigator.isFinished)-\(navigator.stepIndex)-\(stepCount)-\(stopID)"
+        let guidance = navigator.currentGuidance
+        let state = "\(navigator.isActive)-\(navigator.isPlanning)-\(navigator.isTrapped)-\(navigator.isFinished)"
+        let stopID = guidance?.stop.circleID ?? 0
+        return "\(state)-\(navigator.stepIndex)-\(stepCount)-\(stopID)-\(guidance?.instruction ?? "")"
     }
 
     func body(content: Content) -> some View {

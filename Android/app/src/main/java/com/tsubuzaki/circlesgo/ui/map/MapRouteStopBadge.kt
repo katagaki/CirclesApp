@@ -44,7 +44,10 @@ fun MapRouteStopBadge(number: Int, phase: MapRouteStopPhase, size: Dp, modifier:
         if (phase == MapRouteStopPhase.DONE) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.55f))
         } else {
-            Text("$number", color = content, fontSize = fontSize, fontWeight = FontWeight.Bold)
+            Text(
+                "$number", color = content, fontSize = fontSize, lineHeight = fontSize,
+                fontWeight = FontWeight.Bold, maxLines = 1
+            )
         }
     }
 }

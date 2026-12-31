@@ -93,6 +93,20 @@ object RouteStraightener {
         return result
     }
 
+    fun arrow(path: List<RoutePoint>, spaceSize: Double): List<RoutePoint> {
+        val (start, end) = corners(path).zipWithNext().maxByOrNull { (a, b) -> distance(a, b) } ?: return emptyList()
+        if (distance(start, end) < spaceSize * 1.8) return emptyList()
+        val direction = unit(start, end)
+        val center = RoutePoint((start.x + end.x) / 2, (start.y + end.y) / 2)
+        val offset = RoutePoint(direction.x * spaceSize * 0.24, direction.y * spaceSize * 0.24)
+        val base = RoutePoint(center.x - offset.x * 0.5, center.y - offset.y * 0.5)
+        return listOf(
+            RoutePoint(base.x + offset.y, base.y - offset.x),
+            RoutePoint(center.x + offset.x * 0.5, center.y + offset.y * 0.5),
+            RoutePoint(base.x - offset.y, base.y + offset.x)
+        )
+    }
+
     private fun distance(first: RoutePoint, second: RoutePoint): Double =
         hypot(second.x - first.x, second.y - first.y)
 

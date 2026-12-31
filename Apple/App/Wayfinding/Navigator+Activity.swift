@@ -8,10 +8,12 @@ import UIKit
 extension Navigator {
 
     private var activityState: RouteAttributes.ContentState? {
-        guard let route, let currentStep, let currentStop, let currentInstruction else { return nil }
+        guard let route, let guidance = currentGuidance else { return nil }
+        let currentStep = guidance.step
+        let currentStop = guidance.stop
         return RouteAttributes.ContentState(
-            instruction: currentInstruction,
-            symbolName: currentStep.symbolName,
+            instruction: guidance.instruction,
+            symbolName: guidance.symbolName,
             stopSpace: currentStop.spaceName,
             stopName: currentStop.name,
             circleID: currentStop.circleID,

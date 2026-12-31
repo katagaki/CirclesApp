@@ -85,6 +85,22 @@ nonisolated enum RouteStraightener {
         return result
     }
 
+    static func arrow(on path: [CGPoint], spaceSize: CGFloat) -> [CGPoint] {
+        let points = corners(of: path)
+        guard let (start, end) = zip(points, points.dropFirst()).max(by: {
+            distance($0.0, $0.1) < distance($1.0, $1.1)
+        }), distance(start, end) >= spaceSize * 1.8 else { return [] }
+        let direction = unit(start, end)
+        let center = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+        let offset = CGPoint(x: direction.x * spaceSize * 0.24, y: direction.y * spaceSize * 0.24)
+        let base = CGPoint(x: center.x - offset.x * 0.5, y: center.y - offset.y * 0.5)
+        return [
+            CGPoint(x: base.x + offset.y, y: base.y - offset.x),
+            CGPoint(x: center.x + offset.x * 0.5, y: center.y + offset.y * 0.5),
+            CGPoint(x: base.x - offset.y, y: base.y + offset.x)
+        ]
+    }
+
     private static func distance(_ first: CGPoint, _ second: CGPoint) -> CGFloat {
         hypot(second.x - first.x, second.y - first.y)
     }

@@ -43,6 +43,18 @@ struct MapRouteLayer: View {
                         .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
                                                                  lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
                 }
+                if let step = navigator.currentStep, !navigator.isFinished, !navigator.isPlanning {
+                    let arrow = polyline(RouteStraightener.arrow(
+                        on: step.path, spaceSize: navigator.activePlanningSpaceSize
+                    ))
+                    arrow.stroke(
+                        .white, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round)
+                    )
+                    arrow.stroke(
+                        Color.accentColor,
+                        style: StrokeStyle(lineWidth: lineWidth * 0.7, lineCap: .round, lineJoin: .round)
+                    )
+                }
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
                     MapRouteStopBadge(
                         number: index + 1,

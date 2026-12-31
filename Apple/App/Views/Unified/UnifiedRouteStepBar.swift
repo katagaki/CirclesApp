@@ -6,6 +6,7 @@ import SwiftUI
 struct UnifiedRouteStepBar: View {
 
     @Environment(Database.self) var database
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(Navigator.self) var navigator
     @Environment(Unifier.self) var unifier
 
@@ -29,10 +30,12 @@ struct UnifiedRouteStepBar: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
                     .lineLimit(2)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 0.8)
+                    .allowsTightening(true)
                     .multilineTextAlignment(.leading)
                     .contentTransition(.opacity)
                 Spacer(minLength: 0.0)
-                if isOnStep, let stop = navigator.currentStop {
+                if isOnStep, !dynamicTypeSize.isAccessibilitySize, let stop = navigator.currentStop {
                     if stop.isCorporate {
                         CorporateCutImage(boothID: stop.circleID)
                             .aspectRatio(4.0 / 3.0, contentMode: .fit)
@@ -51,7 +54,7 @@ struct UnifiedRouteStepBar: View {
                     }
                 }
             }
-            .frame(height: 48.0)
+            .frame(height: 64.0)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
@@ -67,8 +70,7 @@ struct UnifiedRouteStepBar: View {
             circle = database.circles([stop.circleID]).first
         }
         .padding(.horizontal, 20.0)
-        .padding(.top, 20.0)
-        .padding(.bottom, 20.0)
+        .padding(.vertical, 12.0)
     }
 
     @ViewBuilder
@@ -77,8 +79,8 @@ struct UnifiedRouteStepBar: View {
             badge("flag.checkered", color: .green)
         } else if navigator.isTrapped {
             badge("exclamationmark.triangle.fill", color: .orange)
-        } else if let step = navigator.currentStep {
-            badge(step.symbolName, color: .accentColor)
+        } else if let guidance = navigator.currentGuidance {
+            badge(guidance.symbolName, color: .accentColor)
         } else {
             ProgressView()
         }
@@ -90,8 +92,9 @@ struct UnifiedRouteStepBar: View {
             Text("Navi.Finished.Title")
         } else if navigator.isTrapped {
             Text("Route.Trapped.Title")
-        } else if let instruction = navigator.currentInstruction {
-            Text(instruction)
+        } else if let guidance = navigator.currentGuidance {
+            Text(dynamicTypeSize.isAccessibilitySize ? guidance.compactInstruction : guidance.instruction)
+                .accessibilityLabel(guidance.instruction)
         } else {
             Text("Navi.Planning")
         }
@@ -100,6 +103,7 @@ struct UnifiedRouteStepBar: View {
     func badge(_ systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
             .font(.title3.weight(.bold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(.white)
             .frame(width: 48.0, height: 48.0)
             .background(color.gradient, in: .rect(cornerRadius: 14.0))

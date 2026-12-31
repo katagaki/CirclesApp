@@ -15,6 +15,7 @@ import com.tsubuzaki.circlesgo.wayfinding.PlannedRoute
 import com.tsubuzaki.circlesgo.wayfinding.RouteAction
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosure
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosureLine
+import com.tsubuzaki.circlesgo.wayfinding.RouteGuidance
 import com.tsubuzaki.circlesgo.wayfinding.RouteHall
 import com.tsubuzaki.circlesgo.wayfinding.RoutePlanner
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
@@ -28,7 +29,7 @@ import com.tsubuzaki.circlesgo.wayfinding.buildCorporate
 import com.tsubuzaki.circlesgo.database.tables.CorporateBooth
 import com.tsubuzaki.circlesgo.wayfinding.closureCells
 import com.tsubuzaki.circlesgo.wayfinding.entrances
-import com.tsubuzaki.circlesgo.wayfinding.instruction
+import com.tsubuzaki.circlesgo.wayfinding.guidance
 import com.tsubuzaki.circlesgo.wayfinding.narrowestCrossing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -158,12 +159,8 @@ class Navigator(
             return origin
         }
 
-    val currentInstruction: String?
-        get() {
-            val step = currentStep ?: return null
-            val stop = currentStop ?: return null
-            return step.instruction(context, stop)
-        }
+    val currentGuidance: RouteGuidance?
+        get() = route?.guidance(stepIndex, halls)
 
     val activeClosures: List<RouteClosure> get() = closures.filter { it.isActive }
 
