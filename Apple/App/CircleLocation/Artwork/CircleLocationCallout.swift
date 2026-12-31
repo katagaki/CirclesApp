@@ -57,20 +57,20 @@ struct CircleLocationCallout: View {
     private var gradient: MeshGradient {
         let anchor = Float((frame.tip.x - frame.bubble.minX) / frame.bubble.width)
         let join = Float(frame.callout.height / frame.bubble.height)
+        let accent = join + (1 - join) * 0.4
         let sky = Color(red: 0.84, green: 0.94, blue: 1)
         let lilac = Color(red: 0.88, green: 0.86, blue: 1)
-        let blush = Color(red: 1, green: 0.81, blue: 0.86)
         let red = CircleLocationArtwork.red
         return MeshGradient(width: 3, height: 5, points: [
             [0, 0], [0.58, 0], [1, 0],
             [0, 0.44], [0.44, 0.37], [1, 0.31],
-            [0, join], [anchor, join - 0.04], [1, join - 0.06],
-            [0, 0.9], [anchor, join + 0.055], [1, 0.87],
+            [0, join], [anchor, join], [1, join],
+            [0, accent], [anchor, accent], [1, accent],
             [0, 1], [anchor, 1], [1, 1]
         ], colors: [
             sky, .white, lilac,
             .white, .white, .white,
-            lilac, blush, sky,
+            lilac, .white, sky,
             CircleLocationArtwork.blue, Color(red: 0.88, green: 0.08, blue: 0.26), red,
             red, red, red
         ])
