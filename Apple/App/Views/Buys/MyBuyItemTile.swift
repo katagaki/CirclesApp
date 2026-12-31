@@ -7,6 +7,7 @@ struct MyBuyItemTile: View {
 
     let item: BuyItem
     @Binding var expandedImage: UIImage?
+    var requiresHoldForPhoto: Bool = false
     let onReload: () -> Void
 
     var body: some View {
@@ -15,6 +16,7 @@ struct MyBuyItemTile: View {
             cost: item.cost,
             photo: item.imageData,
             status: item.status,
+            requiresHoldForPhoto: requiresHoldForPhoto,
             onToggle: toggle,
             onPhotoTap: { expandedImage = $0 },
             accessory: { EmptyView() }

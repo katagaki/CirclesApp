@@ -7,6 +7,7 @@ struct SharedBuyItemTile: View {
     @Environment(SharedBuysSession.self) var sharedBuys
 
     let item: SharedBuyItem
+    var requiresHoldForPhoto: Bool = false
     let onAssign: () -> Void
     var onViewPhoto: (UIImage) -> Void = { _ in }
 
@@ -20,6 +21,7 @@ struct SharedBuyItemTile: View {
             status: BuyItemStatus(rawValue: item.status.rawValue) ?? .pending,
             note: photoNote ?? byline,
             isHighlighted: isMine,
+            requiresHoldForPhoto: requiresHoldForPhoto && sharedBuys.imageSends[item.id]?.isFailed != true,
             onToggle: {
                 withAnimation(.smooth.speed(2.0)) {
                     sharedBuys.cycle(item)
