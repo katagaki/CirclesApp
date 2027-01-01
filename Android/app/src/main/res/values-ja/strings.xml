@@ -305,7 +305,7 @@
     <string name="route_next">次へ</string>
     <string name="route_skip">スキップ</string>
     <string name="route_skip_title">%1$sをスキップしますか？</string>
-    <string name="route_skip_message">あとで回る場所に追加します。</string>
+    <string name="route_skip_message">「後で回る」に追加します</string>
     <string name="route_end">コミケナビを終了</string>
     <string name="route_end_short">終了</string>
     <string name="route_end_confirm">ナビを終了しますか？</string>
