@@ -25,39 +25,33 @@ struct MapRouteLayer: View {
                         polyline(leg)
                             .stroke(
                                 index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
-                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                                style: roundStroke(lineWidth)
                             )
                     }
                 }
-                if route.legs.indices.contains(currentStop) {
-                    polyline(route.legs[currentStop])
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 1.9, lineCap: .round, lineJoin: .round))
-                        .shadow(color: .black.opacity(0.25), radius: 3.0)
-                    polyline(route.legs[currentStop])
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round))
-                }
-                if let step = navigator.currentStep, !navigator.isFinished {
-                    polyline(step.path)
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 0.45, lineCap: .round, lineJoin: .round,
-                                                           dash: [lineWidth * 0.2, lineWidth * 0.9]))
-                }
                 ForEach(Array(route.outsidePaths.enumerated()), id: \.offset) { _, walk in
                     polyline(walk)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
-                                                                 lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
+                        .stroke(Color.accentColor, style: roundStroke(
+                            lineWidth * 0.9, dash: [lineWidth * 0.3, lineWidth * 1.2]
+                        ))
                 }
-                if let step = navigator.currentStep, !navigator.isFinished, !navigator.isPlanning {
-                    let arrow = polyline(RouteStraightener.arrow(
-                        on: step.path, spaceSize: navigator.activePlanningSpaceSize,
-                        avoiding: (route.stops + navigator.returnQueue.pending).map(\.accessPoint)
-                    ))
-                    arrow.stroke(
-                        .white, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round)
-                    )
-                    arrow.stroke(
-                        Color.accentColor,
-                        style: StrokeStyle(lineWidth: lineWidth * 0.7, lineCap: .round, lineJoin: .round)
-                    )
+                if route.legs.indices.contains(currentStop) {
+                    let leg = route.legs[currentStop]
+                    let activeWidth = navigator.activePlanningSpaceSize * 0.28
+                    let line = polyline(leg)
+                    line.stroke(.white, style: roundStroke(lineWidth * 1.9))
+                        .shadow(color: .black.opacity(0.25), radius: 3.0)
+                    line.stroke(Color.accentColor, style: roundStroke(activeWidth * scale))
+                    if let step = navigator.currentStep, !navigator.isPlanning {
+                        let marks = RouteStraightener.chevrons(
+                            on: leg, for: step.path, lineWidth: activeWidth,
+                            avoiding: (route.stops + navigator.returnQueue.pending).map(\.accessPoint)
+                        )
+                        Path { path in
+                            for mark in marks { path.addPath(polyline(mark)) }
+                        }
+                        .stroke(.white, style: roundStroke(activeWidth * scale * 0.21))
+                    }
                 }
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
                     if !pending.contains(stop.id) {
@@ -110,6 +104,10 @@ struct MapRouteLayer: View {
         }
         .frame(width: mapper.canvasSize.width, height: mapper.canvasSize.height, alignment: .topLeading)
         .allowsHitTesting(false)
+    }
+
+    private func roundStroke(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
+        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
     }
 
     func scaled(_ point: CGPoint) -> CGPoint {

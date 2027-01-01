@@ -11,6 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 @RunWith(RobolectricTestRunner::class)
 class RouteGuidanceTest {
@@ -121,32 +123,56 @@ class RouteGuidanceTest {
     }
 
     @Test
-    fun pointsAlongTheActiveAisleAndOutsidePath() {
+    fun chevronsFollowTheActiveAisleAndOutsideCrossing() {
         val route = plan(listOf(16, 8, 9))
         assertEquals(3, route.steps.size)
-        val back = RouteStraightener.arrow(route.steps[1].path, 40.0)
-        assertEquals(3, back.size)
-        assertTrue(back[1].x < back[0].x)
-        assertEquals(55.0, back[1].y, 0.001)
-        assertTrue(RouteStraightener.arrow(route.steps[2].path, 40.0).isEmpty())
+        val back = RouteStraightener.chevrons(route.legs[1], route.steps[1].path, 11.2)
+        assertTrue(back.size >= 2)
+        for (mark in back) {
+            assertTrue(mark[1].x < mark[0].x)
+            assertEquals(55.0, mark[1].y, 0.001)
+            assertTrue(mark.all { abs(it.y - 55) + 11.2 * 0.21 / 2 < 11.2 / 2 })
+        }
+        assertTrue(RouteStraightener.chevrons(route.legs[2], route.steps[2].path, 11.2).isEmpty())
 
         val transfer = plan(listOf(35), closed = true)
-        val arrow = RouteStraightener.arrow(transfer.steps[1].path, 40.0)
-        assertEquals(3, arrow.size)
-        assertTrue(arrow[1].x > arrow[0].x)
-        assertEquals(105.0, arrow[1].y, 0.001)
+        val crossing = RouteStraightener.chevrons(transfer.legs[0], transfer.steps[1].path, 11.2)
+        val concourse = crossing.filter { it[1].y == 105.0 }
+        assertTrue(concourse.size >= 2)
+        assertTrue(concourse.all { it[1].x > it[0].x })
+        assertTrue(crossing.all { it[1].y > 55 })
     }
 
     @Test
-    fun returnArrowClearsInterveningStops() {
+    fun chevronsLeaveSpaceAroundBadgesAndThePin() {
         val path = listOf(RoutePoint(160.0, 55.0), RoutePoint(0.0, 55.0))
         val badge = RoutePoint(80.0, 55.0)
-        val arrow = RouteStraightener.arrow(path, 40.0, listOf(badge))
-        assertEquals(3, arrow.size)
-        assertTrue(arrow[1].x < arrow[0].x)
-        assertTrue(arrow.all { kotlin.math.abs(it.x - badge.x) > 30 })
-        val crowded = listOf(RoutePoint(50.0, 55.0), RoutePoint(110.0, 55.0))
-        assertTrue(RouteStraightener.arrow(path, 40.0, crowded).isEmpty())
+        val marks = RouteStraightener.chevrons(path, path, 11.2, listOf(badge))
+        assertTrue(marks.size >= 2)
+        assertTrue(marks.any { it[1].x > badge.x })
+        assertTrue(marks.any { it[1].x < badge.x })
+        assertTrue(marks.flatten().all { abs(it.x - badge.x) > 20 && it.x > 20 && it.x < 140 })
+        val crowded = listOf(40.0, 80.0, 120.0).map { RoutePoint(it, 55.0) }
+        assertTrue(RouteStraightener.chevrons(path, path, 11.2, crowded).isEmpty())
+    }
+
+    @Test
+    fun chevronsStayOnTheDrawnLineAndStopAtTheNextTurn() {
+        val origin = RoutePoint(0.0, 0.0)
+        val leg = listOf(origin, RoutePoint(120.0, 0.0), RoutePoint(120.0, 160.0), RoutePoint(0.0, 160.0))
+        val step = listOf(RoutePoint(110.0, 30.0), RoutePoint(110.0, 160.0))
+        val marks = RouteStraightener.chevrons(leg, step, 10.0)
+        assertTrue(marks.size >= 2)
+        for (mark in marks) {
+            assertEquals(120.0, mark[1].x, 0.001)
+            assertTrue(mark[1].y > mark[0].y)
+            assertTrue(mark.all { it.y > 30 && it.y < 160 && abs(it.x - 120) < 4 })
+        }
+        val diagonal = listOf(origin, RoutePoint(150.0, 150.0))
+        val sloped = RouteStraightener.chevrons(diagonal, diagonal, 10.0)
+        assertTrue(sloped.size >= 2)
+        assertTrue(sloped.flatten().all { abs(it.x - it.y) / sqrt(2.0) < 4 })
+        assertTrue(RouteStraightener.chevrons(leg, listOf(origin, origin), 10.0).isEmpty())
     }
 
     @Test

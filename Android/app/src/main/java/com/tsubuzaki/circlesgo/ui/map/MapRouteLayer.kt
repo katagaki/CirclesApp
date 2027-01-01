@@ -57,20 +57,6 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                     if (route.stops.getOrNull(index)?.id in pending) return@forEachIndexed
                     drawPath(path(leg), if (index < currentStop) passed else accent.copy(alpha = 0.35f), style = round(lineWidth))
                 }
-                route.legs.getOrNull(currentStop)?.let { leg ->
-                    drawPath(path(leg), Color.Black.copy(alpha = 0.15f), style = round(lineWidth * 2.3f))
-                    drawPath(path(leg), Color.White, style = round(lineWidth * 1.9f))
-                    drawPath(path(leg), accent, style = round(lineWidth * 1.2f))
-                }
-                if (step != null) {
-                    drawPath(
-                        path(step.path), Color.White,
-                        style = round(
-                            lineWidth * 0.45f,
-                            PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.2f, lineWidth * 0.9f))
-                        )
-                    )
-                }
                 route.outsidePaths.forEach { walk ->
                     drawPath(
                         path(walk), accent,
@@ -80,11 +66,20 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                         )
                     )
                 }
-                if (step != null && !navigator.isPlanning) {
-                    val badges = (route.stops + navigator.returnQueue.pending).map { it.accessPoint }
-                    val arrow = path(RouteStraightener.arrow(step.path, Navigator.PLANNING_SPACE_SIZE, badges))
-                    drawPath(arrow, Color.White, style = round(lineWidth * 1.2f))
-                    drawPath(arrow, accent, style = round(lineWidth * 0.7f))
+                route.legs.getOrNull(currentStop)?.let { leg ->
+                    val activeWidth = Navigator.PLANNING_SPACE_SIZE * 0.28
+                    val stroke = (activeWidth * scale).dp.toPx()
+                    val line = path(leg)
+                    drawPath(line, Color.Black.copy(alpha = 0.15f), style = round(lineWidth * 2.3f))
+                    drawPath(line, Color.White, style = round(lineWidth * 1.9f))
+                    drawPath(line, accent, style = round(stroke))
+                    if (step != null && !navigator.isPlanning) {
+                        val badges = (route.stops + navigator.returnQueue.pending).map { it.accessPoint }
+                        val marks = RouteStraightener.chevrons(leg, step.path, activeWidth, badges)
+                        val arrows = Path()
+                        marks.forEach { arrows.addPath(path(it)) }
+                        drawPath(arrows, Color.White, style = round(stroke * 0.21f))
+                    }
                 }
             }
             val closureEffect = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 0.6f, lineWidth * 0.4f))

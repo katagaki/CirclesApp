@@ -102,32 +102,55 @@ struct RouteGuidanceTests {
         #expect(directions[4].instruction.contains("East 1"))
     }
 
-    @Test func pointsAlongTheActiveAisleAndOutsidePath() throws {
+    @Test func chevronsFollowTheActiveAisleAndOutsideCrossing() throws {
         let route = try plan([16, 8, 9], halls: halls)
         try #require(route.steps.count == 3)
-        let back = RouteStraightener.arrow(on: route.steps[1].path, spaceSize: 40)
-        try #require(back.count == 3)
-        #expect(back[1].x < back[0].x)
-        #expect(back[1].y == 55)
-        #expect(RouteStraightener.arrow(on: route.steps[2].path, spaceSize: 40).isEmpty)
+        let back = RouteStraightener.chevrons(on: route.legs[1], for: route.steps[1].path, lineWidth: 11.2)
+        try #require(back.count >= 2)
+        for mark in back {
+            #expect(mark[1].x < mark[0].x)
+            #expect(mark[1].y == 55)
+            #expect(mark.allSatisfy { abs($0.y - 55) + 11.2 * 0.21 / 2 < 11.2 / 2 })
+        }
+        let short = RouteStraightener.chevrons(on: route.legs[2], for: route.steps[2].path, lineWidth: 11.2)
+        #expect(short.isEmpty)
 
         let transfer = try plan([35], halls: halls, closed: true)
         let outside = try #require(transfer.guidance(at: 1, halls: halls))
-        let arrow = RouteStraightener.arrow(on: outside.step.path, spaceSize: 40)
-        try #require(arrow.count == 3)
-        #expect(arrow[1].x > arrow[0].x)
-        #expect(arrow[1].y == 105)
+        let crossing = RouteStraightener.chevrons(on: transfer.legs[0], for: outside.step.path, lineWidth: 11.2)
+        let concourse = crossing.filter { $0[1].y == 105 }
+        #expect(concourse.count >= 2)
+        #expect(concourse.allSatisfy { $0[1].x > $0[0].x })
+        #expect(crossing.allSatisfy { $0[1].y > 55 })
     }
 
-    @Test func returnArrowClearsInterveningStops() throws {
+    @Test func chevronsLeaveSpaceAroundBadgesAndThePin() throws {
         let path = [CGPoint(x: 160, y: 55), CGPoint(x: 0, y: 55)]
         let badge = CGPoint(x: 80, y: 55)
-        let arrow = RouteStraightener.arrow(on: path, spaceSize: 40, avoiding: [badge])
-        try #require(arrow.count == 3)
-        #expect(arrow[1].x < arrow[0].x)
-        #expect(arrow.allSatisfy { abs($0.x - badge.x) > 30 })
-        let crowded = [CGPoint(x: 50, y: 55), CGPoint(x: 110, y: 55)]
-        #expect(RouteStraightener.arrow(on: path, spaceSize: 40, avoiding: crowded).isEmpty)
+        let marks = RouteStraightener.chevrons(on: path, for: path, lineWidth: 11.2, avoiding: [badge])
+        try #require(marks.count >= 2)
+        #expect(marks.contains { $0[1].x > badge.x })
+        #expect(marks.contains { $0[1].x < badge.x })
+        #expect(marks.joined().allSatisfy { abs($0.x - badge.x) > 20 && $0.x > 20 && $0.x < 140 })
+        let crowded = [40, 80, 120].map { CGPoint(x: $0, y: 55) }
+        #expect(RouteStraightener.chevrons(on: path, for: path, lineWidth: 11.2, avoiding: crowded).isEmpty)
+    }
+
+    @Test func chevronsStayOnTheDrawnLineAndStopAtTheNextTurn() throws {
+        let leg = [CGPoint.zero, CGPoint(x: 120, y: 0), CGPoint(x: 120, y: 160), CGPoint(x: 0, y: 160)]
+        let step = [CGPoint(x: 110, y: 30), CGPoint(x: 110, y: 160)]
+        let marks = RouteStraightener.chevrons(on: leg, for: step, lineWidth: 10)
+        try #require(marks.count >= 2)
+        for mark in marks {
+            #expect(mark[1].x == 120)
+            #expect(mark[1].y > mark[0].y)
+            #expect(mark.allSatisfy { $0.y > 30 && $0.y < 160 && abs($0.x - 120) < 4 })
+        }
+        let diagonal = [CGPoint.zero, CGPoint(x: 150, y: 150)]
+        let sloped = RouteStraightener.chevrons(on: diagonal, for: diagonal, lineWidth: 10)
+        #expect(sloped.count >= 2)
+        #expect(sloped.joined().allSatisfy { abs($0.x - $0.y) / sqrt(2) < 4 })
+        #expect(RouteStraightener.chevrons(on: leg, for: [.zero, .zero], lineWidth: 10).isEmpty)
     }
 
     @Test func leavesUnrelatedTurnsAndCorporateFloorsAlone() throws {

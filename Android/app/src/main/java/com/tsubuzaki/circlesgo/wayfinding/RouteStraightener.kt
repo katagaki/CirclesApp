@@ -93,28 +93,71 @@ object RouteStraightener {
         return result
     }
 
-    fun arrow(path: List<RoutePoint>, spaceSize: Double, avoiding: List<RoutePoint> = emptyList()): List<RoutePoint> {
-        val (start, end) = corners(path).zipWithNext().maxByOrNull { (a, b) -> distance(a, b) } ?: return emptyList()
-        if (distance(start, end) < spaceSize * 1.8) return emptyList()
-        val direction = unit(start, end)
-        val length = distance(start, end)
-        val cuts = avoiding.mapNotNull { point ->
-            val delta = RoutePoint(point.x - start.x, point.y - start.y)
-            val along = dot(delta, direction)
-            val across = abs(delta.x * direction.y - delta.y * direction.x)
-            along.takeIf { it > 0 && it < length && across < spaceSize * 0.9 }
+    fun chevrons(
+        leg: List<RoutePoint>, step: List<RoutePoint>, lineWidth: Double, avoiding: List<RoutePoint> = emptyList()
+    ): List<List<RoutePoint>> {
+        if (lineWidth <= 0 || step.isEmpty() || step.first() == step.last()) return emptyList()
+        val points = corners(leg)
+        var start = position(step.first(), points)
+        var end = position(step.last(), points)
+        val spacing = lineWidth * 2.2
+        val marks = mutableListOf<List<RoutePoint>>()
+        for ((from, to) in points.zipWithNext()) {
+            val length = distance(from, to)
+            val lower = max(0.0, start)
+            val upper = min(length, end)
+            start -= length
+            end -= length
+            if (upper - lower < spacing * 2) continue
+            val direction = unit(from, to)
+            val cuts = avoiding.mapNotNull { badge ->
+                val delta = RoutePoint(badge.x - from.x, badge.y - from.y)
+                val along = dot(delta, direction)
+                val across = abs(delta.x * direction.y - delta.y * direction.x)
+                along.takeIf { it > lower && it < upper && across < spacing }
+            }
+            val edges = listOf(lower) + cuts.sorted() + upper
+            for ((left, right) in edges.zipWithNext()) {
+                val count = ((right - left) / spacing).toInt() - 1
+                if (count <= 0) continue
+                val offset = (left + right - (count - 1) * spacing) / 2
+                repeat(count) { index ->
+                    val along = offset + index * spacing
+                    val center = RoutePoint(from.x + direction.x * along, from.y + direction.y * along)
+                    marks += chevron(center, direction, lineWidth)
+                }
+            }
         }
-        val edges = listOf(0.0) + cuts.sorted() + length
-        val (a, b) = edges.zipWithNext().maxByOrNull { (a, b) -> b - a } ?: return emptyList()
-        if (b - a < spaceSize * 1.8) return emptyList()
-        val midpoint = (a + b) / 2
-        val center = RoutePoint(start.x + direction.x * midpoint, start.y + direction.y * midpoint)
-        val offset = RoutePoint(direction.x * spaceSize * 0.24, direction.y * spaceSize * 0.24)
-        val base = RoutePoint(center.x - offset.x * 0.5, center.y - offset.y * 0.5)
+        return marks
+    }
+
+    private fun position(point: RoutePoint, path: List<RoutePoint>): Double {
+        var offset = 0.0
+        var closest = 0.0
+        var best = Double.POSITIVE_INFINITY
+        for ((from, to) in path.zipWithNext()) {
+            val length = distance(from, to)
+            val direction = unit(from, to)
+            val delta = RoutePoint(point.x - from.x, point.y - from.y)
+            val along = dot(delta, direction).coerceIn(0.0, length)
+            val gap = hypot(delta.x - along * direction.x, delta.y - along * direction.y)
+            if (gap < best) {
+                closest = offset + along
+                best = gap
+            }
+            offset += length
+        }
+        return closest
+    }
+
+    private fun chevron(center: RoutePoint, direction: RoutePoint, width: Double): List<RoutePoint> {
+        val x = direction.x * width
+        val y = direction.y * width
+        val base = RoutePoint(center.x - x * 0.17, center.y - y * 0.17)
         return listOf(
-            RoutePoint(base.x + offset.y, base.y - offset.x),
-            RoutePoint(center.x + offset.x * 0.5, center.y + offset.y * 0.5),
-            RoutePoint(base.x - offset.y, base.y + offset.x)
+            RoutePoint(base.x + y * 0.28, base.y - x * 0.28),
+            RoutePoint(center.x + x * 0.17, center.y + y * 0.17),
+            RoutePoint(base.x - y * 0.28, base.y + x * 0.28)
         )
     }
 
