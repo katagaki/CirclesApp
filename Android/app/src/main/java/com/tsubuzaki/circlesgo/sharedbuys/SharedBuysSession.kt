@@ -303,7 +303,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         note("restored room $roomId as $deviceId")
         restoreUnsentImages()
         fetchMissingImages()
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -335,7 +334,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val device = SharedBuysCrypto.newDeviceId()
         enter(SharedBuysCrypto.newSessionKey(), device, device, eventNumber, nickname)
         note("started room $roomId as $deviceId")
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -351,7 +349,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val event = uri.getQueryParameter("e")?.toIntOrNull() ?: 0
         enter(key, SharedBuysCrypto.newDeviceId(), owner, event, nickname)
         note("joined room $roomId as $deviceId")
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -480,7 +477,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         clock = 0
         status = "idle"
         submit(PendingWrite.CLEAR)
-        SharedBuysLiveUpdateService.stop(context)
         note("left session")
     }
 

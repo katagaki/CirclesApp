@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.tsubuzaki.circlesgo.MainActivity
@@ -23,14 +24,14 @@ class SharedBuysLiveUpdateService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val current = session ?: SharedBuysHost.session(this).also { session = it }
-        val isForeground = runCatching {
+        val isForeground = isNeeded(this, current) && runCatching {
             startForeground(NOTIFICATION_ID, notification(this, current))
         }.isSuccess
-        if (!isForeground || !current.isActive) {
+        if (!isForeground) {
             stopSelf()
             return START_NOT_STICKY
         }
-        current.onChanged = { refresh() }
+        running = this
         return START_STICKY
     }
 
@@ -40,31 +41,49 @@ class SharedBuysLiveUpdateService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        session?.onChanged = null
+        if (running === this) running = null
         session = null
-    }
-
-    private fun refresh() {
-        val current = session ?: return
-        if (!current.isActive) {
-            stopSelf()
-            return
-        }
-        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification(this, current))
     }
 
     companion object {
 
         const val NOTIFICATION_ID = 4801
 
-        fun start(context: Context) {
+        private const val TAG = "SharedBuysLiveUpdate"
+
+        @Volatile
+        private var running: SharedBuysLiveUpdateService? = null
+
+        /** Shows the notification exactly while this member still has something to buy. */
+        fun update(context: Context, session: SharedBuysSession) {
             val intent = Intent(context, SharedBuysLiveUpdateService::class.java)
-            context.startForegroundService(intent)
+            if (!isNeeded(context, session)) {
+                context.stopService(intent)
+                return
+            }
+            if (running != null) {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, session))
+                return
+            }
+            // startForegroundService() would crash the app if the service then failed to go foreground.
+            runCatching { context.startService(intent) }
+                .onFailure { Log.w(TAG, "Could not start the live update", it) }
         }
 
-        fun stop(context: Context) {
-            context.stopService(Intent(context, SharedBuysLiveUpdateService::class.java))
-            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        private fun isNeeded(context: Context, session: SharedBuysSession): Boolean =
+            session.isActive &&
+                assigned(session).any { it.status == SharedBuyStatus.PENDING } &&
+                canNotify(context)
+
+        private fun canNotify(context: Context): Boolean {
+            val manager = NotificationManagerCompat.from(context)
+            if (!manager.areNotificationsEnabled()) return false
+            val channel = manager.getNotificationChannel(context.getString(R.string.shared_buys_channel_id))
+            return channel?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+
+        private fun assigned(session: SharedBuysSession): List<SharedBuyItem> = session.items.filter {
+            it.assignee == session.actorPid && !it.isRemoved && it.status != SharedBuyStatus.CANCELLED
         }
 
         private fun channel(context: Context) {
@@ -79,9 +98,7 @@ class SharedBuysLiveUpdateService : Service() {
 
         private fun notification(context: Context, session: SharedBuysSession): Notification {
             channel(context)
-            val mine = session.items.filter {
-                it.assignee == session.actorPid && !it.isRemoved && it.status != SharedBuyStatus.CANCELLED
-            }
+            val mine = assigned(session)
             val bought = mine.count { it.status == SharedBuyStatus.BOUGHT }
             val next = mine.firstOrNull { it.status == SharedBuyStatus.PENDING }
             val title = next?.name ?: context.getString(R.string.shared_buys_live_done)

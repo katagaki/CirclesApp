@@ -21,7 +21,7 @@ class SharedBuysMessagingService : FirebaseMessagingService() {
         if (message.data["t"] != "sync") return
         val session = SharedBuysHost.session(applicationContext)
         if (!session.isActive) return
-        SharedBuysLiveUpdateService.start(applicationContext)
+        SharedBuysLiveUpdateService.update(applicationContext, session)
         session.resume()
     }
 }

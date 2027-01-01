@@ -460,16 +460,19 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         sharedBuys?.resume()
-        if (sharedBuys?.isActive == true) SharedBuysLiveUpdateService.start(this)
+        sharedBuys?.let { SharedBuysLiveUpdateService.update(applicationContext, it) }
         requestNotificationPermission()
     }
 
-    /** Only asked during a session, which is the only time the Live Update shows. */
+    /** Asked once, during a session, which is the only time the Live Update shows. */
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (sharedBuys?.isActive != true) return
         val permission = android.Manifest.permission.POST_NOTIFICATIONS
         if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+        val preferences = getSharedPreferences("circles", MODE_PRIVATE)
+        if (preferences.getBoolean(NOTIFICATION_PERMISSION_ASKED_KEY, false)) return
+        preferences.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED_KEY, true).apply()
         requestPermissions(arrayOf(permission), NOTIFICATION_PERMISSION_REQUEST)
     }
 
@@ -502,6 +505,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val BLUETOOTH_PERMISSION_REQUEST = 4001
         private const val NOTIFICATION_PERMISSION_REQUEST = 4002
+        private const val NOTIFICATION_PERMISSION_ASKED_KEY = "Notifications.HasAsked"
         private const val FIRST_FRAME_HOLD_LIMIT_MS = 1000L
     }
 }
