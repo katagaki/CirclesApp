@@ -55,7 +55,7 @@ struct BuysView: View {
 
     var body: some View {
         VStack(spacing: 0.0) {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 BuysPanelToolbar(scope: $scope, isOnboardingPresented: $isOnboardingPresented)
             }
             if scope == .mine {
@@ -201,7 +201,7 @@ struct BuysView: View {
             uniquingKeysWith: { first, _ in first }
         )
         if !sharedBuys.isActive {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 SharedBuysStartView(scan: { isShowingScanner = true }, create: startSharedBuys)
             } else {
                 ContentUnavailableView(

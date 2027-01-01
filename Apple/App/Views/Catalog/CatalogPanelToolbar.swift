@@ -10,21 +10,27 @@ struct CatalogPanelToolbar: View {
     @Binding var listDisplayMode: ListDisplayMode
     @Binding var gridColumns: Int
 
+    private var showsFilters: Bool {
+        !unifier.isLandscapeSheet || (!unifier.isMinimized && !isSearchActive && searchTerm.isEmpty)
+    }
+
     var body: some View {
         let singleRow = unifier.usesWidePanel || selections.isCorporate
         let layout = singleRow ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 8))
         PanelToolbar {
             layout {
                 PanelSearch(text: $searchTerm, isPresented: $isSearchActive)
-                HStack(spacing: 8) {
-                    if !selections.isCorporate {
-                        filters
+                if showsFilters {
+                    HStack(spacing: 8) {
+                        if !selections.isCorporate {
+                            filters
+                        }
+                        DisplaySettingsMenu(
+                            displayMode: $displayMode,
+                            listDisplayMode: $listDisplayMode,
+                            gridColumns: $gridColumns
+                        )
                     }
-                    DisplaySettingsMenu(
-                        displayMode: $displayMode,
-                        listDisplayMode: $listDisplayMode,
-                        gridColumns: $gridColumns
-                    )
                 }
             }
         }

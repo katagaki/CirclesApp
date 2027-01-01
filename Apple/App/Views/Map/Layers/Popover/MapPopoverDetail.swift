@@ -99,9 +99,6 @@ struct MapPopoverDetail: View {
                                         )
                                     }
                                 }, singleTap: {
-                                    if unifier.isMinimized {
-                                        unifier.selectedDetent = .height(360)
-                                    }
                                     unifier.append(.circleDetail(circle: circle))
                                 })
                                 .popoverTip((index == 0 && isDoubleTapToVisitEnabled) ? DoubleTapVisitTip() : nil)

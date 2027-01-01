@@ -56,7 +56,7 @@ struct MovableMapPanel: View {
                         reset: reset
                     )
                     UnifiedPanel()
-                        .onPreferenceChange(PanelCircleTitle.self) { visibleCircleTitle = $0 }
+                        .onPreferenceChange(PanelCircle.self) { visibleCircleTitle = $0.map(PanelCircle.title) }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
                 }

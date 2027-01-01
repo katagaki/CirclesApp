@@ -42,7 +42,7 @@ struct DisplaySettingsMenu: View {
                 }
             }
         } label: {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 Label("DisplaySettings", systemImage: displayMode == .grid ? "square.grid.2x2" : "list.bullet")
                     .panelIcon()
             } else {

@@ -15,14 +15,7 @@ struct CustomMapPickerMenu: View {
     @State private var eventPendingDeletion: CustomEvent?
 
     var maxListHeight: CGFloat {
-        let bottomReserve: CGFloat
-        if unifier.displayMode == .sheet && unifier.isPresenting {
-            bottomReserve = unifier.isMinimized ? (unifier.compactBarHeight + 40.0) : 410.0
-        } else {
-            bottomReserve = 48.0
-        }
-        let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        return min(360.0, max(80.0, available - 16.0))
+        min(360, max(80, unifier.availableMenuHeight - 16))
     }
 
     let editRowHeight: CGFloat = 52.0

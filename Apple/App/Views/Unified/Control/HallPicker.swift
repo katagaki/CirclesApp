@@ -36,8 +36,12 @@ struct HallPicker: View {
 struct HallMinimapMenu: View {
     @Environment(UserSelections.self) var selections
     @Environment(Database.self) var database
+    @Environment(Unifier.self) var unifier
 
-    let minimapWidth: CGFloat = 268.0
+    var minimapWidth: CGFloat {
+        guard unifier.isLandscapeSheet else { return 268 }
+        return max(174, min(268, unifier.windowSize.height - 188))
+    }
 
     var maps: [ComiketMap] {
         database.maps()

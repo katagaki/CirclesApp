@@ -29,7 +29,7 @@ struct FavoritesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 FavoritesPanelToolbar(
                     displayMode: $displayModeState,
                     listDisplayMode: $listDisplayModeState,

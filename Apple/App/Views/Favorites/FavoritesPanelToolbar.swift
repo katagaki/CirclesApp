@@ -9,6 +9,12 @@ struct FavoritesPanelToolbar: View {
     @Binding var listDisplayMode: ListDisplayMode
     @Binding var gridColumns: Int
 
+    private var actionsWidth: CGFloat? {
+        guard unifier.usesWidePanel else { return nil }
+        if unifier.isLandscapeSheet { return 219 }
+        return unifier.showsPanelFilterTitles ? 338 : 260
+    }
+
     var body: some View {
         PanelToolbar {
             if unifier.usesWidePanel {
@@ -36,7 +42,7 @@ struct FavoritesPanelToolbar: View {
                     gridColumns: $gridColumns
                 )
             }
-            .frame(width: unifier.usesWidePanel ? (unifier.showsPanelFilterTitles ? 338 : 260) : nil)
+            .frame(width: actionsWidth)
         }
     }
 }

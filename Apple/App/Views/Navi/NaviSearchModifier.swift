@@ -11,7 +11,7 @@ struct NaviSearchModifier: ViewModifier {
     @Binding var isPresented: Bool
 
     func body(content: Content) -> some View {
-        if navigator.isActive || unifier.displayMode == .panel {
+        if navigator.isActive || unifier.usesPanelToolbar {
             content
         } else {
             content

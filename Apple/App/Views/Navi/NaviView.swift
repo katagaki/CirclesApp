@@ -47,7 +47,7 @@ struct NaviView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 NaviPanelToolbar(
                     searchTerm: $searchTerm,
                     isSearchActive: $isSearchActive,

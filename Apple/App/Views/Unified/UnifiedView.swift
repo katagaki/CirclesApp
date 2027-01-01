@@ -24,7 +24,11 @@ struct UnifiedView: View {
     }
 
     var displayMode: UnifiedDisplayMode {
-        usesPanelLayout ? .panel : .sheet
+        if usesPanelLayout { return .panel }
+        if verticalSizeClass == .compact && UIDevice.current.userInterfaceIdiom == .phone {
+            return .landscapeSheet
+        }
+        return .sheet
     }
 
     var mapLeadingPadding: CGFloat {
@@ -36,7 +40,7 @@ struct UnifiedView: View {
     }
 
     var mapBottomPadding: CGFloat {
-        if unifier.displayMode == .sheet { return unifier.safeAreaHeight }
+        if unifier.usesSheet { return unifier.safeAreaHeight }
         return unifier.panelDock == .bottom ? unifier.panelLayout.bottomHeight + 2 * MapPanelLayout.margin : 0
     }
 

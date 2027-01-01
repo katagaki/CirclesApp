@@ -1,10 +1,10 @@
 import AXiS
 import SwiftUI
 
-struct PanelCircleTitle: PreferenceKey {
-    static var defaultValue: String? { nil }
+struct PanelCircle: PreferenceKey {
+    static var defaultValue: ComiketCircle? { nil }
 
-    static func reduce(value: inout String?, nextValue: () -> String?) {
+    static func reduce(value: inout ComiketCircle?, nextValue: () -> ComiketCircle?) {
         value = nextValue() ?? value
     }
 
@@ -46,7 +46,7 @@ struct MinimizedMapPanel<Drag: Gesture>: View {
     private var title: Text {
         switch screen {
         case .circleDetail(let circle), .namespacedCircleDetail(let circle, _, _, _):
-            return Text(verbatim: visibleCircleTitle ?? PanelCircleTitle.title(for: circle))
+            return Text(verbatim: visibleCircleTitle ?? PanelCircle.title(for: circle))
         case .corporateDetail(let booth):
             return Text(verbatim: "\(booth.boothNumber)  \(booth.name)")
         case .favorites: return Text("ViewTitle.Favorites")

@@ -80,12 +80,16 @@ struct MapView: View {
                     }
                 }
             } else if authenticator.isUsingWithoutAccount && !customEvents.hasAnyMaps {
-                ContentUnavailableView {
-                    Label("CustomEvents.NoMaps", systemImage: "map")
-                } description: {
-                    Text("CustomEvents.NoMaps.Description")
-                } actions: {
-                    MapImportButtons()
+                if unifier.isLandscapeSheet {
+                    LandscapeMapImport()
+                } else {
+                    ContentUnavailableView {
+                        Label("CustomEvents.NoMaps", systemImage: "map")
+                    } description: {
+                        Text("CustomEvents.NoMaps.Description")
+                    } actions: {
+                        MapImportButtons()
+                    }
                 }
             } else if database.maps().isEmpty {
                 ProgressView()

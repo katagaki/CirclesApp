@@ -14,7 +14,7 @@ struct FavoritesActionButton: View {
                 Task { await favorites.refresh(authToken: authenticator.token) }
             }
         } label: {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 label.panelIcon()
             } else {
                 label.labelStyle(.iconOnly)

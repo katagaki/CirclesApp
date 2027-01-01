@@ -34,7 +34,7 @@ struct CatalogView: View {
 
     var body: some View {
         Group {
-            if unifier.displayMode == .panel {
+            if unifier.usesPanelToolbar {
                 VStack(spacing: 0) {
                     CatalogPanelToolbar(
                         searchTerm: $searchTerm,
@@ -47,7 +47,7 @@ struct CatalogView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipShape(.rect(cornerRadius: displayModeState == .grid ? 13 : 0))
                         .padding(.horizontal, displayModeState == .grid ? 10 : 0)
-                        .padding(.bottom, unifier.panelDock == .floating ? 0 : 9)
+                        .padding(.bottom, unifier.isLandscapeSheet || unifier.panelDock == .floating ? 0 : 9)
                 }
             } else {
                 results
@@ -103,7 +103,7 @@ struct CatalogView: View {
         }
         .onChange(of: isSearchActive) {
             if isSearchActive && unifier.isMinimized {
-                unifier.selectedDetent = .height(360)
+                unifier.expand()
             }
         }
         .task(id: database.corporateLoadCount) {

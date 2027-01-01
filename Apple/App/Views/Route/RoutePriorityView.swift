@@ -70,6 +70,7 @@ struct RoutePriorityView: View {
                     finish()
                 }
             }
+            LandscapeSheetToolbar()
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm) {
                     save()

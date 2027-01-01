@@ -9,12 +9,19 @@ struct PanelSearch: View {
     @FocusState private var focused: Bool
 
     private var prompt: LocalizedStringKey {
+        if unifier.isLandscapeBar && unifier.current == .circles {
+            if unifier.sheetLayout.width < 608 { return "MapPanel.Search" }
+            if unifier.sheetLayout.width < 690 && !selections.isCorporate {
+                return "Circles.Attachments.Search"
+            }
+            return selections.isCorporate ? "MapPanel.SearchBooth" : "MapPanel.SearchCircle"
+        }
         if !unifier.showsPanelFilterTitles { return "MapPanel.Search" }
         return selections.isCorporate ? "MapPanel.SearchBooth" : "MapPanel.SearchCircle"
     }
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: unifier.isLandscapeExpanded ? 5 : 7) {
             Image(systemName: "magnifyingglass")
                 .accessibilityHidden(true)
             TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.primary.opacity(0.58)))
@@ -36,13 +43,19 @@ struct PanelSearch: View {
             }
         }
         .font(.body.weight(.medium))
-        .padding(.leading, 14)
-        .padding(.trailing, text.isEmpty ? 14 : 0)
+        .padding(.leading, unifier.isLandscapeExpanded ? 11 : 14)
+        .padding(.trailing, text.isEmpty ? (unifier.isLandscapeExpanded ? 8 : 14) : 0)
         .frame(maxWidth: .infinity, minHeight: 44)
         .contentShape(.capsule)
         .onTapGesture { focused = true }
         .glassEffect(.regular.interactive(), in: .capsule)
         .onChange(of: isPresented, initial: true) { focused = isPresented }
-        .onChange(of: focused) { isPresented = focused }
+        .onChange(of: focused) {
+            isPresented = focused
+            if focused && unifier.isLandscapeBar { unifier.expand() }
+        }
+        .onChange(of: unifier.isLandscapeBar) {
+            if unifier.isLandscapeBar { focused = false }
+        }
     }
 }

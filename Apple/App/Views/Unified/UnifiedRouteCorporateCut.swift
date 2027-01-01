@@ -12,9 +12,6 @@ struct UnifiedRouteCorporateCut: View {
         Group {
             if let booth {
                 Button {
-                    if unifier.isMinimized || !unifier.isPresenting {
-                        unifier.selectedDetent = .height(360)
-                    }
                     unifier.append(.corporateDetail(booth: booth))
                 } label: {
                     CorporateCutImage(boothID: booth.id)

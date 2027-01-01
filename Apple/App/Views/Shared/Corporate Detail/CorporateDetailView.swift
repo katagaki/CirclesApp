@@ -66,6 +66,7 @@ struct CorporateDetailView: View {
                     showOnMap()
                 }
             }
+            LandscapeSheetToolbar()
         }
         .toolbar {
             CorporateDetailToolbar(
@@ -88,9 +89,7 @@ struct CorporateDetailView: View {
     }
 
     func showOnMap() {
-        if unifier.selectedDetent == .large {
-            unifier.selectedDetent = .height(360)
-        }
+        unifier.revealMap()
         selections.isCorporate = true
         let rects = database.corporateMaps().first.map {
             database.corporateLayouts(inArea: $0.area)
