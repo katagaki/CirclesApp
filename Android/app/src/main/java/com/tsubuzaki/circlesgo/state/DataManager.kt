@@ -126,6 +126,12 @@ class DataManager(
         }
     }
 
+    suspend fun refreshIdentity() {
+        val authToken = authenticator.token.value ?: return
+        if (authToken.accessToken.isEmpty()) return
+        UserAPI.info(authToken)?.let { SharedBuysHost.sessionOrNull()?.rememberIdentity(it.pid, it.nickname) }
+    }
+
     suspend fun updateData() {
         if (isReloadingData) return
         if (authenticator.onlineState.value != OnlineState.ONLINE) return
@@ -395,7 +401,6 @@ class DataManager(
             }
         }
         events.refresh(authToken)
-        UserAPI.info(authToken)?.let { SharedBuysHost.sessionOrNull()?.rememberIdentity(it.pid, it.nickname) }
         try {
             val (items, wcIDMappedItems) = favoritesAPI.all(authToken)
             favorites.setItems(items)

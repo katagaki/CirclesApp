@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.CompositionLocalProvider
+import com.tsubuzaki.circlesgo.api.OnlineState
 import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.customevents.CustomEventStore
@@ -284,6 +285,11 @@ class MainActivity : ComponentActivity() {
                                     hasTriggeredInitialLoad = true
                                     dataManager.reloadData(shouldResetSelections = false)
                                 }
+                            }
+
+                            val onlineState by auth.onlineState.collectAsState()
+                            LaunchedEffect(token, onlineState) {
+                                if (onlineState == OnlineState.ONLINE) dataManager.refreshIdentity()
                             }
 
                             val activeEvent by events.activeEvent.collectAsState()
