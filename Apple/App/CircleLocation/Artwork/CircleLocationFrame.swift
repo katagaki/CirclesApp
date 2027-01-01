@@ -1,6 +1,9 @@
 import CoreGraphics
 
 struct CircleLocationFrame {
+    static let padding: CGFloat = 20
+    static let overviewInset: CGFloat = 8
+
     enum Entrance {
         case marker(CGPoint)
         case overview(CGSize, CGAffineTransform)
@@ -15,17 +18,17 @@ struct CircleLocationFrame {
     let target: CGRect
     let highlight: CGRect
     let ring: CGRect
+    let ringBounds: CGRect
     let tip: CGPoint
-    private(set) var callout: CGRect
+    let detailsSize: CGSize
     private(set) var entrance: Entrance?
 
-    init(map: CircleLocationMap, showsHandle: Bool) {
+    init(map: CircleLocationMap, showsHandle: Bool, detailsSize: CGSize) {
+        self.detailsSize = detailsSize
         let space = map.target.rect
         let bounds = map.spaces.reduce(CGRect.null) { $0.union($1.rect) }
         let side = max(space.width, space.height)
-        let height: CGFloat = showsHandle ? 154 : 126
-        let pointerHeight: CGFloat = 42
-        let minTop = 166 + height
+        let minTop: CGFloat = showsHandle ? 320 : 292
         let fit = min(640 / bounds.width, 375 / bounds.height)
         var scale = min(44 / side, max(32 / side, fit))
         if let door = map.entrance {
@@ -55,8 +58,8 @@ struct CircleLocationFrame {
         highlight = map.highlight.applying(transform)
         let radius = hypot(target.width, target.height) / 2 + 3.25
         ring = CGRect(x: target.midX - radius, y: target.midY - radius, width: radius * 2, height: radius * 2)
-        tip = CGPoint(x: highlight.midX, y: target.minY - 2)
-        callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: tip.y - pointerHeight - height, width: 464, height: height)
+        ringBounds = ring.insetBy(dx: -5, dy: -5)
+        tip = CGPoint(x: highlight.midX, y: ringBounds.minY - 4)
         if let door = map.entrance {
             placeEntrance(door, bounds: bounds, spaces: map.spaces)
         }
@@ -72,18 +75,27 @@ struct CircleLocationFrame {
             return
         }
         let hall = bounds.union(CGRect(origin: door, size: .zero))
-        let scale = min(148 / hall.width, (callout.height - 58) / hall.height)
-        let size = CGSize(width: max(76, hall.width * scale + 16), height: hall.height * scale + 36)
-        callout = callout.insetBy(dx: -size.width / 2, dy: 0)
-        callout.origin.x = min(max(24, callout.minX), 776 - callout.width)
+        let labelHeight: CGFloat = 20
+        let scale = min(148 / hall.width, (detailsSize.height - labelHeight) / hall.height)
+        let size = CGSize(
+            width: max(60, hall.width * scale) + 2 * Self.overviewInset,
+            height: hall.height * scale + labelHeight + 2 * Self.overviewInset
+        )
         entrance = .overview(size, CGAffineTransform(
             a: scale, b: 0, c: 0, d: scale,
-            tx: size.width / 2 - scale * hall.midX, ty: size.height / 2 - 10 - scale * hall.midY
+            tx: size.width - Self.overviewInset - scale * hall.maxX,
+            ty: Self.overviewInset - scale * hall.minY
         ))
     }
 
-    var ringBounds: CGRect {
-        ring.insetBy(dx: -5, dy: -5)
+    var callout: CGRect {
+        var width = detailsSize.width + 2 * Self.padding
+        if case .overview(let size, _) = entrance {
+            width += size.width - 2 * Self.overviewInset + Self.padding
+        }
+        let height = detailsSize.height + 2 * Self.padding
+        let left = min(max(24, tip.x - width / 2), 776 - width)
+        return CGRect(x: left, y: tip.y - 42 - height, width: width, height: height)
     }
 
     var bubble: CGRect {

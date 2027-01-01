@@ -1,27 +1,28 @@
 import SwiftUI
 
 struct CircleLocationArtwork: View {
-    let location: CircleLocation
-    let date: Date
-    let handle: String?
+    let details: CircleLocationDetails
+    let frame: CircleLocationFrame
 
     static let size = CGSize(width: 800, height: 600)
     static let ink = Color(red: 0.09, green: 0.17, blue: 0.37)
     static let blue = Color(red: 0.22, green: 0.36, blue: 0.85)
     static let red = Color(red: 0.94, green: 0.16, blue: 0.24)
 
+    init(location: CircleLocation, date: Date, handle: String?) {
+        details = CircleLocationDetails(location: location, date: date, handle: handle)
+        frame = CircleLocationFrame(map: location.map, showsHandle: handle != nil, detailsSize: details.size)
+    }
+
     var body: some View {
-        let frame = CircleLocationFrame(map: location.map, showsHandle: handle != nil)
         ZStack(alignment: .top) {
             CircleLocationSky()
-            CircleLocationFloor(map: location.map, frame: frame)
+            CircleLocationFloor(map: details.location.map, frame: frame)
             if let marker = frame.entrance?.markerRect {
                 CircleLocationEntrance()
                     .frame(width: marker.width, height: marker.height)
                     .position(x: marker.midX, y: marker.midY)
             }
-            CircleLocationCallout(location: location, date: date, handle: handle, frame: frame)
-                .position(x: frame.bubble.midX, y: frame.bubble.midY)
             CircleLocationRing()
                 .stroke(.white, style: StrokeStyle(lineWidth: CircleLocationRing.borderWidth, lineJoin: .round))
                 .overlay { CircleLocationRing().fill(Self.red) }
@@ -29,6 +30,8 @@ struct CircleLocationArtwork: View {
                 .compositingGroup()
                 .shadow(color: Self.ink.opacity(0.22), radius: 3, y: 2)
                 .position(x: frame.ring.midX, y: frame.ring.midY)
+            CircleLocationCallout(details: details, frame: frame)
+                .position(x: frame.bubble.midX, y: frame.bubble.midY)
             Text("Location.Title")
                 .font(.system(size: 36, weight: .heavy))
                 .foregroundStyle(.white)

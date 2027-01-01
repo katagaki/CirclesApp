@@ -98,7 +98,7 @@ struct CircleLocationTests {
             let map = try #require(layout(direction, suffix: 0, neighbors: [1, 0]))
             #expect(map.highlight == expected)
             #expect(map.target.rect.contains(map.highlight))
-            let frame = CircleLocationFrame(map: map, showsHandle: true)
+            let frame = makeFrame(map: map, showsHandle: true)
             #expect(frame.tip.x == frame.highlight.midX)
             #expect(frame.tip.y < frame.target.minY)
         }
@@ -114,9 +114,13 @@ struct CircleLocationTests {
         for suffix in 0...2 {
             let map = try #require(layout(.aOnLeft, suffix: suffix, neighbors: [0, 1, 2]))
             for showsHandle in [true, false] {
-                let frame = CircleLocationFrame(map: map, showsHandle: showsHandle)
+                let frame = makeFrame(map: map, showsHandle: showsHandle)
                 let outline = CircleLocationPin(frame: frame).path(in: frame.bubble).cgPath
                 let pointer = frame.pointer
+                let padding = CircleLocationFrame.padding
+                #expect(frame.callout.insetBy(dx: padding, dy: padding).size == frame.detailsSize)
+                #expect(frame.bubble.maxY < frame.ringBounds.minY)
+                #expect(frame.callout.midX == frame.tip.x)
                 #expect(frame.tip.x == frame.highlight.midX)
                 #expect(outline.contains(CGPoint(x: frame.tip.x, y: frame.callout.maxY)))
                 #expect(outline.contains(CGPoint(x: frame.tip.x, y: pointer.midY)))
@@ -141,13 +145,13 @@ struct CircleLocationTests {
     @Test func encirclesSquareAndRectangularSpacesWithoutCoveringThem() throws {
         for size in [CGSize(width: 40, height: 40), CGSize(width: 60, height: 36), CGSize(width: 36, height: 60)] {
             let map = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1], spaceSize: size))
-            checkRing(in: CircleLocationFrame(map: map, showsHandle: false))
+            checkRing(in: makeFrame(map: map, showsHandle: false))
         }
     }
 
     @Test func keepsAdjacentLabelsClearOfTheRing() throws {
         let map = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1]))
-        let frame = CircleLocationFrame(map: map, showsHandle: true)
+        let frame = makeFrame(map: map, showsHandle: true)
         let space = frame.target
         let offsets: [(CGFloat, CGFloat)] = [(space.width, 0), (-space.width, 0), (0, space.height), (0, -space.height)]
         for (offsetX, offsetY) in offsets {
@@ -161,11 +165,11 @@ struct CircleLocationTests {
 
     @Test func framesNearbyEntrancesAndUsesAnOverviewForDistantOnes() throws {
         var map = try #require(layout(.aOnLeft, suffix: 0, neighbors: [0, 1]))
-        let original = CircleLocationFrame(map: map, showsHandle: true)
+        let original = makeFrame(map: map, showsHandle: true)
         #expect(original.entrance == nil)
         let door = CGPoint(x: 30, y: 280)
         map.entrance = door
-        let nearby = CircleLocationFrame(map: map, showsHandle: true)
+        let nearby = makeFrame(map: map, showsHandle: true)
         let canvas = CGRect(origin: .zero, size: CircleLocationArtwork.size)
         let marker = try #require(nearby.entrance)
         guard case .marker(let position) = marker else {
@@ -180,7 +184,7 @@ struct CircleLocationTests {
 
         let farDoor = CGPoint(x: 30, y: 1_500)
         map.entrance = farDoor
-        let distant = CircleLocationFrame(map: map, showsHandle: true)
+        let distant = makeFrame(map: map, showsHandle: true)
         guard case .overview(let overview, let projection) = distant.entrance else {
             Issue.record("The distant entrance should be in the hall overview")
             return
@@ -190,7 +194,8 @@ struct CircleLocationTests {
         #expect(inset.contains(farDoor.applying(projection)))
         #expect(canvas.contains(distant.callout))
         #expect(overview.height < distant.callout.height)
-        #expect(distant.callout.width == original.callout.width + overview.width)
+        let mapWidth = overview.width - 2 * CircleLocationFrame.overviewInset
+        #expect(distant.callout.width == original.callout.width + mapWidth + CircleLocationFrame.padding)
         #expect(distant.entrance?.markerRect == nil)
         #expect(distant.target.size == original.target.size)
     }
@@ -206,8 +211,8 @@ struct CircleLocationTests {
             var map = original
             map.entrance = CGPoint(x: offset / 2, y: 700)
             for showsHandle in [false, true] {
-                let frame = CircleLocationFrame(map: map, showsHandle: showsHandle)
-                let plain = CircleLocationFrame(map: original, showsHandle: showsHandle)
+                let frame = makeFrame(map: map, showsHandle: showsHandle)
+                let plain = makeFrame(map: original, showsHandle: showsHandle)
                 guard case .overview(let size, let projection) = frame.entrance else {
                     Issue.record("Expected an overview for the distant entrance")
                     return
@@ -345,6 +350,11 @@ private extension CircleLocationTests {
         var unmapped = event
         unmapped.maps[0].spaces = []
         #expect(try await fetcher.circleLocation(for: selected, customEvent: unmapped, entrances: entrances) == nil)
+    }
+
+    private func makeFrame(map: CircleLocationMap, showsHandle: Bool) -> CircleLocationFrame {
+        let details = showsHandle ? CGSize(width: 424, height: 130) : CGSize(width: 284, height: 80)
+        return CircleLocationFrame(map: map, showsHandle: showsHandle, detailsSize: details)
     }
 
     func layout(

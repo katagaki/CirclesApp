@@ -1,9 +1,7 @@
 import SwiftUI
 
 struct CircleLocationCallout: View {
-    let location: CircleLocation
-    let date: Date
-    let handle: String?
+    let details: CircleLocationDetails
     let frame: CircleLocationFrame
 
     var body: some View {
@@ -14,49 +12,22 @@ struct CircleLocationCallout: View {
             RoundedRectangle(cornerRadius: CircleLocationPin.cornerRadius, style: .circular)
                 .stroke(.white, lineWidth: 2)
                 .frame(height: frame.callout.height)
-            HStack(spacing: 20) {
+            HStack(spacing: CircleLocationFrame.padding) {
                 details
-                    .padding(.horizontal, 8)
-                    .padding(.top, handle == nil ? 4 : 2)
+                    .frame(width: CircleLocationDetails.maxWidth, alignment: .leading)
+                    .frame(width: frame.detailsSize.width, alignment: .leading)
                 if case .overview(let size, let transform) = frame.entrance {
-                    CircleLocationOverview(map: location.map, transform: transform)
+                    CircleLocationOverview(map: details.location.map, transform: transform)
                         .frame(width: size.width, height: size.height)
+                        .padding(-CircleLocationFrame.overviewInset)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(width: frame.callout.width, height: frame.callout.height)
+            .padding(CircleLocationFrame.padding)
         }
         .frame(width: bubble.width, height: bubble.height)
         .compositingGroup()
         .shadow(color: CircleLocationArtwork.ink.opacity(0.2), radius: 10, y: 5)
         .shadow(color: CircleLocationArtwork.ink.opacity(0.12), radius: 2, y: 1)
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 7) {
-                CircleBlockPill(LocalizedStringKey(location.dayLabel(on: date)), size: .large)
-                    .layoutPriority(1)
-                CircleBlockPill(LocalizedStringKey(location.hall + " " + location.circle.spaceName), size: .large)
-                    .truncationMode(.head)
-            }
-            .dynamicTypeSize(.xxLarge)
-            .lineLimit(1)
-            .minimumScaleFactor(0.55)
-            Text(verbatim: location.circle.name)
-                .font(.system(size: 32, weight: .heavy))
-                .foregroundStyle(CircleLocationArtwork.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.45)
-                .multilineTextAlignment(.leading)
-                .frame(maxHeight: handle == nil ? 60 : 53, alignment: .leading)
-            if let handle {
-                Text(verbatim: "@\(handle)")
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(CircleLocationArtwork.ink.opacity(0.82))
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var gradient: MeshGradient {

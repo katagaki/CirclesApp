@@ -28,14 +28,16 @@ struct CircleLocationOverview: View {
         let label = context.resolve(Text("Location.Entrance")
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(CircleLocationArtwork.blue))
-        let inset = label.measure(in: size).width / 2 + 8
-        let center = CGPoint(x: min(max(point.x, inset), size.width - inset), y: size.height - 9)
+        let labelSize = label.measure(in: size)
+        let inset = CircleLocationFrame.overviewInset
+        let side = labelSize.width / 2 + inset
+        let bottom = CGPoint(x: min(max(point.x, side), size.width - side), y: size.height - inset)
         var leader = Path()
         leader.move(to: point)
-        leader.addLine(to: CGPoint(x: center.x, y: center.y - 9))
+        leader.addLine(to: CGPoint(x: bottom.x, y: bottom.y - labelSize.height))
         context.stroke(leader, with: .color(.white), lineWidth: 3)
         context.stroke(leader, with: .color(CircleLocationArtwork.blue), lineWidth: 1.5)
-        context.draw(label, at: center)
+        context.draw(label, at: bottom, anchor: .bottom)
         mark(point, color: CircleLocationArtwork.blue, radius: 3.5, context: context)
     }
 
