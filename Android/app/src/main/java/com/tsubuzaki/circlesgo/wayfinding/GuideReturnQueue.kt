@@ -11,7 +11,6 @@ data class GuideReturnQueue(
 ) {
     val isReturning: Boolean get() = currentPass.isNotEmpty()
     val pendingIDs: Set<Int> get() = pending.mapTo(mutableSetOf()) { it.id }
-    val order: Map<Int, Int> get() = currentPass.withIndex().associate { it.value.id to it.index }
 
     fun passed(step: RouteStep, stop: RouteStop, visited: Set<Int>): GuideReturnQueue {
         if (!step.isArrival) return this
@@ -26,11 +25,11 @@ data class GuideReturnQueue(
 
     fun begin(from: PlannedRoute) = copy(previousRoute = from, previousWasReturn = isReturning, currentPass = pending)
 
-    fun planned(route: PlannedRoute?, targets: Set<Int>?, isNewPass: Boolean): GuideReturnQueue {
+    fun planned(route: PlannedRoute?, targets: Set<Int>?, keepHistory: Boolean): GuideReturnQueue {
         val scheduled = route?.stops?.mapTo(mutableSetOf()) { it.id }.orEmpty()
         val missing = targets.orEmpty() - scheduled - pendingIDs
         return copy(
-            previousRoute = if (isNewPass) previousRoute else null,
+            previousRoute = if (keepHistory) previousRoute else null,
             pending = pending.filterNot { it.id in scheduled } + currentPass.filter { it.id in missing }
         )
     }

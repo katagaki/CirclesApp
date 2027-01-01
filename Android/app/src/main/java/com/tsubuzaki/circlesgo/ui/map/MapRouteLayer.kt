@@ -36,6 +36,7 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
     val passed = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     val ink = MaterialTheme.colorScheme.onSurface
     val route = navigator.route
+    val pending = navigator.returnQueue.pendingIDs
     val currentStop = if (navigator.isFinished) route?.stops?.size ?: 0 else navigator.currentStep?.stopIndex ?: 0
     val step = navigator.currentStep?.takeUnless { navigator.isFinished }
     val closureLines = navigator.closureLines
@@ -53,6 +54,7 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
 
             if (route != null) {
                 route.legs.forEachIndexed { index, leg ->
+                    if (route.stops.getOrNull(index)?.id in pending) return@forEachIndexed
                     drawPath(path(leg), if (index < currentStop) passed else accent.copy(alpha = 0.35f), style = round(lineWidth))
                 }
                 route.legs.getOrNull(currentStop)?.let { leg ->
@@ -99,7 +101,6 @@ fun MapRouteLayer(navigator: Navigator, spaceSize: Int, canvasWidth: Dp, canvasH
                 )
             }
         }
-        val pending = navigator.returnQueue.pendingIDs
         route?.stops?.forEachIndexed { index, stop ->
             if (stop.id in pending) return@forEachIndexed
             val size = spaceSize.dp * if (index == currentStop) 0.95f else 0.7f

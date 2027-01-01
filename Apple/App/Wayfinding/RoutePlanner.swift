@@ -4,7 +4,7 @@ nonisolated enum RoutePlanner {
 
     static func plan(
         map baseMap: WalkableMap, stops requests: [RouteStopRequest], origin: CGPoint?,
-        closures: [RouteClosure] = [], halls: [RouteHall] = []
+        closures: [RouteClosure] = [], halls: [RouteHall] = [], nearestFirst: Bool = false
     ) -> PlannedRoute? {
         let (blockedCells, closureLines) = seal(closures, in: baseMap)
         let map = baseMap.blocking(blockedCells)
@@ -36,33 +36,13 @@ nonisolated enum RoutePlanner {
         guard !candidates.isEmpty else { return nil }
 
         let originCell = origin.flatMap { map.nearestWalkable(to: map.cell(at: $0)) }
-        let candidateFields = candidates.map { pathfinder.costs(from: $0.cell) }
-
-        // A closure can cut a stop off entirely. Only the stops reachable from where the
-        // walk starts are kept; the rest are reported so the visitor knows why they vanished.
-        let reachCounts = candidates.indices.map { from in
-            candidates.indices.filter { candidateFields[from][map.index(candidates[$0].cell)].isFinite }.count
-        }
-        let hub = candidates.indices.max { reachCounts[$0] < reachCounts[$1] } ?? 0
-        let reachable: [Int] = candidates.indices.filter { index in
-            if let originCell { return candidateFields[index][map.index(originCell)].isFinite }
-            return candidateFields[hub][map.index(candidates[index].cell)].isFinite
-        }
-        let skippedSpaces = candidates.indices.filter { !reachable.contains($0) }.map { candidates[$0].request.spaceName }
-        let stops = reachable.map { candidates[$0] }
-        let fields = reachable.map { candidateFields[$0] }
-        guard !stops.isEmpty else {
-            return PlannedRoute(stops: [], legs: [], steps: [], origin: nil, closures: closureLines,
-                                outsidePaths: [], skippedSpaces: skippedSpaces)
-        }
-
-        let costs = stops.indices.map { from in
-            stops.indices.map { to in fields[from][map.index(stops[to].cell)] }
-        }
+        if nearestFirst { candidates.sort { $0.request.webCatalogID < $1.request.webCatalogID } }
         let (order, entrance) = order(
-            from: originCell, through: doors, in: map, fields: fields, costs: costs, ranks: stops.map(\.request.rank)
+            from: originCell, through: doors, pathfinder: pathfinder,
+            cells: candidates.map(\.cell), ranks: candidates.map(\.request.rank), nearestFirst: nearestFirst
         )
-
+        let scheduled = Set(order)
+        let skippedSpaces = candidates.indices.filter { !scheduled.contains($0) }.map { candidates[$0].request.spaceName }
         let narrator = RouteNarrator(map: map, doorName: doorName, outside: outside)
         var outsidePaths: [[CGPoint]] = []
         var plannedStops: [RouteStop] = []
@@ -77,7 +57,7 @@ nonisolated enum RoutePlanner {
         }
         pathfinder.wear = [Float](repeating: 0, count: map.walkable.count)
         for (position, index) in order.enumerated() {
-            let stop = stops[index]
+            let stop = candidates[index]
             let center = CGPoint(x: stop.request.spaceRect.midX, y: stop.request.spaceRect.midY)
             let addStop: (CGPoint) -> Void = { point in
                 plannedStops.append(RouteStop(
@@ -124,17 +104,33 @@ nonisolated enum RoutePlanner {
     }
 
     private static func order(
-        from originCell: GridPoint?, through doors: [RouteDoor], in map: WalkableMap,
-        fields: [[Float]], costs: [[Float]], ranks: [Int]
+        from originCell: GridPoint?, through doors: [RouteDoor], pathfinder: Pathfinder,
+        cells: [GridPoint], ranks: [Int], nearestFirst: Bool
     ) -> (order: [Int], entrance: RouteDoor?) {
+        if nearestFirst, let originCell {
+            return (pathfinder.nearestOrder(from: originCell, through: cells), nil)
+        }
+        let map = pathfinder.map
+        let candidateFields = cells.map { pathfinder.costs(from: $0) }
+        let reachable: [Int]
         if let originCell {
-            let startCosts = fields.map { $0[map.index(originCell)] }
-            return (StopOrderer.order(costs: costs, startCosts: startCosts, ranks: ranks), nil)
+            reachable = cells.indices.filter { candidateFields[$0][map.index(originCell)].isFinite }
+        } else {
+            let counts = candidateFields.map { field in cells.filter { field[map.index($0)].isFinite }.count }
+            let hub = cells.indices.max { counts[$0] < counts[$1] } ?? 0
+            reachable = cells.indices.filter { candidateFields[hub][map.index(cells[$0])].isFinite }
         }
-        if let best = bestEntrance(through: doors, in: map, fields: fields, costs: costs, ranks: ranks) {
-            return (best.order, best.door)
+        guard !reachable.isEmpty else { return ([], nil) }
+        let fields = reachable.map { candidateFields[$0] }
+        let costs = fields.map { field in reachable.map { field[map.index(cells[$0])] } }
+        let priorities = reachable.map { ranks[$0] }
+        if originCell == nil,
+           let best = bestEntrance(through: doors, in: map, fields: fields, costs: costs, ranks: priorities) {
+            return (best.order.map { reachable[$0] }, best.door)
         }
-        return (StopOrderer.order(costs: costs, startCosts: fields.map { _ in 0 }, ranks: ranks), nil)
+        let startCosts = fields.map { field in originCell.map { field[map.index($0)] } ?? 0 }
+        let order = StopOrderer.order(costs: costs, startCosts: startCosts, ranks: priorities)
+        return (order.map { reachable[$0] }, nil)
     }
 
     /// Without knowing where the visitor stands, they are taken to be outside the hall, so

@@ -60,6 +60,11 @@ struct OnHandLifecycle: ViewModifier {
             .onChange(of: guideSyncTrigger) {
                 Task { await pushGuideUpdate() }
             }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave, object: modelContext)) { _ in
+                guard navigator.currentStep?.isArrival == true, OnHandSync.shared.isWatchReachable,
+                      lastBuiltPayload?.guide?.isVisited != navigator.currentStopIsVisited else { return }
+                Task { await pushGuideUpdate() }
+            }
     }
 
     func pushPayload() async {
@@ -218,8 +223,8 @@ struct OnHandLifecycle: ViewModifier {
             item.status = item.status.next
             BuysDatabase.shared.updateItem(item, eventNumber: eventNumber)
             await pushPayload()
-        case .guideNext:
-            navigator.skip(database: database)
+        case .guideNext, .guideSkip:
+            navigator.next(database: database, confirmingSkip: intent.kind == .guideSkip ? intent.circleID : nil)
         case .guideCircleBack:
             navigator.circleBack(database: database)
         case .guidePrevious:

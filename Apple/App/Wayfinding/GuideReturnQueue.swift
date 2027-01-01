@@ -8,9 +8,6 @@ nonisolated struct GuideReturnQueue: Codable, Sendable {
 
     var isReturning: Bool { !currentPass.isEmpty }
     var pendingIDs: Set<Int> { Set(pending.map(\.id)) }
-    var order: [Int: Int] {
-        Dictionary(currentPass.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: min)
-    }
 
     mutating func passed(_ step: RouteStep, stop: RouteStop, visited: Set<Int>) {
         guard step.isArrival else { return }
@@ -34,8 +31,8 @@ nonisolated struct GuideReturnQueue: Codable, Sendable {
         currentPass = pending
     }
 
-    mutating func planned(_ route: PlannedRoute?, targets: Set<Int>?, isNewPass: Bool) {
-        if !isNewPass { previousRoute = nil }
+    mutating func planned(_ route: PlannedRoute?, targets: Set<Int>?, keepHistory: Bool) {
+        if !keepHistory { previousRoute = nil }
         let scheduled = Set(route?.stops.map(\.id) ?? [])
         pending.removeAll { scheduled.contains($0.id) }
         guard isReturning, let targets else { return }

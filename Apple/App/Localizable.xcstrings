@@ -27928,31 +27928,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on Visited at each stop. Tap Next with Visited off to save it for the end of the route. You can also use the Lock Screen controls."
+            "value": "Turn on Visited at each stop. To come back later, leave it off, tap Next, then tap Skip. You can also use the Lock Screen controls."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "訪問したら「訪問済み」をオンにします。オフのまま「次へ」で進むと、最後にもう一度案内します。ロック画面からも操作できます。"
+            "value": "訪問したら「訪問済み」をオンにします。あとで回るときは、オフのまま「次へ」をタップし、「スキップ」を選びます。ロック画面からも操作できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "방문한 곳에서는 ‘방문 완료’를 켜세요. 켜지 않고 ‘다음’을 누르면 경로 마지막에 다시 안내합니다. 잠금 화면에서도 조작할 수 있습니다."
+            "value": "방문한 곳에서는 ‘방문 완료’를 켜세요. 나중에 방문하려면 끈 상태로 ‘다음’을 누른 뒤 ‘건너뛰기’를 선택하세요. 잠금 화면에서도 조작할 수 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "到访后打开“已到访”。如果未打开就轻点“下一步”，导航会在路线最后带你回来。也可在锁定屏幕上操作。"
+            "value": "到访后打开“已到访”。若要稍后再来，请保持关闭，轻点“下一步”，再轻点“跳过”。也可在锁定屏幕上操作。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "到訪後開啟「已到訪」。若未開啟就點一下「下一步」，導覽會在路線最後帶你回來。也可在鎖定畫面上操作。"
+            "value": "到訪後開啟「已到訪」。若要稍後再來，請保持關閉，點一下「下一步」，再點一下「略過」。也可在鎖定畫面上操作。"
           }
         }
       }
@@ -28343,70 +28343,36 @@
         }
       }
     },
-    "Route.Return.Active": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Circling back"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "スキップした場所へ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "건너뛴 곳으로 돌아가는 중"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在返回跳过的地点"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在返回略過的地點"
-          }
-        }
-      }
-    },
     "Route.Return.Complete": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’ve visited all the stops you skipped."
+            "value": "You’ve visited every stop on this route."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スキップした場所もすべて回りました。"
+            "value": "このルートのすべての場所を回りました。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "건너뛴 곳까지 모두 방문했습니다."
+            "value": "이 경로의 모든 곳을 방문했습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已到访所有跳过的地点。"
+            "value": "已到访此路线上的所有地点。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已到訪所有略過的地點。"
+            "value": "已到訪這條路線上的所有地點。"
           }
         }
       }
@@ -28475,40 +28441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "稍後前往 · %@"
-          }
-        }
-      }
-    },
-    "Route.Return.Progress.%lld.%lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Return %1$lld/%2$lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再案内 %1$lld/%2$lld"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "재방문 %1$lld/%2$lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "返回 %1$lld/%2$lld"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "返回 %1$lld/%2$lld"
           }
         }
       }
@@ -28750,6 +28682,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "略過"
+          }
+        }
+      }
+    },
+    "Route.Skip.Message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide will save this stop for later."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで回る場所に追加します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 방문할 수 있도록 이곳을 저장합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导航会保存此地点，方便稍后返回。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導航會儲存此地點，方便稍後返回。"
+          }
+        }
+      }
+    },
+    "Route.Skip.Title.%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip %@?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@をスキップしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 건너뛸까요?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过%@吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要略過%@嗎？"
           }
         }
       }

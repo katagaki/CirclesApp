@@ -16,27 +16,28 @@ data class RouteGuidance(
     }
 }
 
-fun PlannedRoute.guidance(index: Int, halls: List<RouteHall>, approach: RouteStep? = null): RouteGuidance? {
+fun PlannedRoute.guidance(index: Int, halls: List<RouteHall>, previousRoute: PlannedRoute? = null): RouteGuidance? {
     val step = steps.getOrNull(index) ?: return null
     val stop = stops.getOrNull(step.stopIndex) ?: return null
     val areas = if (stop.isCorporate) emptyList() else halls
     return RouteGuidance(
-        step, stop, turnsBack(index, approach), hallMove(index, areas),
+        step, stop, turnsBack(index, previousRoute), hallMove(index, areas),
         stop.hallName(areas)
     )
 }
 
-private fun PlannedRoute.turnsBack(index: Int, approach: RouteStep?): Boolean {
+private fun PlannedRoute.turnsBack(index: Int, previousRoute: PlannedRoute?): Boolean {
     val step = steps[index]
     val start = step.path.firstOrNull() ?: return false
     val end = step.path.last()
     if (step.isStart || start == end) return false
     for (i in index - 1 downTo -1) {
-        val previous = steps.getOrNull(i) ?: approach ?: return false
-        if (previous.action !is RouteAction.Arrive || (i >= 0 && previous.stopIndex == step.stopIndex) ||
-            previous.path.lastOrNull() != start) return false
-        val from = previous.path.first()
+        val previous = steps.getOrNull(i)
+            ?: previousRoute?.steps?.lastOrNull { it.path.firstOrNull() != start } ?: return false
+        if (previous.action !is RouteAction.Arrive || (i >= 0 && previous.stopIndex == step.stopIndex)) return false
+        val from = previous.path.firstOrNull() ?: return false
         if (from == start) continue
+        if (previous.path.last() != start) return false
         val incoming = RoutePoint(start.x - from.x, start.y - from.y)
         val outgoing = RoutePoint(end.x - start.x, end.y - start.y)
         val dot = incoming.x * outgoing.x + incoming.y * outgoing.y

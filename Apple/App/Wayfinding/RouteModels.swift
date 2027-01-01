@@ -145,4 +145,23 @@ nonisolated struct PlannedRoute: Sendable, Hashable, Codable {
     let closures: [RouteClosureLine]
     let outsidePaths: [[CGPoint]]
     let skippedSpaces: [String]
+
+    func continuing(after index: Int, with remainder: PlannedRoute) -> PlannedRoute {
+        let stopCount = steps[index].stopIndex + 1
+        let history = steps.prefix(index + 1)
+        let following = remainder.steps.map {
+            RouteStep(id: history.count + $0.id, stopIndex: stopCount + $0.stopIndex,
+                      blocks: $0.blocks, action: $0.action, path: $0.path)
+        }
+        let crossings = history.compactMap { step -> [CGPoint]? in
+            if case .enter = step.action { return step.path }
+            return nil
+        }
+        return PlannedRoute(
+            stops: stops.prefix(stopCount) + remainder.stops, legs: legs.prefix(stopCount) + remainder.legs,
+            steps: history + following, origin: origin, closures: remainder.closures,
+            outsidePaths: crossings + remainder.outsidePaths,
+            skippedSpaces: skippedSpaces + remainder.skippedSpaces.filter { !skippedSpaces.contains($0) }
+        )
+    }
 }

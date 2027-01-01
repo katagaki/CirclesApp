@@ -11,16 +11,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.state.Navigator
 
@@ -53,10 +58,32 @@ fun NaviStepToolbar(navigator: Navigator) {
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.route_previous))
         }
-        FilledTonalButton(onClick = { navigator.skip() }, enabled = isOnStep) {
+        FilledTonalButton(onClick = { navigator.next() }, enabled = isOnStep) {
             Text(stringResource(R.string.route_next))
             Spacer(modifier = Modifier.width(4.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
         }
+    }
+    navigator.skipCandidate?.let { stop ->
+        AlertDialog(
+            onDismissRequest = navigator::cancelSkip,
+            title = {
+                Text(
+                    stringResource(R.string.route_skip_title, stop.spaceName),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineBreak = LineBreak.Heading)
+                )
+            },
+            text = { Text(stringResource(R.string.route_skip_message)) },
+            confirmButton = {
+                TextButton(onClick = { navigator.next(confirmingSkip = stop) }) {
+                    Text(stringResource(R.string.route_skip))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = navigator::cancelSkip) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }

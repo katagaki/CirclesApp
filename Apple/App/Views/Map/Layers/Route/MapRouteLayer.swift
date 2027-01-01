@@ -19,12 +19,15 @@ struct MapRouteLayer: View {
         ZStack(alignment: .topLeading) {
             if let route = navigator.route {
                 let currentStop = navigator.isFinished ? route.stops.count : (navigator.currentStep?.stopIndex ?? 0)
+                let pending = navigator.returnQueue.pendingIDs
                 ForEach(Array(route.legs.enumerated()), id: \.offset) { index, leg in
-                    polyline(leg)
-                        .stroke(
-                            index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                        )
+                    if route.stops.indices.contains(index), !pending.contains(route.stops[index].id) {
+                        polyline(leg)
+                            .stroke(
+                                index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
+                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                            )
+                    }
                 }
                 if route.legs.indices.contains(currentStop) {
                     polyline(route.legs[currentStop])
@@ -56,7 +59,6 @@ struct MapRouteLayer: View {
                         style: StrokeStyle(lineWidth: lineWidth * 0.7, lineCap: .round, lineJoin: .round)
                     )
                 }
-                let pending = navigator.returnQueue.pendingIDs
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
                     if !pending.contains(stop.id) {
                         MapRouteStopBadge(

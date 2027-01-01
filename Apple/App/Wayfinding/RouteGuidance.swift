@@ -15,27 +15,29 @@ nonisolated struct RouteGuidance {
 }
 
 extension PlannedRoute {
-    func guidance(at index: Int, halls: [RouteHall], approach: RouteStep? = nil) -> RouteGuidance? {
+    func guidance(at index: Int, halls: [RouteHall], previousRoute: PlannedRoute? = nil) -> RouteGuidance? {
         guard steps.indices.contains(index) else { return nil }
         let step = steps[index]
         guard stops.indices.contains(step.stopIndex) else { return nil }
         let stop = stops[step.stopIndex]
         let areas = stop.isCorporate ? [] : halls
         return RouteGuidance(
-            step: step, stop: stop, turnsBack: turnsBack(at: index, approach: approach),
+            step: step, stop: stop, turnsBack: turnsBack(at: index, previousRoute: previousRoute),
             hallMove: hallMove(at: index, halls: areas),
             stopHall: stop.hallName(in: areas)
         )
     }
 
-    private func turnsBack(at index: Int, approach: RouteStep?) -> Bool {
+    private func turnsBack(at index: Int, previousRoute: PlannedRoute?) -> Bool {
         let step = steps[index]
         guard !step.isStart, let start = step.path.first, let end = step.path.last, start != end else { return false }
         for offset in stride(from: index - 1, through: -1, by: -1) {
-            guard let previous = offset < 0 ? approach : steps[offset],
+            let prior = offset < 0 ? previousRoute?.steps.last { $0.path.first != start } : steps[offset]
+            guard let previous = prior,
                   case .arrive = previous.action, offset < 0 || previous.stopIndex != step.stopIndex,
-                  previous.path.last == start, let from = previous.path.first else { return false }
+                  let from = previous.path.first else { return false }
             if from == start { continue }
+            guard previous.path.last == start else { return false }
             let incoming = CGPoint(x: start.x - from.x, y: start.y - from.y)
             let outgoing = CGPoint(x: end.x - start.x, y: end.y - start.y)
             let dot = incoming.x * outgoing.x + incoming.y * outgoing.y

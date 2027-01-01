@@ -87,6 +87,7 @@ struct OnHandGuide: Codable, Sendable, Equatable, Hashable {
     var stopNumber: Int
     var stopCount: Int
     var isArriving: Bool
+    var isVisited: Bool = false
     var canReportBlocked: Bool
     var isPlanning: Bool
     var isTrapped: Bool
@@ -118,6 +119,7 @@ extension OnHandGuide {
         stopNumber = try container.decode(Int.self, forKey: .stopNumber)
         stopCount = try container.decode(Int.self, forKey: .stopCount)
         isArriving = try container.decode(Bool.self, forKey: .isArriving)
+        isVisited = try container.decodeIfPresent(Bool.self, forKey: .isVisited) ?? false
         canReportBlocked = try container.decode(Bool.self, forKey: .canReportBlocked)
         isPlanning = try container.decode(Bool.self, forKey: .isPlanning)
         isTrapped = try container.decode(Bool.self, forKey: .isTrapped)
@@ -164,6 +166,7 @@ struct OnHandIntent: Codable, Sendable, Equatable {
         case toggleVisited
         case cycleBuyItem
         case guideNext
+        case guideSkip
         case guideCircleBack
         case guidePrevious
         case guideMarkVisited

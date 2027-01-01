@@ -11,7 +11,23 @@ nonisolated struct Pathfinder {
     /// a parallel aisle when one is about as short instead of retracing the same stretch.
     var wear: [Float] = []
 
-    func costs(from start: GridPoint) -> [Float] {
+    func nearestOrder(from start: GridPoint, through stops: [GridPoint]) -> [Int] {
+        var remaining = Array(stops.indices)
+        var order: [Int] = []
+        var current = start
+        while !remaining.isEmpty {
+            let targets = Set(remaining.map { map.index(stops[$0]) })
+            let field = costs(from: current, untilReaching: targets)
+            guard let next = remaining.min(by: { field[map.index(stops[$0])] < field[map.index(stops[$1])] }),
+                  field[map.index(stops[next])].isFinite else { break }
+            order.append(next)
+            remaining.removeAll { $0 == next }
+            current = stops[next]
+        }
+        return order
+    }
+
+    func costs(from start: GridPoint, untilReaching targets: Set<Int>? = nil) -> [Float] {
         var cost = [Float](repeating: .infinity, count: map.walkable.count)
         guard map.isWalkable(start) else { return cost }
         var heap = MinHeap()
@@ -19,6 +35,7 @@ nonisolated struct Pathfinder {
         heap.push(0, map.index(start))
         while let (current, index) = heap.pop() {
             guard current <= cost[index] else { continue }
+            if targets?.contains(index) == true { break }
             let row = index / map.columns
             let column = index % map.columns
             for (dy, dx) in Self.directions {

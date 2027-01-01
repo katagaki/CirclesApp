@@ -17,9 +17,7 @@ extension Navigator {
             stopSpace: currentStop.spaceName,
             stopName: currentStop.name,
             circleID: currentStop.circleID,
-            progress: returnQueue.isReturning
-                ? String(localized: "Route.Return.Progress.\(currentStep.stopIndex + 1).\(route.stops.count)")
-                : String(localized: "Route.Stop.\(currentStep.stopIndex + 1).\(route.stops.count)"),
+            progress: String(localized: "Route.Stop.\(currentStep.stopIndex + 1).\(route.stops.count)"),
             stopNumber: currentStep.stopIndex + 1,
             stopCount: route.stops.count,
             isArriving: currentStep.isArrival,
@@ -77,11 +75,13 @@ extension Navigator {
 
     func connectActivityButtons(database: Database) {
         RouteIntentBridge.handler = { [weak self] isForward in
-            if isForward {
-                self?.skip(database: database)
-            } else {
-                self?.previous(database: database)
+            guard let self else { return false }
+            if !isForward {
+                previous(database: database)
+                return false
             }
+            next(database: database)
+            return isSkipAlertPresented
         }
         RouteIntentBridge.visitedHandler = { [weak self] in
             self?.markVisitedAndContinue(database: database)

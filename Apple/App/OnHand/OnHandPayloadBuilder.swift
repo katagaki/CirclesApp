@@ -155,6 +155,7 @@ enum OnHandPayloadBuilder {
         let guidance = navigator.currentGuidance
         let step = guidance?.step
         let stop = guidance?.stop
+        let isVisited = navigator.currentStopIsVisited
 
         let circleID = stop?.circleID ?? 0
         let buysEntryID = isCorporate ? BuysDatabase.corporateEntryID(for: circleID) : circleID
@@ -245,6 +246,7 @@ enum OnHandPayloadBuilder {
             stopNumber: step.map { $0.stopIndex + 1 } ?? 0,
             stopCount: route?.stops.count ?? 0,
             isArriving: step?.isArrival ?? false,
+            isVisited: isVisited,
             canReportBlocked: navigator.canReportBlocked,
             isPlanning: navigator.isPlanning,
             isTrapped: navigator.isTrapped,

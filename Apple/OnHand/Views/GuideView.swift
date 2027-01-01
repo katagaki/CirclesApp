@@ -10,6 +10,7 @@ struct GuideView: View {
     @Environment(\.isLuminanceReduced) var isLuminanceReduced
 
     @State var isMenuPresented: Bool = false
+    @State var isSkipAlertPresented = false
 
     var guide: OnHandGuide? {
         store.payload.guide
@@ -52,6 +53,21 @@ struct GuideView: View {
                     Image(systemName: "ellipsis")
                 }
             }
+        }
+        .alert(
+            Text("Route.Skip.Title.\(guide?.stopSpace ?? "")"),
+            isPresented: $isSkipAlertPresented,
+            presenting: guide
+        ) { stop in
+            Button("Route.Skip") {
+                store.guideSkip(stop.circleID)
+            }
+            Button(role: .cancel) {}
+        } message: { _ in
+            Text("Route.Skip.Message")
+        }
+        .onChange(of: guide?.circleID) {
+            isSkipAlertPresented = false
         }
         .sheet(isPresented: $isMenuPresented) {
             NavigationStack {
@@ -280,7 +296,11 @@ struct GuideView: View {
                     .glassEffect(.regular.interactive(), in: .capsule)
 
                     Button {
-                        store.guideNext()
+                        if guide.isArriving && !guide.isVisited {
+                            isSkipAlertPresented = true
+                        } else {
+                            store.guideNext()
+                        }
                     } label: {
                         actionLabel("chevron.forward")
                     }

@@ -29,9 +29,21 @@ struct NaviStepToolbar: ToolbarContent {
                 "Route.Next",
                 systemImage: "chevron.forward"
             ) {
-                navigator.skip(database: database)
+                navigator.next(database: database)
             }
             .disabled(!isOnStep)
+            .alert(
+                Text("Route.Skip.Title.\(navigator.currentStop?.spaceName ?? "")"),
+                isPresented: Bindable(navigator).isSkipAlertPresented,
+                presenting: navigator.currentStop
+            ) { stop in
+                Button("Route.Skip") {
+                    navigator.next(database: database, confirmingSkip: stop.circleID)
+                }
+                Button(role: .cancel) {}
+            } message: { _ in
+                Text("Route.Skip.Message")
+            }
         }
     }
 }
