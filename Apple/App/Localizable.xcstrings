@@ -19690,6 +19690,41 @@
         }
       }
     },
+    "Navi.Finished.SavedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of route"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お疲れ様でした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수고하셨습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辛苦了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辛苦了"
+          }
+        }
+      }
+    },
     "Navi.Finished.Title": {
       "extractionState": "manual",
       "localizations": {
@@ -28377,6 +28412,52 @@
         }
       }
     },
+    "Route.Return.Count.%lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stop saved"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stops saved"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後で回る %lld件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 방문 %lld곳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后前往 %lld 处"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後前往 %lld 處"
+          }
+        }
+      }
+    },
     "Route.Return.EndWarning": {
       "localizations": {
         "en": {
@@ -28388,7 +28469,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ナビを終了すると、あとで回る場所のリストが消去されます。"
+            "value": "ナビを終了すると「後で回る」のリストが消去されます。"
           }
         },
         "ko": {
@@ -28422,7 +28503,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あとで回る · %@"
+            "value": "後で回る · %@"
           }
         },
         "ko": {
@@ -28479,40 +28560,6 @@
         }
       }
     },
-    "Route.Return.Title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved for Later"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あとで回る場所"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "나중에 방문할 곳"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍后前往的地点"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍後前往的地點"
-          }
-        }
-      }
-    },
     "Route.Return.Unavailable": {
       "localizations": {
         "en": {
@@ -28524,7 +28571,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ルートが見つかりませんでした。あとで回る場所は保存されています。"
+            "value": "ルートが見つかりませんでした。「後で回る」のリストは保存されています。"
           }
         },
         "ko": {

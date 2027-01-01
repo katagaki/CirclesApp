@@ -9,8 +9,6 @@ struct NaviActiveRoute: View {
             Group {
                 if navigator.isPlanning {
                     NaviPlanningCard()
-                } else if navigator.canCircleBack {
-                    NaviReturnCard()
                 } else if navigator.isFinished {
                     NaviFinishedCard()
                 } else if navigator.isTrapped {

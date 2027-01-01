@@ -77,7 +77,6 @@ struct GuideView: View {
     }
 
     func backgroundTint(for guide: OnHandGuide) -> Color {
-        if guide.canCircleBack { return .accentColor }
         if guide.isFinished { return .green }
         if guide.isTrapped { return .orange }
         return OnHandColor(value: guide.colorValue).background
@@ -210,25 +209,27 @@ struct GuideView: View {
                         .lineLimit(3)
                 }
                 .frame(maxWidth: .infinity)
-            } else if guide.canCircleBack {
-                VStack(spacing: 6.0) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.tint)
-                    Text("OnHand.Guide.Saved")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
             } else {
                 VStack(spacing: 6.0) {
-                    Image(systemName: "flag.checkered")
-                        .font(.title2.weight(.bold))
+                    let flag = Image(systemName: "flag.checkered")
                         .foregroundStyle(.green)
-                    Text("OnHand.Guide.Finished")
+                        .accessibilityHidden(true)
+                    if guide.canCircleBack {
+                        HStack(spacing: 5) {
+                            flag
+                            Text("OnHand.Guide.SavedTitle")
+                        }
                         .font(.headline)
-                        .multilineTextAlignment(.center)
+                        Label("OnHand.Guide.Saved", systemImage: "arrow.counterclockwise")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        flag.font(.title2.weight(.bold))
+                        Text("OnHand.Guide.Finished")
+                            .font(.headline)
+                    }
                 }
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             }
 

@@ -411,7 +411,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あとで回る場所"
+            "value" : "後で回る"
           }
         },
         "ko" : {
@@ -430,6 +430,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "稍後前往的地點"
+          }
+        }
+      }
+    },
+    "OnHand.Guide.SavedTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End of route"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お疲れ様でした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수고하셨습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辛苦了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辛苦了"
           }
         }
       }
