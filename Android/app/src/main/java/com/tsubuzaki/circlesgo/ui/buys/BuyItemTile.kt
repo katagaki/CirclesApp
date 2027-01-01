@@ -36,7 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,7 +84,7 @@ fun BuyItemTile(
     modifier: Modifier = Modifier,
     note: String? = null,
     isHighlighted: Boolean = false,
-    onPhotoTap: () -> Unit = onTap,
+    onPhotoTap: (() -> Unit)? = null,
     accessory: @Composable BoxScope.() -> Unit = {}
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -91,9 +93,24 @@ fun BuyItemTile(
     val dim by animateFloatAsState(if (isPending) 0f else 0.3f, label = "dim")
     val decoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None
 
+    var isViewingPhoto by remember { mutableStateOf(false) }
+
+    if (isViewingPhoto && photo != null) {
+        BuyPhotoViewer(photo, name) { isViewingPhoto = false }
+    }
+
     Column(modifier = modifier.fillMaxWidth().clickable(onClick = onTap)) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            BuyPhoto(photo, Modifier.fillMaxSize().clickable(onClick = onPhotoTap))
+            BuyPhoto(
+                photo,
+                Modifier.fillMaxSize().clickable {
+                    when {
+                        onPhotoTap != null -> onPhotoTap()
+                        photo != null -> isViewingPhoto = true
+                        else -> onTap()
+                    }
+                }
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -107,7 +124,10 @@ fun BuyItemTile(
                         .border(2.dp, MaterialTheme.colorScheme.primary, shape)
                 )
             }
-            BuyStatusBadge(status, Modifier.align(Alignment.TopStart).padding(6.dp))
+            BuyStatusBadge(
+                status,
+                Modifier.align(Alignment.TopStart).clickable(onClick = onTap).padding(6.dp)
+            )
             Box(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
                 accessory()
             }

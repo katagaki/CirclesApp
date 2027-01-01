@@ -220,9 +220,7 @@ internal fun SharedBuyTile(session: SharedBuysSession, item: SharedBuyItem) {
         note = note,
         isHighlighted = isMine,
         onTap = { session.cycle(item) },
-        onPhotoTap = {
-            if (send?.isFailed == true) session.retryImage(item) else session.cycle(item)
-        },
+        onPhotoTap = if (send?.isFailed == true) ({ session.retryImage(item) }) else null,
         accessory = {
             item.assignee?.let { session.members[it] }?.let { MemberInitial(nickname = it) }
         }
