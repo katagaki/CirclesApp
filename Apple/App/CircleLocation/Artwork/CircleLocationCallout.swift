@@ -12,7 +12,7 @@ struct CircleLocationCallout: View {
             CircleLocationPin(frame: frame)
                 .fill(gradient)
             RoundedRectangle(cornerRadius: CircleLocationPin.cornerRadius, style: .circular)
-                .stroke(.white, lineWidth: 4.5)
+                .stroke(.white, lineWidth: 2)
                 .frame(height: frame.callout.height)
             HStack(spacing: 20) {
                 details
@@ -33,7 +33,7 @@ struct CircleLocationCallout: View {
     }
 
     private var details: some View {
-        VStack(spacing: 9) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 7) {
                 CircleBlockPill(LocalizedStringKey(location.dayLabel(on: date)), size: .large)
                     .layoutPriority(1)
@@ -48,8 +48,8 @@ struct CircleLocationCallout: View {
                 .foregroundStyle(CircleLocationArtwork.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.45)
-                .multilineTextAlignment(.center)
-                .frame(maxHeight: handle == nil ? 60 : 53)
+                .multilineTextAlignment(.leading)
+                .frame(maxHeight: handle == nil ? 60 : 53, alignment: .leading)
             if let handle {
                 Text(verbatim: "@\(handle)")
                     .font(.system(size: 21, weight: .semibold))
