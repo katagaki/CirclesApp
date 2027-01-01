@@ -35,7 +35,8 @@ struct MapRouteLayer: View {
                             lineWidth * 0.9, dash: [lineWidth * 0.3, lineWidth * 1.2]
                         ))
                 }
-                if route.legs.indices.contains(currentStop) {
+                if route.legs.indices.contains(currentStop),
+                   let stop = navigator.currentStop, !pending.contains(stop.id) {
                     let leg = route.legs[currentStop]
                     let activeWidth = navigator.activePlanningSpaceSize * 0.28
                     let line = polyline(leg)
