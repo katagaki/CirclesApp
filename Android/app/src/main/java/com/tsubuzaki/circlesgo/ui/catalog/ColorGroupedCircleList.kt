@@ -31,7 +31,8 @@ fun ColorGroupedCircleList(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             for (color in WebCatalogColor.entries) {
-                val circles = groups[color.value.toString()] ?: continue
+                val circles = groups[color.value.toString()]
+                if (circles.isNullOrEmpty()) continue
                 if (color == WebCatalogColor.UNCOLORED) {
                     item(key = "uncolored_notice", contentType = "notice") {
                         WebCatalogFavoriteNotice()

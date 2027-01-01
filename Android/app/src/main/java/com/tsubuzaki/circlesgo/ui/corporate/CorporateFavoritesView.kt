@@ -38,10 +38,12 @@ fun CorporateFavoritesView(
     val favorites by corporate.favorites.collectAsState()
     val visits by corporate.visits.collectAsState()
     val gridSize by selections.gridSize.collectAsState()
+    val isGroupedByColor by selections.favoritesGroupByColor.collectAsState()
+    val visitedBoothIDs = remember(visits, eventNumber) { corporate.visitedBoothIDs(eventNumber) }
     val favoriteColors = remember(favorites, eventNumber) { corporate.favoriteColors(eventNumber) }
     val favoriteBooths = remember(booths, favoriteColors) {
         booths.filter { it.id in favoriteColors }
-            .sortedWith(compareBy({ favoriteColors[it.id]?.value ?: 0 }, { it.boothNumber }))
+            .sortedBy { it.boothNumber }
     }
 
     if (favoriteBooths.isEmpty()) {
@@ -67,12 +69,23 @@ fun CorporateFavoritesView(
         return
     }
 
-    CorporateGrid(
-        booths = favoriteBooths,
-        database = database,
-        gridSize = gridSize,
-        favoriteColors = favoriteColors,
-        visitedBoothIDs = remember(visits, eventNumber) { corporate.visitedBoothIDs(eventNumber) },
-        onSelect = { unifier.showCorporateDetail(it) }
-    )
+    if (isGroupedByColor) {
+        ColorGroupedCorporateGrid(
+            booths = favoriteBooths,
+            database = database,
+            gridSize = gridSize,
+            favoriteColors = favoriteColors,
+            visitedBoothIDs = visitedBoothIDs,
+            onSelect = { unifier.showCorporateDetail(it) }
+        )
+    } else {
+        CorporateGrid(
+            booths = favoriteBooths,
+            database = database,
+            gridSize = gridSize,
+            favoriteColors = favoriteColors,
+            visitedBoothIDs = visitedBoothIDs,
+            onSelect = { unifier.showCorporateDetail(it) }
+        )
+    }
 }

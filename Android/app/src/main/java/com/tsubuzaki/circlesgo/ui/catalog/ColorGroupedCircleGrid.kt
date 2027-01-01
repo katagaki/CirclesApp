@@ -3,6 +3,7 @@ package com.tsubuzaki.circlesgo.ui.catalog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,10 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
@@ -25,6 +24,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -56,45 +56,55 @@ fun ColorGroupedCircleGrid(
         GridDisplayMode.SMALL -> 48.dp
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize),
-            modifier = Modifier
-                .fillMaxSize(),
-            contentPadding = PaddingValues(bottom = FloatingToolbarDefaults.ScreenOffset),
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columns = (maxWidth / minSize).toInt().coerceAtLeast(1)
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = FloatingToolbarDefaults.ScreenOffset)
         ) {
             for (color in WebCatalogColor.entries) {
-                val circles = groups[color.value.toString()] ?: continue
+                val circles = groups[color.value.toString()]
+                if (circles.isNullOrEmpty()) continue
                 if (color == WebCatalogColor.UNCOLORED) {
-                    item(
-                        key = "uncolored_notice",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "notice"
-                    ) {
+                    item(key = "uncolored_notice", contentType = "notice") {
                         WebCatalogFavoriteNotice()
                     }
                 }
                 items(
-                    items = circles,
-                    key = { circle -> circle.id },
-                    contentType = { "circle" }
-                ) { circle ->
-                    Box(
+                    items = circles.chunked(columns),
+                    key = { row -> row.first().id },
+                    contentType = { "circles" }
+                ) { row ->
+                    Row(
                         modifier = Modifier
-                            .padding(0.5.dp)
+                            .fillMaxWidth()
                             .background(color.backgroundColor().copy(alpha = 0.15f))
-                            .clickable { onSelect(circle) }
                     ) {
-                        CircleCutImage(
-                            circle = circle,
-                            database = database,
-                            favorites = favorites,
-                            displayMode = displayMode,
-                            showSpaceName = showSpaceName,
-                            showDay = showDay,
-                            isPrivacyMode = isPrivacyMode,
-                            showWebCuts = showWebCuts
-                        )
+                        for (circle in row) {
+                            key(circle.id) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(0.5.dp)
+                                        .clickable { onSelect(circle) }
+                                ) {
+                                    CircleCutImage(
+                                        circle = circle,
+                                        database = database,
+                                        favorites = favorites,
+                                        displayMode = displayMode,
+                                        showSpaceName = showSpaceName,
+                                        showDay = showDay,
+                                        isPrivacyMode = isPrivacyMode,
+                                        showWebCuts = showWebCuts
+                                    )
+                                }
+                            }
+                        }
+                        if (row.size < columns) {
+                            Spacer(modifier = Modifier.weight((columns - row.size).toFloat()))
+                        }
                     }
                 }
             }
