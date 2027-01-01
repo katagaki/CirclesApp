@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CircleLocationDetails: View {
-    static let maxWidth: CGFloat = 424
+    nonisolated static let maxWidth: CGFloat = 424
 
     let location: CircleLocation
     let date: Date
@@ -18,13 +18,16 @@ struct CircleLocationDetails: View {
             .dynamicTypeSize(.xxLarge)
             .lineLimit(1)
             .minimumScaleFactor(0.55)
-            Text(verbatim: location.circle.name)
+            Text(verbatim: location.circle.name.split(whereSeparator: \.isNewline).joined(separator: " "))
                 .font(.system(size: 32, weight: .heavy))
                 .foregroundStyle(CircleLocationArtwork.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.45)
-                .multilineTextAlignment(.leading)
-                .frame(maxHeight: handle == nil ? 60 : 53, alignment: .leading)
+                .fixedSize()
+                .visualEffect { content, geometry in
+                    let scale = min(1, Self.maxWidth / max(1, geometry.size.width))
+                    return content.scaleEffect(x: scale, y: 1, anchor: .leading)
+                }
+                .frame(maxWidth: Self.maxWidth, alignment: .leading)
+                .fixedSize()
             if let handle {
                 Text(verbatim: "@\(handle)")
                     .font(.system(size: 21, weight: .semibold))

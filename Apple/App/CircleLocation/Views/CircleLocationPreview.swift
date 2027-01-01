@@ -1,6 +1,9 @@
+import AXiS
 import SwiftUI
 
 struct CircleLocationPreview: View {
+    @Environment(Database.self) private var database
+
     let circle: CircleSummary
     let customEvent: CustomEvent?
     let fetcher: DataFetcher
@@ -10,7 +13,7 @@ struct CircleLocationPreview: View {
 
     private enum Preview {
         case loading
-        case ready(CircleLocation)
+        case ready(CircleLocation, UIImage?)
         case missing
         case failed
     }
@@ -18,8 +21,8 @@ struct CircleLocationPreview: View {
     var body: some View {
         Group {
             switch preview {
-            case .ready(let location):
-                CircleLocationEditor(location: location, canEditDate: customEvent != nil)
+            case .ready(let location, let cut):
+                CircleLocationEditor(location: location, cut: cut, canEditDate: customEvent != nil)
             case .missing:
                 ContentUnavailableView("Location.NoSpace", systemImage: "mappin.slash")
             case .failed:
@@ -38,7 +41,13 @@ struct CircleLocationPreview: View {
                 for: circle, customEvent: customEvent, entrances: entrances
             )
             guard !Task.isCancelled else { return }
-            preview = location.map(Preview.ready) ?? .missing
+            guard let location else {
+                preview = .missing
+                return
+            }
+            let cut = await database.circleImageAsync(for: location.circle.id)
+            guard !Task.isCancelled else { return }
+            preview = .ready(location, cut)
         } catch {
             guard !Task.isCancelled else { return }
             preview = .failed

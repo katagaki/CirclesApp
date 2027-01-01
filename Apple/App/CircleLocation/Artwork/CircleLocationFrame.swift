@@ -21,10 +21,16 @@ struct CircleLocationFrame {
     let ringBounds: CGRect
     let tip: CGPoint
     let detailsSize: CGSize
+    let cutWidth: CGFloat?
     private(set) var entrance: Entrance?
 
-    init(map: CircleLocationMap, showsHandle: Bool, detailsSize: CGSize) {
+    init(map: CircleLocationMap, showsHandle: Bool, detailsSize: CGSize, cutSize: CGSize? = nil) {
         self.detailsSize = detailsSize
+        if let cutSize, cutSize.width > 0, cutSize.height > 0 {
+            cutWidth = min(100, detailsSize.height * cutSize.width / cutSize.height)
+        } else {
+            cutWidth = nil
+        }
         let space = map.target.rect
         let bounds = map.spaces.reduce(CGRect.null) { $0.union($1.rect) }
         let side = max(space.width, space.height)
@@ -90,6 +96,9 @@ struct CircleLocationFrame {
 
     var callout: CGRect {
         var width = detailsSize.width + 2 * Self.padding
+        if let cutWidth {
+            width += cutWidth + Self.padding
+        }
         if case .overview(let size, _) = entrance {
             width += size.width - 2 * Self.overviewInset + Self.padding
         }

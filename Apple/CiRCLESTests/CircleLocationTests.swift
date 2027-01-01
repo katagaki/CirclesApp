@@ -332,7 +332,9 @@ private extension CircleLocationTests {
         #expect(location.handle == "Example")
         #expect(location.circle.day == 2)
         #expect(location.map.highlight == CGRect(x: 10, y: 20, width: 30, height: 36))
-        let poster = CircleLocationArtwork(location: location, date: location.date, handle: location.handle)
+        let poster = CircleLocationArtwork(
+            location: location, date: location.date, handle: location.handle, cut: nil
+        )
         let image = try #require(poster.image())
         let png = try await CircleLocationImage(image: image).exported(as: .png)
         let raster = try #require(UIImage(data: png)?.cgImage)

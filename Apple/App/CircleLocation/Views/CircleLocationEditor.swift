@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CircleLocationEditor: View {
     let location: CircleLocation
+    let cut: UIImage?
     let canEditDate: Bool
 
     @State private var date: Date
@@ -9,8 +10,9 @@ struct CircleLocationEditor: View {
     @State private var artwork: (options: Options, image: UIImage?)?
     @FocusState private var editing: Bool
 
-    init(location: CircleLocation, canEditDate: Bool) {
+    init(location: CircleLocation, cut: UIImage?, canEditDate: Bool) {
         self.location = location
+        self.cut = cut
         self.canEditDate = canEditDate
         _date = State(initialValue: location.date)
     }
@@ -61,7 +63,9 @@ struct CircleLocationEditor: View {
         .task(id: options) {
             if editing { try? await Task.sleep(for: .milliseconds(140)) }
             guard !Task.isCancelled else { return }
-            let poster = CircleLocationArtwork(location: location, date: options.date, handle: options.handle)
+            let poster = CircleLocationArtwork(
+                location: location, date: options.date, handle: options.handle, cut: cut
+            )
             artwork = (options, poster.image())
         }
     }

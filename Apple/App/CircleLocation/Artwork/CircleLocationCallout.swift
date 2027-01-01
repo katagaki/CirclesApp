@@ -3,6 +3,7 @@ import SwiftUI
 struct CircleLocationCallout: View {
     let details: CircleLocationDetails
     let frame: CircleLocationFrame
+    let cut: UIImage?
 
     var body: some View {
         let bubble = frame.bubble
@@ -13,6 +14,13 @@ struct CircleLocationCallout: View {
                 .stroke(.white, lineWidth: 2)
                 .frame(height: frame.callout.height)
             HStack(spacing: CircleLocationFrame.padding) {
+                if let cut, let width = frame.cutWidth {
+                    Image(uiImage: cut)
+                        .resizable()
+                        .scaledToFit()
+                        .background(.white)
+                        .frame(width: width, height: frame.detailsSize.height)
+                }
                 details
                     .frame(width: CircleLocationDetails.maxWidth, alignment: .leading)
                     .frame(width: frame.detailsSize.width, alignment: .leading)

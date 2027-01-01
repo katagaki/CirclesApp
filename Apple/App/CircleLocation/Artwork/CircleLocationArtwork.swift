@@ -3,15 +3,19 @@ import SwiftUI
 struct CircleLocationArtwork: View {
     let details: CircleLocationDetails
     let frame: CircleLocationFrame
+    let cut: UIImage?
 
     static let size = CGSize(width: 800, height: 600)
     static let ink = Color(red: 0.09, green: 0.17, blue: 0.37)
     static let blue = Color(red: 0.22, green: 0.36, blue: 0.85)
     static let red = Color(red: 0.94, green: 0.16, blue: 0.24)
 
-    init(location: CircleLocation, date: Date, handle: String?) {
+    init(location: CircleLocation, date: Date, handle: String?, cut: UIImage?) {
+        self.cut = cut
         details = CircleLocationDetails(location: location, date: date, handle: handle)
-        frame = CircleLocationFrame(map: location.map, showsHandle: handle != nil, detailsSize: details.size)
+        frame = CircleLocationFrame(
+            map: location.map, showsHandle: handle != nil, detailsSize: details.size, cutSize: cut?.size
+        )
     }
 
     var body: some View {
@@ -30,7 +34,7 @@ struct CircleLocationArtwork: View {
                 .compositingGroup()
                 .shadow(color: Self.ink.opacity(0.22), radius: 3, y: 2)
                 .position(x: frame.ring.midX, y: frame.ring.midY)
-            CircleLocationCallout(details: details, frame: frame)
+            CircleLocationCallout(details: details, frame: frame, cut: cut)
                 .position(x: frame.bubble.midX, y: frame.bubble.midY)
             Text("Location.Title")
                 .font(.system(size: 36, weight: .heavy))
