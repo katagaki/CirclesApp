@@ -26,6 +26,7 @@ class GuideBuysTest {
 
         assertTrue(empty.isEmpty)
         assertFalse(finished.isEmpty)
+        assertTrue(finished.previewItems.isEmpty())
         assertEquals(0L, finished.totalNeeded)
     }
 
@@ -63,8 +64,28 @@ class GuideBuysTest {
         )
 
         assertEquals(1600L, buys.totalNeeded)
+        assertEquals(listOf("Book", "Badge", "Poster"), buys.previewItems.map { it.name })
+        assertEquals(listOf(700, 400, 500), buys.previewItems.map { it.cost })
         assertEquals(listOf("Book", "Card", "Print"), buys.ownItems.map { it.name })
         assertEquals(listOf("Badge", "Poster", "Stand", "Bag", "Sticker"), buys.sharedItems.map { it.name })
+    }
+
+    @Test
+    fun summarizesTheRestWithoutLosingDuplicateNamesOrOverflowing() {
+        val buys = GuideBuys(
+            circleID = 1,
+            ownItems = listOf(
+                BuysCache.BuyItem(name = "Book", cost = 700),
+                BuysCache.BuyItem(name = "Book", cost = 500)
+            ),
+            sharedItems = listOf(shared("Badge", Int.MAX_VALUE), shared("Print", 300, assignee = 5)),
+            actorPid = 5
+        )
+
+        assertEquals(listOf(700, 500), buys.previewItems.map { it.cost })
+        assertEquals(2, buys.additionalCount)
+        assertEquals(Int.MAX_VALUE.toLong() + 300, buys.additionalCost)
+        assertEquals(buys.additionalCost + 1200, buys.totalNeeded)
     }
 
     @Test

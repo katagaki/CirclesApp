@@ -27,7 +27,7 @@ fun UnifiedRouteCircleCut(
     unifier: Unifier
 ) {
     val isPrivacyMode by selections.isPrivacyMode.collectAsState()
-    val modifier = Modifier.size(width = 56.dp, height = 80.dp)
+    val modifier = Modifier.size(width = 50.dp, height = 71.dp)
     if (circle != null) {
         Box(modifier = modifier.clickable { unifier.showCircleDetail(circle) }) {
             CircleCutImage(

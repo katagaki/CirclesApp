@@ -378,6 +378,7 @@ fun UnifiedView(
                         scaffoldState.bottomSheetState.targetValue == SheetValue.Expanded
                     ) null else targetSheetHeight - 20.dp,
                     isMinimized = isSheetMinimized,
+                    onRequestFullHeight = if (bottomSheetState.hasExpandedState) unifier::requestSheetExpand else null,
                     onRequestExpand = { expandSheetToStandardHeight() }
                 )
             },

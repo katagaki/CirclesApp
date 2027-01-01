@@ -10,11 +10,26 @@ internal class GuideBuys(
     sharedItems: List<SharedBuyItem>,
     actorPid: Int?
 ) {
+    data class PendingItem(val name: String, val cost: Int)
+
     val ownItems = ownItems.filter { it.name.isNotBlank() }.sortedBy { it.sortOrder }
     val sharedItems = sharedItems.filter { it.circleId == circleID }
     val isEmpty = this.ownItems.isEmpty() && this.sharedItems.isEmpty()
-    val totalNeeded = this.ownItems.sumOf { if (it.status == BuysCache.STATUS_PENDING) it.cost.toLong() else 0L } +
-        this.sharedItems.sumOf { if (it.isPendingForGuide(actorPid)) it.cost.toLong() else 0L }
+    val previewItems: List<PendingItem>
+    val additionalCount: Int
+    val additionalCost: Long get() = totalNeeded - previewItems.sumOf { it.cost.toLong() }
+    val totalNeeded: Long
+
+    init {
+        val pendingItems = this.ownItems.mapNotNull {
+            if (it.status == BuysCache.STATUS_PENDING) PendingItem(it.name, it.cost) else null
+        } + this.sharedItems.mapNotNull {
+            if (it.isPendingForGuide(actorPid)) PendingItem(it.name, it.cost) else null
+        }
+        previewItems = if (pendingItems.size > 3) pendingItems.take(2) else pendingItems
+        additionalCount = pendingItems.size - previewItems.size
+        totalNeeded = pendingItems.sumOf { it.cost.toLong() }
+    }
 }
 
 internal fun SharedBuyItem.isPendingForGuide(actorPid: Int?): Boolean =

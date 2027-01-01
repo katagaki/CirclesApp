@@ -17,6 +17,7 @@ struct GuideBuysTests {
 
         #expect(empty.isEmpty)
         #expect(!finished.isEmpty)
+        #expect(finished.previewItems.isEmpty)
         #expect(finished.totalNeeded == 0)
     }
 
@@ -50,8 +51,24 @@ struct GuideBuysTests {
         )
 
         #expect(buys.totalNeeded == 1600)
+        #expect(buys.previewItems.map(\.name) == ["Book", "Badge", "Poster"])
+        #expect(buys.previewItems.map(\.cost) == [700, 400, 500])
         #expect(buys.ownItems.map(\.name) == ["Book", "Card", "Print"])
         #expect(buys.sharedItems.map(\.name) == ["Badge", "Poster", "Stand", "Bag", "Sticker"])
+    }
+
+    @Test func summarizesTheRestWithoutLosingDuplicateNamesOrOverflowing() {
+        let buys = GuideBuys(
+            circleID: 1,
+            ownItems: [BuyItem(name: "Book", cost: 700), BuyItem(name: "Book", cost: 500)],
+            sharedItems: [shared("Badge", cost: Int.max), shared("Print", cost: 300, assignee: 5)],
+            actorPID: 5
+        )
+
+        #expect(buys.previewItems.map(\.cost) == [700, 500])
+        #expect(buys.additionalCount == 2)
+        #expect(buys.additionalCost == Decimal(Int.max) + 300)
+        #expect(buys.totalNeeded == buys.additionalCost + 1200)
     }
 
     @Test func recalculatesWhenStatusOrAssignmentChangesAtABooth() {

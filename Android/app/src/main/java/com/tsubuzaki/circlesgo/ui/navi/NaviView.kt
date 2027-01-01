@@ -65,7 +65,8 @@ fun NaviView(
     unifier: Unifier,
     events: Events,
     buysCache: BuysCache,
-    visitsState: VisitsState
+    visitsState: VisitsState,
+    onExpand: (() -> Unit)?
 ) {
     val scope = rememberCoroutineScope()
     val selectedMap by selections.map.collectAsState()
@@ -291,6 +292,7 @@ fun NaviView(
         if (navigator.isActive) {
             NaviActiveRoute(
                 navigator, database, favorites, selections, unifier, buysCache, eventNumber,
+                onExpand = onExpand,
                 modifier = Modifier.weight(1f)
             )
             NaviStepToolbar(navigator)

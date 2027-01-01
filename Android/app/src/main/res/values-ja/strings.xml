@@ -267,6 +267,7 @@
     <string name="navi_buys_shared">共同購入</string>
     <string name="navi_buys_none">このホールに未購入はありません</string>
     <string name="navi_buys_shared_footer">共同購入は、自分の担当と担当未定の宝物を回ります。</string>
+    <string name="navi_buys_more">ほか%1$d点</string>
     <string name="navi_buys_total_needed">必要金額</string>
     <string name="navi_favorite_memo">メモ（お気に入り）</string>
     <string name="navi_no_results">見つかりませんでした</string>

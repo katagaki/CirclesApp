@@ -25,7 +25,7 @@ fun UnifiedRouteCorporateCut(
         boothID = boothID,
         database = database.corporate,
         modifier = Modifier
-            .size(width = 80.dp, height = 60.dp)
+            .size(width = 72.dp, height = 54.dp)
             .clickable(enabled = booth != null) { booth?.let { unifier.showCorporateDetail(it) } }
     )
 }

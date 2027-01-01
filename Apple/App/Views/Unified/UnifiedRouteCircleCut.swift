@@ -30,6 +30,6 @@ struct UnifiedRouteCircleCut: View {
                     .fill(.quaternary)
             }
         }
-        .frame(width: 56.0, height: 80.0)
+        .frame(width: 50.0, height: 71.0)
     }
 }

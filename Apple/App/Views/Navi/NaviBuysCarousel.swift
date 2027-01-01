@@ -12,15 +12,8 @@ struct NaviBuysCarousel: View {
 
     @State var width: CGFloat = 0.0
 
-    /// How far a grouped list's row content sits inside its section, so tiles here come out
-    /// the same size as in the Buys tab's grid.
-    let listRowInset: CGFloat = 15.5
-
-    /// How far a grouped list's sections reach past the content beside them.
-    let sectionOutset: CGFloat = 3.5
-
     var tileWidth: CGFloat {
-        BuyItemGridMetrics.tileWidth(in: width + (sectionOutset - listRowInset) * 2.0)
+        BuyItemGridMetrics.tileWidth(in: width - BuyItemGridMetrics.spacing * 2)
     }
 
     var body: some View {
@@ -41,12 +34,11 @@ struct NaviBuysCarousel: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, listRowInset, for: .scrollContent)
+        .contentMargins(.horizontal, BuyItemGridMetrics.spacing, for: .scrollContent)
         .contentMargins(.vertical, 14.0, for: .scrollContent)
         .scrollIndicators(.hidden)
         .background(.fill.quaternary, in: .rect(cornerRadius: 26.0))
         .clipShape(.rect(cornerRadius: 26.0))
-        .padding(.horizontal, -sectionOutset)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .fullScreenCover(item: Binding(

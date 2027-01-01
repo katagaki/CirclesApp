@@ -11,7 +11,12 @@ struct NaviUpcomingCircle: View {
 
     let stop: RouteStop
     let isArrival: Bool
-    let totalNeeded: Decimal?
+    let isCompact: Bool
+    let buys: GuideBuys
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .headline) private var nameSize = 18.0
+    @ScaledMetric(relativeTo: .subheadline) private var spaceSize = 14.0
 
     @State var circle: ComiketCircle?
     @State var booth: CorporateBooth?
@@ -21,58 +26,39 @@ struct NaviUpcomingCircle: View {
             let memo = favorites.corporateItems[stop.circleID]?.memo ?? ""
             return memo.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        guard let webCatalogID = circle?.extendedInformation?.webCatalogID else { return "" }
-        let memo = favorites.wcIDMappedItems?[webCatalogID]?.favorite.memo ?? ""
+        let memo = favorites.wcIDMappedItems?[stop.id]?.favorite.memo ?? ""
         return memo.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12.0) {
+        let memo = favoriteMemo
+        HStack(alignment: .top, spacing: 11) {
             if stop.isCorporate {
                 UnifiedRouteCorporateCut(booth: booth)
             } else {
                 UnifiedRouteCircleCut(circle: circle)
             }
-            VStack(alignment: .leading, spacing: 8.0) {
-                VStack(alignment: .leading, spacing: 6.0) {
-                    HStack(spacing: 5.0) {
-                        if stop.isCorporate {
-                            CircleBlockPill("Shared.Building.Corporate")
-                        }
-                        CircleBlockPill(LocalizedStringKey(stop.spaceName))
-                    }
-                    Text(stop.name)
-                        .font(.headline)
-                        .lineLimit(2)
-                    if let totalNeeded {
-                        LabeledContent("Navi.Buys.TotalNeeded") {
-                            Text(verbatim: "¥\(totalNeeded.formatted(.number))")
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                                .foregroundStyle(.primary)
-                        }
+            VStack(alignment: .leading, spacing: 10) {
+                destination
+                if !memo.isEmpty {
+                    Divider()
+                    Text(memo)
                         .font(.subheadline)
-                    }
-                }
-                if !favoriteMemo.isEmpty {
-                    InfoStackSection(
-                        title: "Shared.Memo.Favorites",
-                        contents: favoriteMemo,
-                        canTranslate: false,
-                        showContextMenu: false
-                    )
-                    .lineLimit(3)
-                }
-                Spacer(minLength: 0.0)
-                if isArrival, let eventNumber = navigator.activeEventNumber {
-                    NaviVisitToggle(stop: stop, eventNumber: eventNumber)
+                        .lineSpacing(1.5)
+                        .lineLimit(isCompact ? 3 : nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .accessibilityLabel(Text("Shared.Memo.Favorites"))
+                        .accessibilityValue(Text(memo))
+                } else if isCompact && !buys.previewItems.isEmpty {
+                    Divider()
+                    NaviBuysPreview(buys: buys)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 80.0, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(12.0)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 26.0))
-        .padding(.horizontal, -3.5)
+        .padding(13)
+        .background(Color(uiColor: .quaternarySystemFill), in: .rect(cornerRadius: 20))
         .task(id: "\(stop.isCorporate)-\(stop.circleID)") {
             if stop.isCorporate {
                 circle = nil
@@ -80,6 +66,34 @@ struct NaviUpcomingCircle: View {
             } else {
                 booth = nil
                 circle = database.circles([stop.circleID]).first
+            }
+        }
+    }
+
+    private var destination: some View {
+        let layout = typeSize >= .xxxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 7))
+        return layout {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    if stop.isCorporate {
+                        CircleBlockPill("Shared.Building.Corporate")
+                    }
+                    Text(stop.spaceName)
+                        .font(.system(size: spaceSize, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                Text(stop.name)
+                    .font(.system(size: nameSize, weight: .bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isArrival, let eventNumber = navigator.activeEventNumber {
+                NaviVisitToggle(stop: stop, eventNumber: eventNumber)
+                    .layoutPriority(1)
             }
         }
     }

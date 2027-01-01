@@ -18,8 +18,10 @@ struct NaviActiveRoute: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20.0)
-            .padding(.vertical, 12.0)
+            .padding(.horizontal, 18.0)
+            .padding(.vertical, 10.0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 }

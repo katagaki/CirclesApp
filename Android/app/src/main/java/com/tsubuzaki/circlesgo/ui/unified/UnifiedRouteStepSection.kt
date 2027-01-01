@@ -1,14 +1,9 @@
 package com.tsubuzaki.circlesgo.ui.unified
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -30,8 +25,8 @@ import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.ui.navi.NaviBuysCarousel
+import com.tsubuzaki.circlesgo.ui.navi.NaviRouteHeader
 import com.tsubuzaki.circlesgo.ui.navi.NaviUpcomingCircle
-import com.tsubuzaki.circlesgo.ui.navi.icon
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.wayfinding.GuideBuys
 
@@ -43,7 +38,8 @@ fun UnifiedRouteStepSection(
     selections: UserSelections,
     unifier: Unifier,
     buysCache: BuysCache,
-    eventNumber: Int
+    eventNumber: Int,
+    onExpand: (() -> Unit)?
 ) {
     val step = navigator.currentStep ?: return
     val stop = navigator.currentStop ?: return
@@ -55,27 +51,8 @@ fun UnifiedRouteStepSection(
     }
     val session = LocalSharedBuys.current?.takeIf { it.isActive }
     val buys = GuideBuys(circleID, ownItems, session?.items.orEmpty(), session?.actorPid)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(targetState = step.icon, label = "stepIcon") { icon ->
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                }
-            }
-            Box(
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                AnimatedContent(targetState = instruction, label = "instruction") { text ->
-                    Text(text, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NaviRouteHeader(step, instruction, if (buys.isEmpty) null else buys.totalNeeded, onExpand)
         if (navigator.skippedSpaces.isNotEmpty()) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -96,9 +73,9 @@ fun UnifiedRouteStepSection(
         }
         NaviUpcomingCircle(
             stop, step.isArrival, navigator, database, favorites, selections, unifier,
-            totalNeeded = if (buys.isEmpty) null else buys.totalNeeded
+            isCompact = onExpand != null, buys = buys
         )
-        if (!buys.isEmpty) {
+        if (onExpand == null && !buys.isEmpty) {
             NaviBuysCarousel(buys, eventNumber, buysCache)
         }
     }
