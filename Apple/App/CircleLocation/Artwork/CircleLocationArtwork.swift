@@ -15,10 +15,10 @@ struct CircleLocationArtwork: View {
         ZStack(alignment: .top) {
             CircleLocationSky()
             CircleLocationFloor(map: location.map, frame: frame)
-            if let entrance = frame.entrance {
-                CircleLocationEntrance(map: location.map, placement: entrance)
-                    .frame(width: entrance.rect.width, height: entrance.rect.height)
-                    .position(x: entrance.rect.midX, y: entrance.rect.midY)
+            if let marker = frame.entrance?.markerRect {
+                CircleLocationEntrance()
+                    .frame(width: marker.width, height: marker.height)
+                    .position(x: marker.midX, y: marker.midY)
             }
             Circle()
                 .stroke(.white, lineWidth: CircleLocationFrame.ringStrokeWidth)

@@ -5,13 +5,11 @@ struct CircleLocationFrame {
 
     enum Entrance {
         case marker(CGPoint)
-        case overview(CGRect, CGAffineTransform)
+        case overview(CGSize, CGAffineTransform)
 
-        var rect: CGRect {
-            switch self {
-            case .marker(let point): CGRect(x: point.x - 46, y: point.y - 7, width: 92, height: 36)
-            case .overview(let rect, _): rect
-            }
+        var markerRect: CGRect? {
+            guard case .marker(let point) = self else { return nil }
+            return CGRect(x: point.x - 46, y: point.y - 7, width: 92, height: 36)
         }
     }
 
@@ -20,7 +18,7 @@ struct CircleLocationFrame {
     let highlight: CGRect
     let ring: CGRect
     let tip: CGPoint
-    let callout: CGRect
+    private(set) var callout: CGRect
     private(set) var entrance: Entrance?
 
     init(map: CircleLocationMap, showsHandle: Bool) {
@@ -62,27 +60,27 @@ struct CircleLocationFrame {
         tip = CGPoint(x: highlight.midX, y: target.minY - 2)
         callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: tip.y - pointerHeight - height, width: 464, height: height)
         if let door = map.entrance {
-            entrance = placement(for: door, bounds: bounds, spaces: map.spaces)
+            placeEntrance(door, bounds: bounds, spaces: map.spaces)
         }
     }
 
-    private func placement(for door: CGPoint, bounds: CGRect, spaces: [CircleLocationMap.Space]) -> Entrance {
+    private mutating func placeEntrance(_ door: CGPoint, bounds: CGRect, spaces: [CircleLocationMap.Space]) {
         let marker = Entrance.marker(door.applying(transform))
-        let label = marker.rect.insetBy(dx: -4, dy: -4)
         let visible = CGRect(x: 20, y: 156, width: 760, height: 404)
-        if visible.contains(label), !isCovered(label), !ring.intersects(label),
+        if let label = marker.markerRect?.insetBy(dx: -4, dy: -4),
+           visible.contains(label), !isCovered(label), !ring.intersects(label),
            !spaces.contains(where: { label.intersects($0.rect.applying(transform)) }) {
-            return marker
+            entrance = marker
+            return
         }
         let hall = bounds.union(CGRect(origin: door, size: .zero))
-        let center = callout.midX > 400 ? callout.minX / 2 : (callout.maxX + 800) / 2
-        let width = min(164, 2 * min(center, 800 - center) - 36)
-        let scale = min((width - 28) / hall.width, (callout.height - 46) / hall.height)
-        let height = max(84, hall.height * scale + 46)
-        let overview = CGRect(x: center - width / 2, y: callout.midY - height / 2, width: width, height: height)
-        return .overview(overview, CGAffineTransform(
+        let scale = min(148 / hall.width, (callout.height - 58) / hall.height)
+        let size = CGSize(width: max(76, hall.width * scale + 16), height: hall.height * scale + 36)
+        callout = callout.insetBy(dx: -size.width / 2, dy: 0)
+        callout.origin.x = min(max(24, callout.minX), 776 - callout.width)
+        entrance = .overview(size, CGAffineTransform(
             a: scale, b: 0, c: 0, d: scale,
-            tx: width / 2 - scale * hall.midX, ty: height / 2 - 10 - scale * hall.midY
+            tx: size.width / 2 - scale * hall.midX, ty: size.height / 2 - 10 - scale * hall.midY
         ))
     }
 
@@ -123,7 +121,7 @@ struct CircleLocationFrame {
 
     func isCovered(_ rect: CGRect) -> Bool {
         callout.insetBy(dx: -4, dy: -4).intersects(rect)
-            || entrance?.rect.insetBy(dx: -3, dy: -3).intersects(rect) == true
+            || entrance?.markerRect?.insetBy(dx: -3, dy: -3).intersects(rect) == true
             || pointerBounds(at: rect.minY).intersects(rect)
     }
 }

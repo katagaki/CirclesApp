@@ -11,8 +11,20 @@ struct CircleLocationCallout: View {
         ZStack(alignment: .topLeading) {
             CircleLocationPin(frame: frame)
                 .fill(gradient)
-                .stroke(.white, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
-            details
+            RoundedRectangle(cornerRadius: CircleLocationPin.cornerRadius, style: .circular)
+                .stroke(.white, lineWidth: 4.5)
+                .frame(height: frame.callout.height)
+            HStack(spacing: 20) {
+                details
+                    .padding(.horizontal, 8)
+                    .padding(.top, handle == nil ? 4 : 2)
+                if case .overview(let size, let transform) = frame.entrance {
+                    CircleLocationOverview(map: location.map, transform: transform)
+                        .frame(width: size.width, height: size.height)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(width: frame.callout.width, height: frame.callout.height)
         }
         .frame(width: bubble.width, height: bubble.height)
         .compositingGroup()
@@ -21,13 +33,14 @@ struct CircleLocationCallout: View {
     }
 
     private var details: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 9) {
             HStack(spacing: 14) {
                 Text(verbatim: location.dayLabel(on: date))
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
+                    .padding(.top, 5)
+                    .padding(.bottom, 7)
                     .background(CircleLocationArtwork.blue, in: .capsule)
                     .layoutPriority(1)
                 Text(verbatim: location.hall + " " + location.circle.spaceName)
@@ -50,8 +63,7 @@ struct CircleLocationCallout: View {
                     .foregroundStyle(CircleLocationArtwork.ink.opacity(0.82))
             }
         }
-        .padding(.horizontal, 20)
-        .frame(width: frame.callout.width, height: frame.callout.height)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var gradient: MeshGradient {

@@ -170,7 +170,10 @@ struct CircleLocationTests {
             return
         }
         #expect(position == door.applying(nearby.transform))
-        #expect(canvas.contains(marker.rect))
+        let markerRect = try #require(marker.markerRect)
+        #expect(canvas.contains(markerRect))
+        #expect(nearby.callout.width == original.callout.width)
+        #expect(!markerRect.intersects(nearby.callout))
 
         let farDoor = CGPoint(x: 30, y: 1_500)
         map.entrance = farDoor
@@ -179,12 +182,42 @@ struct CircleLocationTests {
             Issue.record("The distant entrance should be in the hall overview")
             return
         }
-        let inset = CGRect(origin: .zero, size: overview.size)
+        let inset = CGRect(origin: .zero, size: overview)
         #expect(inset.contains(map.center.applying(projection)))
         #expect(inset.contains(farDoor.applying(projection)))
-        #expect(canvas.contains(overview))
-        #expect(!overview.intersects(distant.callout))
+        #expect(canvas.contains(distant.callout))
+        #expect(overview.height < distant.callout.height)
+        #expect(distant.callout.width == original.callout.width + overview.width)
+        #expect(distant.entrance?.markerRect == nil)
         #expect(distant.target.size == original.target.size)
+    }
+
+    @Test func keepsTheOverviewInsideTheArtworkAtEitherEndOfAWideHall() throws {
+        let canvas = CGRect(origin: .zero, size: CircleLocationArtwork.size)
+        for offset in [-2_400, 2_400] {
+            let other = LayoutCatalogMapping(
+                blockID: 2, spaceNumber: 1, positionX: offset, positionY: 500, layoutType: .aOnLeft
+            )
+            let space = CircleLocationMap.Space(layout: other, block: "B", size: CGSize(width: 60, height: 36))
+            let original = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1], extraSpaces: [space]))
+            var map = original
+            map.entrance = CGPoint(x: offset / 2, y: 700)
+            for showsHandle in [false, true] {
+                let frame = CircleLocationFrame(map: map, showsHandle: showsHandle)
+                let plain = CircleLocationFrame(map: original, showsHandle: showsHandle)
+                guard case .overview(let size, let projection) = frame.entrance else {
+                    Issue.record("Expected an overview for the distant entrance")
+                    return
+                }
+                #expect(canvas.insetBy(dx: 20, dy: 0).contains(frame.callout))
+                #expect(frame.transform == plain.transform)
+                #expect(frame.tip == plain.tip)
+                let inset = CGRect(origin: .zero, size: size)
+                for table in map.spaces {
+                    #expect(inset.contains(table.rect.applying(projection)))
+                }
+            }
+        }
     }
 
     @Test func usesTheEntranceOfTheSelectedHallAndDayOnlyForOfficialMaps() async throws {
@@ -295,7 +328,8 @@ private extension CircleLocationTests {
     }
 
     func layout(
-        _ direction: ComiketLayout.LayoutType, suffix: Int, neighbors: [Int], isCustom: Bool = false
+        _ direction: ComiketLayout.LayoutType, suffix: Int, neighbors: [Int], isCustom: Bool = false,
+        extraSpaces: [CircleLocationMap.Space] = []
     ) -> CircleLocationMap? {
         let circle = CircleSummary(
             id: 1, eventNumber: 109, blockID: 1, name: "Test", penName: "", day: 1, blockName: "A",
@@ -305,7 +339,7 @@ private extension CircleLocationTests {
             blockID: 1, spaceNumber: 12, positionX: 0, positionY: 0, layoutType: direction
         )
         let space = CircleLocationMap.Space(layout: mapping, block: "A", size: CGSize(width: 60, height: 36))
-        return CircleLocationMap(spaces: [space], circle: circle, suffixes: neighbors, isCustom: isCustom)
+        return CircleLocationMap(spaces: [space] + extraSpaces, circle: circle, suffixes: neighbors, isCustom: isCustom)
     }
 
     func sampleEvent() -> CustomEvent {

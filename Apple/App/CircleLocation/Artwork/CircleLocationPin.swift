@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct CircleLocationPin: Shape {
+    static let cornerRadius: CGFloat = 24
+
     let frame: CircleLocationFrame
 
     func path(in rect: CGRect) -> Path {
@@ -15,13 +17,13 @@ struct CircleLocationPin: Shape {
         }
 
         path.move(to: CGPoint(x: body.midX, y: body.minY))
-        bend(body.maxX, body.minY, toward: body.maxX, body.maxY, radius: 24)
-        bend(body.maxX, body.maxY, toward: tip.x, body.maxY, radius: 24)
+        bend(body.maxX, body.minY, toward: body.maxX, body.maxY, radius: Self.cornerRadius)
+        bend(body.maxX, body.maxY, toward: tip.x, body.maxY, radius: Self.cornerRadius)
         bend(pointer.maxX, body.maxY, toward: tip.x, tip.y, radius: 8)
         path.addLine(to: tip)
         bend(pointer.minX, body.maxY, toward: body.minX, body.maxY, radius: 8)
-        bend(body.minX, body.maxY, toward: body.minX, body.minY, radius: 24)
-        bend(body.minX, body.minY, toward: body.maxX, body.minY, radius: 24)
+        bend(body.minX, body.maxY, toward: body.minX, body.minY, radius: Self.cornerRadius)
+        bend(body.minX, body.minY, toward: body.maxX, body.minY, radius: Self.cornerRadius)
         path.closeSubpath()
         return path.offsetBy(dx: rect.minX - body.minX, dy: rect.minY - body.minY)
     }
