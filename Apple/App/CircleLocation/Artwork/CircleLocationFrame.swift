@@ -1,8 +1,6 @@
 import CoreGraphics
 
 struct CircleLocationFrame {
-    static let ringStrokeWidth: CGFloat = 5.5
-
     enum Entrance {
         case marker(CGPoint)
         case overview(CGSize, CGAffineTransform)
@@ -55,7 +53,7 @@ struct CircleLocationFrame {
         )
         target = space.applying(transform)
         highlight = map.highlight.applying(transform)
-        let radius = (hypot(target.width, target.height) + Self.ringStrokeWidth) / 2 + 0.5
+        let radius = hypot(target.width, target.height) / 2 + 3.25
         ring = CGRect(x: target.midX - radius, y: target.midY - radius, width: radius * 2, height: radius * 2)
         tip = CGPoint(x: highlight.midX, y: target.minY - 2)
         callout = CGRect(x: 400 + (tipX - 400) / 2 - 232, y: tip.y - pointerHeight - height, width: 464, height: height)
@@ -68,7 +66,7 @@ struct CircleLocationFrame {
         let marker = Entrance.marker(door.applying(transform))
         let visible = CGRect(x: 20, y: 156, width: 760, height: 404)
         if let label = marker.markerRect?.insetBy(dx: -4, dy: -4),
-           visible.contains(label), !isCovered(label), !ring.intersects(label),
+           visible.contains(label), !isCovered(label), !ringBounds.intersects(label),
            !spaces.contains(where: { label.intersects($0.rect.applying(transform)) }) {
             entrance = marker
             return
@@ -82,6 +80,10 @@ struct CircleLocationFrame {
             a: scale, b: 0, c: 0, d: scale,
             tx: size.width / 2 - scale * hall.midX, ty: size.height / 2 - 10 - scale * hall.midY
         ))
+    }
+
+    var ringBounds: CGRect {
+        ring.insetBy(dx: -5, dy: -5)
     }
 
     var bubble: CGRect {
@@ -105,8 +107,7 @@ struct CircleLocationFrame {
             let edge: CGRectEdge = cell.midX < tip.x ? .maxXEdge : .minXEdge
             area = area.divided(atDistance: area.intersection(pin).width + 1, from: edge).remainder
         }
-        let clearance = Self.ringStrokeWidth / 2 + 1.5
-        let overlap = area.intersection(ring.insetBy(dx: -clearance, dy: -clearance))
+        let overlap = area.intersection(ringBounds)
         guard !overlap.isEmpty else { return area }
         if (overlap.minY...overlap.maxY).contains(target.midY) {
             let edge: CGRectEdge = cell.midX < target.midX ? .maxXEdge : .minXEdge

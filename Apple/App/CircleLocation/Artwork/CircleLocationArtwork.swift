@@ -20,14 +20,15 @@ struct CircleLocationArtwork: View {
                     .frame(width: marker.width, height: marker.height)
                     .position(x: marker.midX, y: marker.midY)
             }
-            Circle()
-                .stroke(.white, lineWidth: CircleLocationFrame.ringStrokeWidth)
-                .overlay { Circle().stroke(Self.red, lineWidth: 3.5) }
-                .frame(width: frame.ring.width, height: frame.ring.height)
-                .shadow(color: Self.ink.opacity(0.22), radius: 3, y: 2)
-                .position(x: frame.ring.midX, y: frame.ring.midY)
             CircleLocationCallout(location: location, date: date, handle: handle, frame: frame)
                 .position(x: frame.bubble.midX, y: frame.bubble.midY)
+            CircleLocationRing()
+                .stroke(.white, style: StrokeStyle(lineWidth: CircleLocationRing.borderWidth, lineJoin: .round))
+                .overlay { CircleLocationRing().fill(Self.red) }
+                .frame(width: frame.ring.width, height: frame.ring.height)
+                .compositingGroup()
+                .shadow(color: Self.ink.opacity(0.22), radius: 3, y: 2)
+                .position(x: frame.ring.midX, y: frame.ring.midY)
             Text("Location.Title")
                 .font(.system(size: 36, weight: .heavy))
                 .foregroundStyle(.white)

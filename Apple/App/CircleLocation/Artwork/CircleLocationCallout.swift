@@ -34,20 +34,13 @@ struct CircleLocationCallout: View {
 
     private var details: some View {
         VStack(spacing: 9) {
-            HStack(spacing: 14) {
-                Text(verbatim: location.dayLabel(on: date))
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 5)
-                    .padding(.bottom, 7)
-                    .background(CircleLocationArtwork.blue, in: .capsule)
+            HStack(spacing: 7) {
+                CircleBlockPill(LocalizedStringKey(location.dayLabel(on: date)), size: .large)
                     .layoutPriority(1)
-                Text(verbatim: location.hall + " " + location.circle.spaceName)
-                    .font(.system(size: 30, weight: .heavy))
-                    .foregroundStyle(CircleLocationArtwork.blue)
+                CircleBlockPill(LocalizedStringKey(location.hall + " " + location.circle.spaceName), size: .large)
                     .truncationMode(.head)
             }
+            .dynamicTypeSize(.xxLarge)
             .lineLimit(1)
             .minimumScaleFactor(0.55)
             Text(verbatim: location.circle.name)
@@ -69,22 +62,18 @@ struct CircleLocationCallout: View {
     private var gradient: MeshGradient {
         let anchor = Float((frame.tip.x - frame.bubble.minX) / frame.bubble.width)
         let join = Float(frame.callout.height / frame.bubble.height)
-        let accent = join + (1 - join) * 0.4
         let sky = Color(red: 0.84, green: 0.94, blue: 1)
         let lilac = Color(red: 0.88, green: 0.86, blue: 1)
-        let red = CircleLocationArtwork.red
-        return MeshGradient(width: 3, height: 5, points: [
+        return MeshGradient(width: 3, height: 4, points: [
             [0, 0], [0.58, 0], [1, 0],
             [0, 0.44], [0.44, 0.37], [1, 0.31],
             [0, join], [anchor, join], [1, join],
-            [0, accent], [anchor, accent], [1, accent],
             [0, 1], [anchor, 1], [1, 1]
         ], colors: [
             sky, .white, lilac,
             .white, .white, .white,
             lilac, .white, sky,
-            CircleLocationArtwork.blue, Color(red: 0.88, green: 0.08, blue: 0.26), red,
-            red, red, red
+            .white, .white, .white
         ])
     }
 }

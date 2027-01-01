@@ -78,7 +78,7 @@ struct CircleLocationFloor: View {
         ] : [
             CGPoint(x: bounds.minX - width / 2 - 2, y: row), CGPoint(x: bounds.maxX + width / 2 + 2, y: row)
         ]
-        let ring = frame.ring.insetBy(dx: -5, dy: -5)
+        let ring = frame.ringBounds
         for point in ends + sides {
             var rect = CGRect(x: point.x - width / 2, y: point.y - 10, width: width, height: 20)
             if rect.intersects(ring) {

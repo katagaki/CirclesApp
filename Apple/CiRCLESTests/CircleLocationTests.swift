@@ -138,21 +138,24 @@ struct CircleLocationTests {
         }
     }
 
-    @Test func keepsSpaceCornersAndAdjacentLabelsClearOfTheRing() throws {
+    @Test func encirclesSquareAndRectangularSpacesWithoutCoveringThem() throws {
+        for size in [CGSize(width: 40, height: 40), CGSize(width: 60, height: 36), CGSize(width: 36, height: 60)] {
+            let map = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1], spaceSize: size))
+            checkRing(in: CircleLocationFrame(map: map, showsHandle: false))
+        }
+    }
+
+    @Test func keepsAdjacentLabelsClearOfTheRing() throws {
         let map = try #require(layout(.aOnLeft, suffix: 1, neighbors: [0, 1]))
         let frame = CircleLocationFrame(map: map, showsHandle: true)
         let space = frame.target
-        let stroke = CircleLocationFrame.ringStrokeWidth / 2
-        let inside = CGPath(ellipseIn: frame.ring.insetBy(dx: stroke, dy: stroke), transform: nil)
-        #expect(inside.contains(space.origin))
-        #expect(inside.contains(CGPoint(x: space.maxX, y: space.maxY)))
         let offsets: [(CGFloat, CGFloat)] = [(space.width, 0), (-space.width, 0), (0, space.height), (0, -space.height)]
         for (offsetX, offsetY) in offsets {
             let neighbor = space.offsetBy(dx: offsetX, dy: offsetY)
             let label = frame.labelArea(in: neighbor)
             #expect(!label.isEmpty)
             #expect(neighbor.contains(label))
-            #expect(!label.intersects(frame.ring.insetBy(dx: -stroke, dy: -stroke)))
+            #expect(!label.intersects(frame.ringBounds))
         }
     }
 
@@ -262,6 +265,23 @@ struct CircleLocationTests {
 }
 
 private extension CircleLocationTests {
+    func checkRing(in frame: CircleLocationFrame) {
+        let ink = CircleLocationRing().path(in: frame.ring).cgPath
+        let border = ink.copy(
+            strokingWithWidth: CircleLocationRing.borderWidth, lineCap: .round, lineJoin: .round, miterLimit: 1
+        )
+        let space = CGPath(rect: frame.target, transform: nil)
+        #expect(!ink.intersects(space))
+        #expect(!border.intersects(space))
+        #expect(frame.ringBounds.contains(border.boundingBoxOfPath))
+        let radius = frame.ring.width / 2
+        for degrees in stride(from: 0, to: 360, by: 10) {
+            let angle = CGFloat(degrees) * .pi / 180
+            let point = CGPoint(x: frame.target.midX + cos(angle) * radius, y: frame.target.midY + sin(angle) * radius)
+            #expect(ink.contains(point))
+        }
+    }
+
     func entranceImages() throws -> Connection {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -329,7 +349,7 @@ private extension CircleLocationTests {
 
     func layout(
         _ direction: ComiketLayout.LayoutType, suffix: Int, neighbors: [Int], isCustom: Bool = false,
-        extraSpaces: [CircleLocationMap.Space] = []
+        extraSpaces: [CircleLocationMap.Space] = [], spaceSize: CGSize = CGSize(width: 60, height: 36)
     ) -> CircleLocationMap? {
         let circle = CircleSummary(
             id: 1, eventNumber: 109, blockID: 1, name: "Test", penName: "", day: 1, blockName: "A",
@@ -338,7 +358,7 @@ private extension CircleLocationTests {
         let mapping = LayoutCatalogMapping(
             blockID: 1, spaceNumber: 12, positionX: 0, positionY: 0, layoutType: direction
         )
-        let space = CircleLocationMap.Space(layout: mapping, block: "A", size: CGSize(width: 60, height: 36))
+        let space = CircleLocationMap.Space(layout: mapping, block: "A", size: spaceSize)
         return CircleLocationMap(spaces: [space] + extraSpaces, circle: circle, suffixes: neighbors, isCustom: isCustom)
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CircleLocationPin: Shape {
-    static let cornerRadius: CGFloat = 24
+    static let cornerRadius: CGFloat = 14
 
     let frame: CircleLocationFrame
 
