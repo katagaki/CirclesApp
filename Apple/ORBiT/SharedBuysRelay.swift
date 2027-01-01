@@ -89,6 +89,13 @@ actor SharedBuysRelay {
         slotWaiters = [:]
     }
 
+    /// Sends the last records for a room before letting go of its socket.
+    func disconnect(sending records: [RelayRecord]) async {
+        handler = nil
+        await send(records: records)
+        disconnect()
+    }
+
     /// Asks the relay for an upload slot of `size` bytes, over the attested socket.
     func requestImageSlot(size: Int) async -> String? {
         guard let task else { return nil }

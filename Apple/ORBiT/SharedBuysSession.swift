@@ -130,6 +130,12 @@ public final class SharedBuysSession {
     @ObservationIgnored var imageFetches: Set<String> = []
     @ObservationIgnored var unavailableImages: Set<String> = []
     @ObservationIgnored var activityItemID: String?
+    @ObservationIgnored var carriedImages: [(image: Data, itemID: String, circleID: Int)] = []
+    /// Set while the log is rewritten for a new room, which goes up whole on connect.
+    @ObservationIgnored private var isRekeying: Bool = false
+
+    public var isOwner: Bool { ownerDevice != nil && ownerDevice == deviceID }
+    public var canRemoveMembers: Bool { isOwner && status == .connected }
 
     public var bluetoothPeers: Int = 0
     public var bluetoothNote: String = ""
@@ -235,7 +241,14 @@ public final class SharedBuysSession {
         // relay connection, the Bluetooth advertiser and the Live Activity all belong to
         // the room being replaced, and only `leave()` can still reach them.
         if isActive { leave() }
-        enter(SharedBuysCrypto.newSessionKey(), owner: nil, eventNumber: eventNumber, nickname: nickname)
+        let device = SharedBuysCrypto.newOwnerDeviceID()
+        enter(
+            SharedBuysCrypto.newSessionKey(),
+            device: device,
+            owner: device,
+            eventNumber: eventNumber,
+            nickname: nickname
+        )
         note("started room \(roomID ?? "?") as \(deviceID)")
         connect()
         startBluetooth()
@@ -274,6 +287,7 @@ public final class SharedBuysSession {
         serializeRelay { [relay] in await relay.disconnect() }
         imageSends = [:]
         SharedBuysUnsentImages.clear()
+        carriedImages = []
         sessionKey = nil
         deviceAuthKey = SharedBuysCrypto.newDeviceAuthKey()
         signingKey = SharedBuysCrypto.newSigningKey()
@@ -340,19 +354,21 @@ public final class SharedBuysSession {
         }
     }
 
+    @discardableResult
     fileprivate func append(
         _ kind: SharedBuyKind,
         itemID: String,
         circleID: Int,
         text: String? = nil,
         value: Int? = nil,
-        space: String? = nil
-    ) {
-        guard let sessionKey, let roomID else { return }
+        space: String? = nil,
+        actor: Int? = nil
+    ) -> SharedBuyChange? {
+        guard let sessionKey, let roomID else { return nil }
         lastSeq += 1
         clock += 1
         var payload = SharedBuyPayload(
-            actor: actorPID,
+            actor: actor ?? actorPID,
             kind: kind,
             itemID: itemID,
             circleID: circleID,
@@ -371,10 +387,11 @@ public final class SharedBuysSession {
         let change = SharedBuyChange(device: deviceID, seq: lastSeq, payload: payload)
         changes.append(change)
         persist()
-        guard let record = seal(change, sessionKey: sessionKey, roomID: roomID) else { return }
+        guard !isRekeying, let record = seal(change, sessionKey: sessionKey, roomID: roomID) else { return change }
         enqueue(record)
         shareOverBluetooth(change)
         updateActivity()
+        return change
     }
 
     private func handle(_ event: RelayEvent) {
@@ -446,10 +463,16 @@ public final class SharedBuysSession {
 @MainActor
 extension SharedBuysSession {
 
-    fileprivate func enter(_ key: Data, owner: String?, eventNumber: Int, nickname: String) {
+    fileprivate func enter(
+        _ key: Data,
+        device: String? = nil,
+        owner: String?,
+        eventNumber: Int,
+        nickname: String
+    ) {
         sessionKey = key
         deviceAuthKey = SharedBuysCrypto.newDeviceAuthKey()
-        deviceID = SharedBuysCrypto.deviceID(deviceAuthKey: deviceAuthKey)
+        deviceID = device ?? SharedBuysCrypto.deviceID(deviceAuthKey: deviceAuthKey)
         signingKey = SharedBuysCrypto.newSigningKey()
         agreementKey = SharedBuysCrypto.newAgreementKey()
         ownerDevice = owner
@@ -469,6 +492,103 @@ extension SharedBuysSession {
     fileprivate func announceAgreementKey() {
         guard let agreementPublicKeyText else { return }
         append(.memberKey, itemID: "-", circleID: 0, text: agreementPublicKeyText)
+    }
+
+    /// Removes a member by moving everyone else, and the list, to a room they have no key for.
+    public func removeMember(_ pid: Int) {
+        guard canRemoveMembers, pid != actorPID, let sessionKey, let roomID else { return }
+        let actors = SharedBuyFold.deviceActors(from: changes)
+        let recipients = SharedBuyFold.memberKeys(from: changes).filter { device, _ in
+            device != deviceID && actors[device] != pid
+        }
+        let kept = Set(recipients.keys.compactMap { actors[$0] })
+        let newKey = SharedBuysCrypto.newSessionKey()
+        let newDevice = SharedBuysCrypto.newOwnerDeviceID()
+        let (items, members, circles) = (items, members, relayedCircles)
+        let images = items.compactMap { item in
+            image(for: item).map { (image: $0, itemID: item.id, circleID: item.circleID) }
+        }
+
+        isRekeying = true
+        let records = recipients.sorted { $0.key < $1.key }.compactMap { device, publicKey -> RelayRecord? in
+            guard let publicKey = Data(base64URL: publicKey),
+                  let box = SharedBuysCrypto.sealRekey(
+                      sessionKey: newKey,
+                      ownerDevice: newDevice,
+                      publicKey: publicKey,
+                      roomID: roomID,
+                      deviceID: device
+                  ),
+                  let change = append(.rekey, itemID: device, circleID: 0, text: box.base64URL)
+            else { return nil }
+            return seal(change, sessionKey: sessionKey, roomID: roomID)
+        }
+        endActivity()
+        leaveRelay(sending: records)
+        enter(
+            newKey,
+            device: newDevice,
+            owner: newDevice,
+            eventNumber: eventNumber,
+            nickname: members[actorPID] ?? nickname
+        )
+        carry(
+            items: items,
+            members: members.filter { $0.key != actorPID && kept.contains($0.key) },
+            circles: circles
+        )
+        isRekeying = false
+
+        for carried in images {
+            imageSends[carried.itemID] = SharedBuyImageSend(image: carried.image, isFailed: false)
+            SharedBuysUnsentImages.save(carried.image, itemID: carried.itemID)
+        }
+        carriedImages = images
+        updateActivity()
+        note("re-keyed \(records.count) members into room \(self.roomID ?? "?")")
+        connect()
+        startBluetooth()
+    }
+
+    /// Writes the current list into a new room, since nobody else can upload as this device.
+    private func carry(items: [SharedBuyItem], members: [Int: String], circles: [Int: SharedBuyCircle]) {
+        for (pid, name) in members.sorted(by: { $0.key < $1.key }) {
+            append(.memberJoined, itemID: "-", circleID: 0, text: name, value: pid, actor: pid)
+        }
+        for circle in circles.values.sorted(by: { $0.id < $1.id }) {
+            append(.circleInfo, itemID: "-", circleID: circle.id, text: circle.name, space: circle.space)
+        }
+        for item in items {
+            let actor = item.lastTouchedBy
+            append(
+                .addItem, itemID: item.id, circleID: item.circleID,
+                text: item.name, value: item.cost, actor: actor
+            )
+            if item.rawStatus != SharedBuyStatus.pending.rawValue {
+                append(
+                    .setStatus, itemID: item.id, circleID: item.circleID,
+                    value: item.rawStatus, actor: actor
+                )
+            }
+            if let assignee = item.assignee {
+                append(
+                    .setAssignee, itemID: item.id, circleID: item.circleID,
+                    value: assignee, actor: actor
+                )
+            }
+        }
+    }
+
+    private func leaveRelay(sending records: [RelayRecord] = []) {
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        reconnectAttempt = 0
+        flushTask?.cancel()
+        flushTask = nil
+        outbox = []
+        stopBluetooth()
+        serializeRelay { [relay] in await relay.disconnect(sending: records) }
+        status = .idle
     }
 
     /// Moves to the room the owner re-keyed us into, if one of these changes says so.
@@ -491,15 +611,7 @@ extension SharedBuysSession {
             note("could not open re-key")
             return
         }
-        reconnectTask?.cancel()
-        reconnectTask = nil
-        reconnectAttempt = 0
-        flushTask?.cancel()
-        flushTask = nil
-        outbox = []
-        stopBluetooth()
-        serializeRelay { [relay] in await relay.disconnect() }
-        status = .idle
+        leaveRelay()
         enter(opened.sessionKey, owner: opened.ownerDevice, eventNumber: eventNumber, nickname: nickname)
         note("followed re-key into room \(self.roomID ?? "?")")
         connect()
