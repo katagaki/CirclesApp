@@ -14,6 +14,12 @@ struct CircleLocation: Sendable {
         return "\(String(localized: "Shared.\(circle.day)th.Day"))  \(weekday)"
     }
 
+    static func headline(_ text: String) -> String {
+        let message = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return message.isEmpty ? String(localized: "Location.Title") : message
+    }
+
     static func xHandle(_ text: String) -> String? {
         var name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.contains("/") {

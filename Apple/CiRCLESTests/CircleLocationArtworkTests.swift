@@ -4,6 +4,14 @@ import Testing
 @testable import CiRCLES
 
 struct CircleLocationArtworkTests {
+    @Test func usesTheDefaultHeadlineWhenTheMessageIsCleared() {
+        let title = String(localized: "Location.Title")
+        #expect(CircleLocation.headline("") == title)
+        #expect(CircleLocation.headline(" \n　") == title)
+        #expect(CircleLocation.headline("  新刊あります！\n東１でお待ちします  ") == "新刊あります！ 東１でお待ちします")
+        #expect(CircleLocation.headline("100% handmade") == "100% handmade")
+    }
+
     @Test(arguments: ["A", "和"])
     func keepsNamesAtOneLineHeight(_ letter: String) throws {
         let compact = try details(name: String(repeating: letter, count: 3))

@@ -7,8 +7,13 @@ struct CircleLocationEditor: View {
 
     @State private var date: Date
     @State private var entry = ""
+    @State private var message = ""
     @State private var artwork: (options: Options, image: UIImage?)?
-    @FocusState private var editing: Bool
+    @FocusState private var editing: Field?
+
+    private enum Field {
+        case message, handle
+    }
 
     init(location: CircleLocation, cut: UIImage?, canEditDate: Bool) {
         self.location = location
@@ -28,16 +33,17 @@ struct CircleLocationEditor: View {
     private struct Options: Equatable {
         let date: Date
         let handle: String?
+        let message: String
     }
 
     var body: some View {
-        let options = Options(date: date, handle: handle)
+        let options = Options(date: date, handle: handle, message: CircleLocation.headline(message))
         Form {
             if let image = artwork?.image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .accessibilityLabel(Text(verbatim: accessibilityDescription))
+                    .accessibilityLabel(Text(verbatim: accessibilityDescription(for: options)))
                     .listRowInsets(EdgeInsets())
             } else if artwork == nil {
                 ProgressView()
@@ -61,10 +67,10 @@ struct CircleLocationEditor: View {
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .systemGroupedBackground))
         .task(id: options) {
-            if editing { try? await Task.sleep(for: .milliseconds(140)) }
+            if editing != nil { try? await Task.sleep(for: .milliseconds(140)) }
             guard !Task.isCancelled else { return }
             let poster = CircleLocationArtwork(
-                location: location, date: options.date, handle: options.handle, cut: cut
+                location: location, date: options.date, handle: options.handle, cut: cut, message: options.message
             )
             artwork = (options, poster.image())
         }
@@ -72,6 +78,25 @@ struct CircleLocationEditor: View {
 
     private var details: some View {
         Section {
+            HStack {
+                Text("Location.Message")
+                    .layoutPriority(1)
+                    .accessibilityHidden(true)
+                TextField("Location.Title", text: $message)
+                    .accessibilityLabel("Location.Message")
+                    .multilineTextAlignment(.trailing)
+                    .focused($editing, equals: .message)
+                    .submitLabel(.done)
+                    .onSubmit { editing = nil }
+                if !message.isEmpty {
+                    Button("Location.Message.Clear", systemImage: "xmark.circle.fill") {
+                        message = ""
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                }
+            }
             if canEditDate {
                 SwiftUI.DatePicker("CustomEvents.Gallery.Date", selection: $date, displayedComponents: .date)
                     .environment(\.timeZone, CircleLocation.timeZone)
@@ -86,11 +111,11 @@ struct CircleLocationEditor: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.asciiCapable)
-                        .focused($editing)
+                        .focused($editing, equals: .handle)
                         .submitLabel(.done)
-                        .onSubmit { editing = false }
-                        .onChange(of: editing) {
-                            if !editing, let handle { entry = "@\(handle)" }
+                        .onSubmit { editing = nil }
+                        .onChange(of: editing) { previous, _ in
+                            if previous == .handle, let handle { entry = "@\(handle)" }
                         }
                 }
             }
@@ -102,10 +127,12 @@ struct CircleLocationEditor: View {
         }
     }
 
-    private var accessibilityDescription: String {
+    private func accessibilityDescription(for options: Options) -> String {
         let circle = location.circle
-        return [circle.name, location.dayLabel(on: date), location.hall, circle.spaceName, handle.map { "@\($0)" }]
-            .compactMap { $0 }.joined(separator: ", ")
+        return [
+            options.message, circle.name, location.dayLabel(on: options.date), location.hall,
+            circle.spaceName, options.handle.map { "@\($0)" }
+        ].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func shareButton(image: UIImage) -> some View {
