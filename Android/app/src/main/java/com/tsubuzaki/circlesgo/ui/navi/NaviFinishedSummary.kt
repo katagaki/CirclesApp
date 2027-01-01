@@ -25,13 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.state.Navigator
-import com.tsubuzaki.circlesgo.ui.map.MapRouteStopBadge
-import com.tsubuzaki.circlesgo.ui.map.MapRouteStopPhase
 
 @Composable
 fun NaviFinishedSummary(navigator: Navigator) {
-    val savedCount = navigator.returnQueue.pending.size
-    val stopCount = navigator.route?.stops?.size ?: 0
+    val saved = navigator.canCircleBack
     Row(
         modifier = Modifier.padding(end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -50,27 +47,15 @@ fun NaviFinishedSummary(navigator: Navigator) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                stringResource(if (savedCount > 0) R.string.navi_finished_saved_title else R.string.navi_finished_title),
+                stringResource(if (saved) R.string.navi_finished_saved_title else R.string.navi_finished_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (savedCount > 0) {
-                    MapRouteStopBadge(
-                        number = savedCount,
-                        phase = MapRouteStopPhase.LATER,
-                        size = 18.dp
-                    )
-                }
+            if (!saved) {
+                val stopCount = navigator.route?.stops?.size ?: 0
                 Text(
-                    when {
-                        savedCount > 0 -> pluralStringResource(R.plurals.route_return_count, savedCount, savedCount)
-                        navigator.returnQueue.isReturning -> stringResource(R.string.route_return_complete)
-                        else -> pluralStringResource(R.plurals.navi_finished_message, stopCount, stopCount)
-                    },
+                    if (navigator.returnQueue.isReturning) stringResource(R.string.route_return_complete)
+                    else pluralStringResource(R.plurals.navi_finished_message, stopCount, stopCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

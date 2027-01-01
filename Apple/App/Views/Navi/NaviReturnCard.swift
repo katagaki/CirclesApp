@@ -10,6 +10,20 @@ struct NaviReturnCard: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+        VStack(alignment: .leading, spacing: 8) {
+            Section {
+                savedStops
+            } header: {
+                Text("Route.Return.Count.\(navigator.returnQueue.pending.count)")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .padding(.horizontal, -3.5)
+    }
+
+    private var savedStops: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(navigator.returnQueue.pending) { stop in
                 if stop.id != navigator.returnQueue.pending.first?.id {
@@ -36,6 +50,5 @@ struct NaviReturnCard: View {
         }
         .padding(.horizontal, 14)
         .background(.fill.quaternary, in: .rect(cornerRadius: 20))
-        .padding(.horizontal, -3.5)
     }
 }

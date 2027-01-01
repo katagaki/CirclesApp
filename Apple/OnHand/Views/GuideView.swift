@@ -211,23 +211,14 @@ struct GuideView: View {
                 .frame(maxWidth: .infinity)
             } else {
                 VStack(spacing: 6.0) {
-                    let flag = Image(systemName: "flag.checkered")
+                    Image(systemName: "flag.checkered")
+                        .font(.title2.weight(.bold))
                         .foregroundStyle(.green)
                         .accessibilityHidden(true)
-                    if guide.canCircleBack {
-                        HStack(spacing: 5) {
-                            flag
-                            Text("OnHand.Guide.SavedTitle")
-                        }
+                    let title: LocalizedStringKey = guide.canCircleBack
+                        ? "OnHand.Guide.SavedTitle" : "OnHand.Guide.Finished"
+                    Text(title)
                         .font(.headline)
-                        Label("OnHand.Guide.Saved", systemImage: "arrow.counterclockwise")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        flag.font(.title2.weight(.bold))
-                        Text("OnHand.Guide.Finished")
-                            .font(.headline)
-                    }
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -263,10 +254,14 @@ struct GuideView: View {
                         Button {
                             store.guideCircleBack()
                         } label: {
-                            actionLabel("arrow.counterclockwise")
+                            Text("OnHand.Guide.CircleBack")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .frame(maxWidth: .infinity, minHeight: 36.0)
+                                .contentShape(.capsule)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("OnHand.Guide.CircleBack")
                         .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .capsule)
                     } else {
                         Button {

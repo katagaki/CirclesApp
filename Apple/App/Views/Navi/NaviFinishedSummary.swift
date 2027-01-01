@@ -21,22 +21,17 @@ struct NaviFinishedSummary: View {
                 Text(title)
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                Group {
-                    if navigator.canCircleBack {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.counterclockwise.circle.fill")
-                                .foregroundStyle(.indigo)
-                                .accessibilityHidden(true)
-                            Text("Route.Return.Count.\(navigator.returnQueue.pending.count)")
+                if !navigator.canCircleBack {
+                    Group {
+                        if navigator.returnQueue.isReturning {
+                            Text("Route.Return.Complete")
+                        } else {
+                            Text("Navi.Finished.Message.\(navigator.route?.stops.count ?? 0)")
                         }
-                    } else if navigator.returnQueue.isReturning {
-                        Text("Route.Return.Complete")
-                    } else {
-                        Text("Navi.Finished.Message.\(navigator.route?.stops.count ?? 0)")
                     }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.subheadline)
-                .foregroundStyle(navigator.canCircleBack ? .primary : .secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
