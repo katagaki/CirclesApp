@@ -12,6 +12,7 @@ class FavoritesFilters(context: Context) {
         private const val PREFS_NAME = "circles_prefs"
         private const val FILTERED_COLORS_KEY = "Favorites.FilteredColors"
         private const val FILTERED_HALLS_KEY = "Favorites.FilteredHalls"
+        private const val COLLAPSED_HALLS_KEY = "Favorites.CollapsedHalls"
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -21,6 +22,9 @@ class FavoritesFilters(context: Context) {
 
     private val _halls = MutableStateFlow(loadIDs(FILTERED_HALLS_KEY))
     val halls: StateFlow<Set<Int>> = _halls
+
+    private val _collapsedHalls = MutableStateFlow(loadIDs(COLLAPSED_HALLS_KEY))
+    val collapsedHalls: StateFlow<Set<Int>> = _collapsedHalls
 
     private val _hasUncoloredFavorites = MutableStateFlow(false)
     val hasUncoloredFavorites: StateFlow<Boolean> = _hasUncoloredFavorites
@@ -44,6 +48,12 @@ class FavoritesFilters(context: Context) {
     fun setHalls(halls: Set<Int>) {
         _halls.value = halls
         saveIDs(FILTERED_HALLS_KEY, halls)
+    }
+
+    fun toggleCollapsedHall(mapID: Int) {
+        val collapsedHalls = _collapsedHalls.value.toggled(mapID)
+        _collapsedHalls.value = collapsedHalls
+        saveIDs(COLLAPSED_HALLS_KEY, collapsedHalls)
     }
 
     fun setHasUncoloredFavorites(hasUncoloredFavorites: Boolean) {

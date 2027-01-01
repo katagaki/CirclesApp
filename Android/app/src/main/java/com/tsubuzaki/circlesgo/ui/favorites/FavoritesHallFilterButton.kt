@@ -10,7 +10,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,28 +20,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
-import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import com.tsubuzaki.circlesgo.state.FavoritesFilters
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.tsubuzaki.circlesgo.state.UserSelections
 
 @Composable
 fun FavoritesHallFilterButton(
-    database: CatalogDatabase,
-    filters: FavoritesFilters
+    maps: List<ComiketMap>,
+    filters: FavoritesFilters,
+    selections: UserSelections
 ) {
     val selectedHalls by filters.halls.collectAsState()
-    val commonImagesLoadCount by database.commonImagesLoadCount.collectAsState()
-    var maps by remember { mutableStateOf(emptyList<ComiketMap>()) }
+    val isGroupedByHall by selections.favoritesGroupByHall.collectAsState()
     var expanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(commonImagesLoadCount) {
-        val loadedMaps = withContext(Dispatchers.IO) { database.maps() }
-        if (loadedMaps.isNotEmpty()) {
-            maps = loadedMaps
-        }
-    }
 
     val singleHall = selectedHalls.singleOrNull()?.let { id -> maps.find { it.id == id } }
 
@@ -68,7 +58,9 @@ fun FavoritesHallFilterButton(
             FavoritesHallFilterPopover(
                 maps = maps,
                 selectedHalls = selectedHalls,
+                isGroupedByHall = isGroupedByHall,
                 onHallToggled = { filters.toggleHall(it.id) },
+                onGroupedByHallChanged = { selections.setFavoritesGroupByHall(it) },
                 onReset = { filters.setHalls(emptySet()) }
             )
         }

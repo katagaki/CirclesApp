@@ -28,8 +28,10 @@ import com.tsubuzaki.circlesgo.api.catalog.WebCatalogColor
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.DataFetcher
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
+import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import com.tsubuzaki.circlesgo.state.CircleDisplayMode
 import com.tsubuzaki.circlesgo.state.FavoritesFilters
+import com.tsubuzaki.circlesgo.state.FavoritesHallSection
 import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
@@ -59,6 +61,7 @@ fun FavoritesView(
     val favoriteCircles by favorites.circles.collectAsState()
     val favoriteItems by favorites.items.collectAsState()
     val isGroupedByColor by selections.favoritesGroupByColor.collectAsState()
+    val isGroupedByHall by selections.favoritesGroupByHall.collectAsState()
     val displayMode by selections.favoritesDisplayMode.collectAsState()
     val selectedDate by selections.date.collectAsState()
     val authToken by authenticator.token.collectAsState()
@@ -73,6 +76,17 @@ fun FavoritesView(
     val filteredHalls by filters.halls.collectAsState()
     val mapIDsByBlockID by filters.mapIDsByBlockID.collectAsState()
 
+    val collapsedHalls by filters.collapsedHalls.collectAsState()
+    val commonImagesLoadCount by database.commonImagesLoadCount.collectAsState()
+    var maps by remember { mutableStateOf(emptyList<ComiketMap>()) }
+
+    LaunchedEffect(commonImagesLoadCount) {
+        val loadedMaps = withContext(Dispatchers.IO) { database.maps() }
+        if (loadedMaps.isNotEmpty()) {
+            maps = loadedMaps
+        }
+    }
+
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(favoriteItems, selectedDate) {
@@ -84,7 +98,7 @@ fun FavoritesView(
 
     Column(modifier = Modifier.fillMaxSize()) {
         FavoritesToolbar(
-            database = database,
+            maps = maps,
             filters = filters,
             selections = selections,
             onAddCircleClick = if (isUsingWithoutAccount && activeCustomEvent != null) {
@@ -152,14 +166,52 @@ fun FavoritesView(
                 val gridSize by selections.gridSize.collectAsState()
                 val listSize by selections.listSize.collectAsState()
 
+                val hallSections = if (isGroupedByHall && maps.isNotEmpty()) {
+                    remember(circles, maps, mapIDsByBlockID, isGroupedByColor) {
+                        FavoritesHallSection.sections(circles, maps, mapIDsByBlockID, isGroupedByColor)
+                    }
+                } else {
+                    null
+                }
+
                 val onSelect: (ComiketCircle) -> Unit = { circle ->
-                    val groupIDs = circles.entries
-                        .firstOrNull { entry -> entry.value.any { it.id == circle.id } }
-                        ?.value?.map { it.id }
+                    val group = hallSections?.map { section -> section.entries.map { it.circle } }
+                        ?: circles.values
+                    val groupIDs = group
+                        .firstOrNull { members -> members.any { it.id == circle.id } }
+                        ?.map { it.id }
                     unifier.showCircleDetail(circle, groupIDs)
                 }
 
-                if (isGroupedByColor && displayMode == CircleDisplayMode.GRID) {
+                if (hallSections != null && displayMode == CircleDisplayMode.GRID) {
+                    HallGroupedCircleGrid(
+                        sections = hallSections,
+                        collapsedHalls = collapsedHalls,
+                        onHallToggled = { filters.toggleCollapsedHall(it) },
+                        displayMode = gridSize,
+                        database = database,
+                        favorites = favorites,
+                        showSpaceName = showSpaceName,
+                        showDay = showDay,
+                        onSelect = onSelect,
+                        isPrivacyMode = isPrivacyMode,
+                        showWebCuts = showWebCuts
+                    )
+                } else if (hallSections != null) {
+                    HallGroupedCircleList(
+                        sections = hallSections,
+                        collapsedHalls = collapsedHalls,
+                        onHallToggled = { filters.toggleCollapsedHall(it) },
+                        displayMode = listSize,
+                        database = database,
+                        favorites = favorites,
+                        showSpaceName = showSpaceName,
+                        showDay = showDay,
+                        onSelect = onSelect,
+                        isPrivacyMode = isPrivacyMode,
+                        showWebCuts = showWebCuts
+                    )
+                } else if (isGroupedByColor && displayMode == CircleDisplayMode.GRID) {
                     ColorGroupedCircleGrid(
                         groups = circles,
                         displayMode = gridSize,
