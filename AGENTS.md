@@ -27,8 +27,9 @@
 
 ## Deploys
 
-- Android: `.github/workflows/android-deploy.yml` uploads to the Play internal track on pushes to `main` that touch `Android/`.
+- Android: `.github/workflows/android-deploy.yml` uploads to the Play internal track on pushes to `main` that touch `Android/` or `Relay.xcconfig`.
 - Relay: Cloudflare Workers Builds deploys `circles-relay` to `circles.ktgk.app` on pushes to `main` that touch `Relay/`. There is no staging relay.
+- Both apps read the relay host for app links from `Relay.xcconfig` at build time. Keep it in step with the route in `Relay/wrangler.jsonc`.
 - Local app builds talk to `npm run dev` in `Relay/`, with attestation turned off in `.dev.vars`.
 
 ## Views

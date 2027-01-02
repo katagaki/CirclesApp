@@ -29,6 +29,8 @@ fun playProjectNumber(): String {
         .find(file.readText())?.groupValues?.get(1) ?: ""
 }
 
+val relayHost = loadProperties("../Relay.xcconfig").getValue("RELAY_HOST")
+
 android {
     namespace = "com.tsubuzaki.circlesgo"
     compileSdk = 37
@@ -40,6 +42,8 @@ android {
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 5
         versionName = "109.5"
         buildConfigField("String", "PLAY_PROJECT_NUMBER", "\"${playProjectNumber()}\"")
+        buildConfigField("String", "RELAY_HOST", "\"$relayHost\"")
+        manifestPlaceholders["relayHost"] = relayHost
         buildConfigField("boolean", "SHARED_BUYS_BLUETOOTH", "false")
         buildConfigField("String", "CIRCLEMS_AUTH_ENDPOINT", "\"https://auth1.circle.ms\"")
         buildConfigField("String", "CIRCLEMS_API_ENDPOINT", "\"https://api1.circle.ms\"")

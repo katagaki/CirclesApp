@@ -37,6 +37,8 @@ class MapRelayClient(
 
     private val baseUrl = if (baseUrl.startsWith("ws")) "http" + baseUrl.removePrefix("ws") else baseUrl
 
+    val galleryUrl: String get() = "$baseUrl/g"
+
     fun url(link: CustomEventLink): String = "$baseUrl/m/${link.id}#${link.keyBase64}"
 
     suspend fun upload(file: ByteArray, existing: CustomEventLink?): CustomEventLink {

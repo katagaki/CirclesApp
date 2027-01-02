@@ -1,6 +1,7 @@
 package com.tsubuzaki.circlesgo.customevents
 
 import android.net.Uri
+import com.tsubuzaki.circlesgo.BuildConfig
 import com.tsubuzaki.circlesgo.customevents.CustomEventException.Reason
 import com.tsubuzaki.circlesgo.customevents.sharing.MapLinkAddress
 import com.tsubuzaki.circlesgo.customevents.sharing.SharedMapLink
@@ -65,8 +66,8 @@ class MapLinkTest {
     fun ignoresLinksItCannotUse() {
         val id = address.id
         for (url in listOf(
-            "https://circles.ktgk.app/m/$id",
-            "https://circles.ktgk.app/m/$id#${"A".repeat(43)}",
+            "https://${BuildConfig.RELAY_HOST}/m/$id",
+            "https://${BuildConfig.RELAY_HOST}/m/$id#${"A".repeat(43)}",
             "https://example.com/m/$id#${address.key}",
             "https://example.com/g/$id",
             "circles-app://map?i=${id.uppercase()}&k=${address.key}",
@@ -78,7 +79,7 @@ class MapLinkTest {
         )
         assertEquals(
             SharedMapImportRequest.Gallery(id),
-            SharedMapLink.request(Uri.parse("https://circles.ktgk.app/g/$id"))
+            SharedMapLink.request(Uri.parse("https://${BuildConfig.RELAY_HOST}/g/$id"))
         )
     }
 }

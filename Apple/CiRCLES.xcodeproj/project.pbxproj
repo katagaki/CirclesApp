@@ -154,6 +154,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0F1600000000000000000A1 /* Relay.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Relay.xcconfig; path = ../Relay.xcconfig; sourceTree = "<group>"; };
 		0A11D0020000000000000002 /* CiRCLES.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CiRCLES.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1298D61EBB64136051D35619 /* SharedBuysWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SharedBuysWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		171C3A7FD183AE1DE637FC0E /* SharedBuysWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedBuysWidgetBundle.swift; sourceTree = "<group>"; };
@@ -388,6 +389,7 @@
 		E4A7693D2C21A20A00BE3491 = {
 			isa = PBXGroup;
 			children = (
+				C0F1600000000000000000A1 /* Relay.xcconfig */,
 				E4D74B982C8D7D5B0014CD16 /* README.md */,
 				E4065DC02DECA30200AB7E20 /* App */,
 				E489B5772F31607D00ED193F /* Swift Data */,
@@ -1437,6 +1439,7 @@
 		};
 		E4A769572C21A20B00BE3491 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0F1600000000000000000A1 /* Relay.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1481,6 +1484,7 @@
 		};
 		E4A769582C21A20B00BE3491 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0F1600000000000000000A1 /* Relay.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
