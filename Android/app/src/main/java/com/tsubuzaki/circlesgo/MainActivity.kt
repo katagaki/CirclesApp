@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
             demoState = demoState
         )
 
-        val hasDeepLink = intent.data?.scheme == "circles-app" || intent.data?.host == "circles.ktgk.app"
+        val hasDeepLink = intent.data?.scheme == "circles-app" || intent.data?.host == BuildConfig.RELAY_HOST
         sharedBuys = if (hasDeepLink) SharedBuysHost.session(this) else SharedBuysHost.sessionAsync(this)
         val navigator = Navigator(this, database, visitsState, corporate, lifecycleScope)
 

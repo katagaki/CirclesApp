@@ -72,11 +72,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="circles.ktgk.app"
+                    android:host="${relayHost}"
                     android:pathPrefix="/m/" />
                 <data
                     android:scheme="https"
-                    android:host="circles.ktgk.app"
+                    android:host="${relayHost}"
                     android:pathPrefix="/g/" />
             </intent-filter>
         </activity>

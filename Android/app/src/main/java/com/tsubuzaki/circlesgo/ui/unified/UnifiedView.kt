@@ -53,6 +53,7 @@ import com.tsubuzaki.circlesgo.api.catalog.FavoritesAPI
 import com.tsubuzaki.circlesgo.auth.Authenticator
 import com.tsubuzaki.circlesgo.customevents.MapSource
 import com.tsubuzaki.circlesgo.customevents.SharedMapImportRequest
+import com.tsubuzaki.circlesgo.customevents.sharing.MapRelayClient
 import com.tsubuzaki.circlesgo.data.local.AttachmentsCache
 import com.tsubuzaki.circlesgo.data.local.BuysCache
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
@@ -324,7 +325,7 @@ fun UnifiedView(
             CustomTabsIntent.Builder()
                 .setDefaultColorSchemeParams(colorSchemeParams)
                 .build()
-                .launchUrl(context, "https://circles.ktgk.app/g".toUri())
+                .launchUrl(context, MapRelayClient(context).galleryUrl.toUri())
         }
 
         BottomSheetScaffold(

@@ -31,11 +31,13 @@ class MapRelayClient(
     private val evidence: suspend (scope: String, claim: ByteArray) -> JsonObject?
 ) {
     constructor(context: Context) : this(
-        SharedBuysRelays.baseUrl(context),
+        SharedBuysRelays.baseUrl,
         { scope, claim -> SharedBuysAttestation.evidence(context.applicationContext, scope, claim) }
     )
 
     private val baseUrl = if (baseUrl.startsWith("ws")) "http" + baseUrl.removePrefix("ws") else baseUrl
+
+    val galleryUrl: String get() = "$baseUrl/g"
 
     fun url(link: CustomEventLink): String = "$baseUrl/m/${link.id}#${link.keyBase64}"
 
