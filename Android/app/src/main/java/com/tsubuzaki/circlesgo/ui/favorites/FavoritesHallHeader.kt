@@ -55,11 +55,6 @@ fun FavoritesHallHeader(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            text = section.entries.size.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         Icon(
             imageVector = Icons.Filled.ExpandMore,
             contentDescription = null,

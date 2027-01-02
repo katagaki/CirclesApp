@@ -20,10 +20,6 @@ struct FavoritesHallHeader: View {
                 }
                 .font(.headline)
                 Spacer()
-                Text(section.entries.count, format: .number)
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
                 Image(systemName: "chevron.down")
                     .font(.subheadline)
                     .fontWeight(.semibold)
