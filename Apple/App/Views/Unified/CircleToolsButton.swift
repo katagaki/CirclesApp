@@ -5,23 +5,17 @@ struct CircleToolsButton: View {
     @Environment(CircleTools.self) var circleTools
     @Environment(Unifier.self) var unifier
 
-    @AppStorage(wrappedValue: false, CircleTools.showsMapShortcutKey) var showsMapShortcut: Bool
+    @AppStorage(CircleTools.mapShortcutKey) private var mapShortcut: CircleTool?
 
     var body: some View {
-        if showsMapShortcut {
+        if let mapShortcut {
             Menu {
-                Button {
-                    circleTools.open(.register, closing: unifier)
-                } label: {
-                    Label("CircleTools.Register", image: "BoothRegister")
-                }
-                Button {
-                    circleTools.open(.cuts, closing: unifier)
-                } label: {
-                    Label("CircleTools.Cuts", image: "CircleCut")
-                }
-                Button("CircleTools.Location", systemImage: "mappin.and.ellipse") {
-                    circleTools.open(.location, closing: unifier)
+                ForEach(CircleTool.allCases) { tool in
+                    Button {
+                        circleTools.open(tool, closing: unifier)
+                    } label: {
+                        Label { Text(tool.title) } icon: { tool.icon }
+                    }
                 }
             } label: {
                 Image("CircleBooth")
@@ -31,10 +25,10 @@ struct CircleToolsButton: View {
                     .padding(3.0)
                     .glassEffect(.regular.interactive(), in: .circle)
             } primaryAction: {
-                circleTools.open(.register, closing: unifier)
+                circleTools.open(mapShortcut, closing: unifier)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("CircleTools.Title")
+            .accessibilityLabel(mapShortcut.title)
         }
     }
 }

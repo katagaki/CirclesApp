@@ -6,7 +6,16 @@ import UIKit
 @MainActor
 final class CircleTools {
 
-    static let showsMapShortcutKey = "CircleTools.ShowMapShortcut"
+    static let mapShortcutKey = "CircleTools.MapShortcut"
+
+    static func migrateMapShortcut(in defaults: UserDefaults = .standard) {
+        let legacyKey = "CircleTools.ShowMapShortcut"
+        guard let wasEnabled = defaults.object(forKey: legacyKey) as? Bool else { return }
+        if wasEnabled, defaults.object(forKey: mapShortcutKey) == nil {
+            defaults.set(CircleTool.register.rawValue, forKey: mapShortcutKey)
+        }
+        defaults.removeObject(forKey: legacyKey)
+    }
 
     var activeTool: CircleTool? {
         didSet { DoubleTapVisitTip.isLocationMakerOpen = activeTool == .location }

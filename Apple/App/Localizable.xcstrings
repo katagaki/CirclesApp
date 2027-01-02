@@ -3972,36 +3972,70 @@
         }
       }
     },
-    "CircleTools.ShowMapShortcut": {
+    "CircleTools.Shortcut": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show on Map"
+            "value": "Shortcut"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "マップに表示"
+            "value": "ショートカット"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지도에 표시"
+            "value": "바로가기"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在地图上显示"
+            "value": "快捷方式"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在地圖上顯示"
+            "value": "捷徑"
+          }
+        }
+      }
+    },
+    "CircleTools.Shortcut.None": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無"
           }
         }
       }

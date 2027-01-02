@@ -7,6 +7,13 @@ struct UnifiedControl: View {
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
+    @AppStorage(CircleTools.mapShortcutKey) private var mapShortcut: CircleTool?
+
+    private var maximumWidth: CGFloat {
+        guard mapShortcut != nil, unifier.windowSize.width > 0 else { return 280 }
+        return min(280, max(100, unifier.windowSize.width / 2))
+    }
+
     var body: some View {
         Group {
             if authenticator.isUsingWithoutAccount {
@@ -35,7 +42,7 @@ struct UnifiedControl: View {
                 }
             }
         }
-        .frame(minWidth: 100.0, maxWidth: 280.0)
+        .frame(minWidth: 100, maxWidth: maximumWidth)
         .padding(5.0)
         .background {
             GeometryReader { proxy in

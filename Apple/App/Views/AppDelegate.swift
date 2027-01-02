@@ -10,6 +10,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         application.registerForRemoteNotifications()
         GridDisplayMode.registerLegacyColumnDefaults()
+        CircleTools.migrateMapShortcut()
         return true
     }
 

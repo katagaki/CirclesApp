@@ -2,20 +2,33 @@ import SwiftUI
 
 struct MyCircleToolsIconLabel: View {
 
-    let title: LocalizedStringKey
-    let image: Image
-    let color: Color
+    let tool: CircleTool
+
+    private var color: Color {
+        switch tool {
+        case .register: .blue
+        case .cuts: .purple
+        case .location: .red
+        }
+    }
 
     var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            image
+        VStack(spacing: 8) {
+            tool.icon
+                .symbolVariant(.fill)
                 .symbolRenderingMode(.hierarchical)
-                .font(.system(size: 15.0, weight: .regular))
+                .font(.system(size: 26))
                 .foregroundStyle(.white)
-                .frame(width: 30.0, height: 30.0)
-                .background(color.gradient, in: .rect(cornerRadius: 8.0, style: .continuous))
+                .frame(width: 52, height: 52)
+                .background(color.gradient, in: .rect(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            Text(tool.title)
+                .font(.footnote.weight(.medium))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
     }
 }
