@@ -85,6 +85,73 @@ nonisolated enum RouteStraightener {
         return result
     }
 
+    static func chevrons(
+        on leg: [CGPoint], for step: [CGPoint], lineWidth: CGFloat, avoiding badges: [CGPoint] = []
+    ) -> [[CGPoint]] {
+        guard lineWidth > 0, let first = step.first, let last = step.last, first != last else { return [] }
+        let points = corners(of: leg)
+        var start = position(of: first, on: points)
+        var end = position(of: last, on: points)
+        let spacing = lineWidth * 2.2
+        var marks: [[CGPoint]] = []
+        for (from, destination) in zip(points, points.dropFirst()) {
+            let length = distance(from, destination)
+            let lower = max(0, start)
+            let upper = min(length, end)
+            start -= length
+            end -= length
+            guard upper - lower >= spacing * 2 else { continue }
+            let direction = unit(from, destination)
+            let cuts = badges.compactMap { badge -> CGFloat? in
+                let delta = CGPoint(x: badge.x - from.x, y: badge.y - from.y)
+                let along = dot(delta, direction)
+                let across = abs(delta.x * direction.y - delta.y * direction.x)
+                return along > lower && along < upper && across < spacing ? along : nil
+            }
+            let edges = [lower] + cuts.sorted() + [upper]
+            for (left, right) in zip(edges, edges.dropFirst()) {
+                let count = Int((right - left) / spacing) - 1
+                guard count > 0 else { continue }
+                let offset = (left + right - CGFloat(count - 1) * spacing) / 2
+                for index in 0..<count {
+                    let along = offset + CGFloat(index) * spacing
+                    let center = CGPoint(x: from.x + direction.x * along, y: from.y + direction.y * along)
+                    marks.append(chevron(at: center, direction: direction, width: lineWidth))
+                }
+            }
+        }
+        return marks
+    }
+
+    private static func position(of point: CGPoint, on path: [CGPoint]) -> CGFloat {
+        var offset: CGFloat = 0
+        var closest: CGFloat = 0
+        var best = CGFloat.infinity
+        for (from, destination) in zip(path, path.dropFirst()) {
+            let length = distance(from, destination)
+            let direction = unit(from, destination)
+            let delta = CGPoint(x: point.x - from.x, y: point.y - from.y)
+            let along = min(length, max(0, dot(delta, direction)))
+            let gap = hypot(delta.x - along * direction.x, delta.y - along * direction.y)
+            if gap < best {
+                closest = offset + along
+                best = gap
+            }
+            offset += length
+        }
+        return closest
+    }
+
+    private static func chevron(at center: CGPoint, direction: CGPoint, width: CGFloat) -> [CGPoint] {
+        let axis = CGPoint(x: direction.x * width, y: direction.y * width)
+        let base = CGPoint(x: center.x - axis.x * 0.17, y: center.y - axis.y * 0.17)
+        return [
+            CGPoint(x: base.x + axis.y * 0.28, y: base.y - axis.x * 0.28),
+            CGPoint(x: center.x + axis.x * 0.17, y: center.y + axis.y * 0.17),
+            CGPoint(x: base.x - axis.y * 0.28, y: base.y + axis.x * 0.28)
+        ]
+    }
+
     private static func distance(_ first: CGPoint, _ second: CGPoint) -> CGFloat {
         hypot(second.x - first.x, second.y - first.y)
     }

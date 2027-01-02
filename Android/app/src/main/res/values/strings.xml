@@ -265,6 +265,7 @@
     <string name="navi_modes">Choose a Route</string>
     <string name="navi_go">Go</string>
     <string name="navi_planning">Finding the best route…</string>
+    <string name="navi_finished_saved_title">End of route</string>
     <string name="navi_finished_title">You\'re all done!</string>
     <string name="navi_buys_mine">My Buys</string>
     <string name="navi_buys_shared">Shared Buys</string>
@@ -273,14 +274,22 @@
     <string name="navi_favorite_memo">Notes (Favorites)</string>
     <string name="navi_no_results">No Results Found</string>
     <string name="route_walk_ahead">Walk ahead</string>
+    <string name="route_walk_back">Head back</string>
+    <string name="route_walk_toward">%1$s into %2$s</string>
     <string name="route_begin">Start at %1$s</string>
     <string name="route_entrance">Go in through the entrance shown on the map</string>
     <string name="route_entrance_hall">Go in through the %1$s entrance shown on the map</string>
-    <string name="route_exit">%1$s, then leave the hall through the %2$s entrance</string>
-    <string name="route_enter">Walk around outside and come back in at the %1$s entrance</string>
+    <string name="route_exit_unnamed">%1$s, then go outside</string>
+    <string name="route_exit">%1$s, then exit %2$s</string>
+    <string name="route_exit_return">%1$s, then exit and re-enter %2$s</string>
+    <string name="route_exit_transfer">%1$s, then exit %2$s for %3$s</string>
+    <string name="route_enter_unnamed">Go in at the entrance shown on the map</string>
+    <string name="route_enter">Follow the outside path into %1$s</string>
+    <string name="route_enter_return">Re-enter %1$s through the marked door</string>
     <string name="route_turn_left">%1$s, then turn left into %2$s</string>
     <string name="route_turn_right">%1$s, then turn right into %2$s</string>
     <string name="route_turn_straight">%1$s and carry on into %2$s</string>
+    <string name="route_arrive_here">Stop here for %1$s</string>
     <string name="route_arrive_left">%1$s. %2$s is on your left</string>
     <string name="route_arrive_right">%1$s. %2$s is on your right</string>
     <string name="route_arrive_ahead">%1$s. %2$s is straight ahead</string>
@@ -288,11 +297,19 @@
     <string name="route_passage_corridor_along">the corridor along %1$s</string>
     <string name="route_passage_aisle_between">the aisle between %1$s and %2$s</string>
     <string name="route_passage_aisle_through">the aisle through %1$s</string>
+    <string name="route_return_complete">You’ve visited every stop on this route.</string>
+    <string name="route_return_end_warning">Ending Guide clears your list of skipped stops.</string>
+    <string name="route_return_pending">Saved for later · %1$s</string>
+    <string name="route_return_start">Restart</string>
+    <string name="route_return_title">Saved for Later</string>
+    <string name="route_return_unavailable">Guide couldn’t find a route. Your stops are still saved.</string>
     <string name="route_skipped">No way through to %1$s, so it was left out</string>
     <string name="route_blocked">Detour</string>
     <string name="route_previous">Back</string>
     <string name="route_next">Next</string>
     <string name="route_skip">Skip</string>
+    <string name="route_skip_title">Skip %1$s?</string>
+    <string name="route_skip_message">Guide will save this stop for later.</string>
     <string name="route_end">End Guide</string>
     <string name="route_end_short">End</string>
     <string name="route_end_confirm">End the guide?</string>
@@ -321,7 +338,7 @@
     <string name="route_onboarding_origin_title">Long-Press Where You Are</string>
     <string name="route_onboarding_origin_message">Long-press the map and choose You Are Here. Otherwise, the route starts from an entrance.</string>
     <string name="route_onboarding_steps_title">Step Through with Buttons</string>
-    <string name="route_onboarding_steps_message">At each stop, turn on Visited to record your visit. Tap Next to continue.</string>
+    <string name="route_onboarding_steps_message">Turn on Visited at each stop. To come back later, leave it off, tap Next, then tap Skip.</string>
     <string name="route_onboarding_detour_title">Detour Around Closures</string>
     <string name="route_onboarding_detour_message">Tap Detour when the way ahead is blocked, or long-press the map to close off an aisle or a hall. Closures reopen after 30 minutes.</string>
     <string name="route_onboarding_start">Get Started</string>
@@ -334,6 +351,10 @@
     <plurals name="route_walk_blocks">
         <item quantity="one">Walk %1$d block</item>
         <item quantity="other">Walk %1$d blocks</item>
+    </plurals>
+    <plurals name="route_walk_back_blocks">
+        <item quantity="one">Head back %1$d block</item>
+        <item quantity="other">Head back %1$d blocks</item>
     </plurals>
     <plurals name="navi_finished_message">
         <item quantity="one">You\'ve been through the %1$d stop on this route.</item>

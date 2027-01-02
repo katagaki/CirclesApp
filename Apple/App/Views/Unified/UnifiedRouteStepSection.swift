@@ -6,18 +6,20 @@ struct UnifiedRouteStepSection: View {
     @Environment(Navigator.self) var navigator
 
     var body: some View {
-        if navigator.route != nil, let step = navigator.currentStep,
-           let stop = navigator.currentStop, let instruction = navigator.currentInstruction {
+        if let guidance = navigator.currentGuidance {
+            let stop = guidance.stop
             VStack(alignment: .leading, spacing: 12.0) {
                 HStack(alignment: .top, spacing: 12.0) {
-                    Image(systemName: step.symbolName)
+                    Image(systemName: guidance.symbolName)
                         .font(.title2.weight(.bold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(.white)
                         .frame(width: 48.0, height: 48.0)
                         .background(Color.accentColor, in: .rect(cornerRadius: 14.0))
                         .frame(width: 56.0, alignment: .leading)
                         .contentTransition(.symbolEffect(.replace))
-                    Text(instruction)
+                        .accessibilityHidden(true)
+                    Text(guidance.instruction)
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
@@ -31,7 +33,7 @@ struct UnifiedRouteStepSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                NaviUpcomingCircle(stop: stop, isArrival: step.isArrival)
+                NaviUpcomingCircle(stop: stop, hall: guidance.stopHall, isArrival: guidance.step.isArrival)
                 NaviBuysCarousel(
                     circleID: stop.isCorporate
                         ? BuysDatabase.corporateEntryID(for: stop.circleID)

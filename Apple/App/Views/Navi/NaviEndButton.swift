@@ -20,6 +20,10 @@ struct NaviEndButton: View {
             Button("Route.End", role: .destructive) {
                 navigator.end()
             }
+        } message: {
+            if navigator.hasSavedStops {
+                Text("Route.Return.EndWarning")
+            }
         }
     }
 }

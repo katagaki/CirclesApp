@@ -150,11 +150,11 @@ extension MapView {
         }
     }
 
-    func resumeGuide() {
+    func resumeGuide() async {
         guard let map = selections.map, let date = selections.date else { return }
         let hall = ComiketHall(rawValue: map.filename)
         if !authenticator.isUsingWithoutAccount && hall == nil { return }
-        navigator.resume(
+        await navigator.resume(
             eventNumber: planner.activeEventNumber,
             mapID: map.id,
             mapName: map.name,

@@ -7,7 +7,9 @@ struct NaviActiveRoute: View {
     var body: some View {
         ScrollView {
             Group {
-                if navigator.isFinished {
+                if navigator.isPlanning {
+                    NaviPlanningCard()
+                } else if navigator.isFinished {
                     NaviFinishedCard()
                 } else if navigator.isTrapped {
                     UnifiedRouteTrappedSection()
@@ -20,6 +22,7 @@ struct NaviActiveRoute: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20.0)
             .padding(.vertical, 12.0)
+            .animation(nil, value: navigator.isPlanning)
         }
     }
 }

@@ -262,6 +262,7 @@
     <string name="navi_modes">巡り方を選択</string>
     <string name="navi_go">出発</string>
     <string name="navi_planning">経路を探しています…</string>
+    <string name="navi_finished_saved_title">お疲れ様でした</string>
     <string name="navi_finished_title">お疲れ様でした</string>
     <string name="navi_buys_mine">自分の宝物</string>
     <string name="navi_buys_shared">共同購入</string>
@@ -270,14 +271,22 @@
     <string name="navi_favorite_memo">メモ（お気に入り）</string>
     <string name="navi_no_results">見つかりませんでした</string>
     <string name="route_walk_ahead">まっすぐ進み</string>
+    <string name="route_walk_back">引き返し</string>
+    <string name="route_walk_toward">%2$sへ%1$s</string>
     <string name="route_begin">%1$sから出発します</string>
     <string name="route_entrance">マップに示した出入口から入場します</string>
     <string name="route_entrance_hall">マップに示した%1$sの出入口から入場します</string>
-    <string name="route_exit">%1$s、%2$sの出入口から外に出ます</string>
-    <string name="route_enter">外を通って%1$sの出入口から入ります</string>
+    <string name="route_exit_unnamed">%1$s、外に出ます</string>
+    <string name="route_exit">%1$s、%2$sから外に出ます</string>
+    <string name="route_exit_return">%1$s、一度外に出て%2$sに戻ります</string>
+    <string name="route_exit_transfer">%1$s、%2$sから屋外を通って%3$sへ</string>
+    <string name="route_enter_unnamed">マップに示した出入口から入ります</string>
+    <string name="route_enter">屋外を進み、%1$sに入ります</string>
+    <string name="route_enter_return">別の入口から%1$sに戻ります</string>
     <string name="route_turn_left">%1$s、左に曲がって%2$sに入ります</string>
     <string name="route_turn_right">%1$s、右に曲がって%2$sに入ります</string>
     <string name="route_turn_straight">%1$s、そのまま%2$sに入ります</string>
+    <string name="route_arrive_here">%1$sはすぐそばです</string>
     <string name="route_arrive_left">%1$s、%2$sは左側です</string>
     <string name="route_arrive_right">%1$s、%2$sは右側です</string>
     <string name="route_arrive_ahead">%1$s、%2$sは正面です</string>
@@ -285,11 +294,19 @@
     <string name="route_passage_corridor_along">%1$s沿いの通路</string>
     <string name="route_passage_aisle_between">%1$s・%2$s間の通路</string>
     <string name="route_passage_aisle_through">%1$sブロック内の通路</string>
+    <string name="route_return_complete">このルートのすべての場所を回りました。</string>
+    <string name="route_return_end_warning">ナビを終了すると「後で回る」のリストが消去されます。</string>
+    <string name="route_return_pending">後で回る · %1$s</string>
+    <string name="route_return_start">再開</string>
+    <string name="route_return_title">後で回る</string>
+    <string name="route_return_unavailable">ルートが見つかりませんでした。「後で回る」のリストは保存されています。</string>
     <string name="route_skipped">%1$sには行けないため除外しました</string>
     <string name="route_blocked">迂回</string>
     <string name="route_previous">戻る</string>
     <string name="route_next">次へ</string>
     <string name="route_skip">スキップ</string>
+    <string name="route_skip_title">%1$sをスキップしますか？</string>
+    <string name="route_skip_message">「後で回る」に追加します</string>
     <string name="route_end">コミケナビを終了</string>
     <string name="route_end_short">終了</string>
     <string name="route_end_confirm">ナビを終了しますか？</string>
@@ -318,7 +335,7 @@
     <string name="route_onboarding_origin_title">長押しで現在地を設定</string>
     <string name="route_onboarding_origin_message">マップを長押しして「現在地」を選択してください。設定しない場合は、出入口から出発します。</string>
     <string name="route_onboarding_steps_title">ボタンで一歩ずつ</string>
-    <string name="route_onboarding_steps_message">訪問したら「訪問済み」をオンにし、「次へ」で進みます。</string>
+    <string name="route_onboarding_steps_message">訪問したら「訪問済み」をオンにします。あとで回るときは、オフのまま「次へ」をタップし、「スキップ」を選びます。</string>
     <string name="route_onboarding_detour_title">通れないときは迂回</string>
     <string name="route_onboarding_detour_message">先が通れないときは「迂回」をタップしてください。通路やホールを閉じるときは、マップを長押しします。通行止めは30分後に自動で解除されます。</string>
     <string name="route_onboarding_start">はじめる</string>
@@ -330,6 +347,9 @@
     <string name="route_priority_start">開始</string>
     <plurals name="route_walk_blocks">
         <item quantity="other">%1$dブロック進み</item>
+    </plurals>
+    <plurals name="route_walk_back_blocks">
+        <item quantity="other">%1$dブロック引き返し</item>
     </plurals>
     <plurals name="navi_finished_message">
         <item quantity="other">このルートの%1$d件をすべて回りました。</item>

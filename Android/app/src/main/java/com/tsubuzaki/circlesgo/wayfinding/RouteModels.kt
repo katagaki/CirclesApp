@@ -191,4 +191,19 @@ data class PlannedRoute(
     val closures: List<RouteClosureLine>,
     val outsidePaths: List<List<RoutePoint>>,
     val skippedSpaces: List<String>
-)
+) {
+    fun continuingAfter(index: Int, remainder: PlannedRoute): PlannedRoute {
+        val stopCount = steps[index].stopIndex + 1
+        val history = steps.take(index + 1)
+        val following = remainder.steps.map {
+            it.copy(id = history.size + it.id, stopIndex = stopCount + it.stopIndex)
+        }
+        val crossings = history.filter { it.action is RouteAction.Enter }.map { it.path }
+        return copy(
+            stops = stops.take(stopCount) + remainder.stops, legs = legs.take(stopCount) + remainder.legs,
+            steps = history + following, closures = remainder.closures,
+            outsidePaths = crossings + remainder.outsidePaths,
+            skippedSpaces = skippedSpaces + remainder.skippedSpaces.filterNot { it in skippedSpaces }
+        )
+    }
+}

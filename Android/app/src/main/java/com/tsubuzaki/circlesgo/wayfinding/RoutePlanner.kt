@@ -32,7 +32,8 @@ object RoutePlanner {
         requests: List<RouteStopRequest>,
         origin: RoutePoint?,
         closures: List<RouteClosure> = emptyList(),
-        halls: List<RouteHall> = emptyList()
+        halls: List<RouteHall> = emptyList(),
+        nearestFirst: Boolean = false
     ): PlannedRoute? {
         val (blockedCells, closureLines) = seal(closures, baseMap)
         val map = baseMap.blocking(blockedCells)
@@ -49,7 +50,8 @@ object RoutePlanner {
             if (door == null) {
                 ""
             } else {
-                halls.firstOrNull { it.rect.minX <= door.sign.midX && door.sign.midX < it.rect.maxX }?.name ?: ""
+                halls.hallName(RoutePoint(door.sign.midX, door.sign.midY), isDoor = true)
+                    ?: halls.hallName(map.center(of = cell)).orEmpty()
             }
         }
         val outside: (GridPoint, GridPoint) -> List<RoutePoint> = { from, to ->
@@ -64,42 +66,16 @@ object RoutePlanner {
                 )
             }
         }
-        val candidates = requests.mapNotNull { request ->
+        val selected = if (nearestFirst) requests.sortedBy { it.webCatalogID } else requests
+        val candidates = selected.mapNotNull { request ->
             access(request, map)?.let { Candidate(request, it.first, it.second, it.third) }
         }
         if (candidates.isEmpty()) return null
 
         val originCell = origin?.let { map.nearestWalkable(map.cell(at = it)) }
-        val candidateFields = candidates.map { pathfinder.costs(it.cell) }
-
-        // A closure can cut a stop off entirely. Only the stops reachable from where the
-        // walk starts are kept; the rest are reported so the visitor knows why they vanished.
-        val reachCounts = candidates.indices.map { from ->
-            candidates.indices.count { candidateFields[from][map.index(candidates[it].cell)].isFinite() }
-        }
-        val hub = candidates.indices.maxByOrNull { reachCounts[it] } ?: 0
-        val reachable = candidates.indices.filter { index ->
-            if (originCell != null) {
-                candidateFields[index][map.index(originCell)].isFinite()
-            } else {
-                candidateFields[hub][map.index(candidates[index].cell)].isFinite()
-            }
-        }
-        val skippedSpaces = candidates.indices.filter { it !in reachable }.map { candidates[it].request.spaceName }
-        val stops = reachable.map { candidates[it] }
-        val fields = reachable.map { candidateFields[it] }
-        if (stops.isEmpty()) {
-            return PlannedRoute(
-                stops = emptyList(), legs = emptyList(), steps = emptyList(), origin = null,
-                closures = closureLines, outsidePaths = emptyList(), skippedSpaces = skippedSpaces
-            )
-        }
-
-        val costs = stops.indices.map { from ->
-            FloatArray(stops.size) { to -> fields[from][map.index(stops[to].cell)] }
-        }
-        val (order, entrance) = order(originCell, doors, map, fields, costs, stops.map { it.request.rank })
-
+        val (order, entrance) = order(originCell, doors, pathfinder, candidates, nearestFirst)
+        val scheduled = order.toSet()
+        val skippedSpaces = candidates.indices.filter { it !in scheduled }.map { candidates[it].request.spaceName }
         val narrator = RouteNarrator(map, doorName, outside)
         val outsidePaths = mutableListOf<List<RoutePoint>>()
         val plannedStops = mutableListOf<RouteStop>()
@@ -119,7 +95,7 @@ object RoutePlanner {
         }
         pathfinder.wear = FloatArray(map.walkable.size)
         for ((position, index) in order.withIndex()) {
-            val stop = stops[index]
+            val stop = candidates[index]
             val center = RoutePoint(stop.request.spaceRect.midX, stop.request.spaceRect.midY)
             val addStop: (RoutePoint) -> Unit = { point ->
                 plannedStops.add(
@@ -178,15 +154,32 @@ object RoutePlanner {
     }
 
     private fun order(
-        originCell: GridPoint?, doors: List<RouteDoor>, map: WalkableMap,
-        fields: List<FloatArray>, costs: List<FloatArray>, ranks: List<Int>
+        originCell: GridPoint?, doors: List<RouteDoor>, pathfinder: Pathfinder,
+        candidates: List<Candidate>, nearestFirst: Boolean
     ): Pair<List<Int>, RouteDoor?> {
-        if (originCell != null) {
-            val startCosts = FloatArray(fields.size) { fields[it][map.index(originCell)] }
-            return StopOrderer.order(costs, startCosts, ranks) to null
+        val cells = candidates.map { it.cell }
+        if (nearestFirst && originCell != null) return pathfinder.nearestOrder(originCell, cells) to null
+        val map = pathfinder.map
+        val candidateFields = cells.map { pathfinder.costs(it) }
+        val reachable = if (originCell != null) {
+            cells.indices.filter { candidateFields[it][map.index(originCell)].isFinite() }
+        } else {
+            val counts = candidateFields.map { field -> cells.count { field[map.index(it)].isFinite() } }
+            val hub = cells.indices.maxBy { counts[it] }
+            cells.indices.filter { candidateFields[hub][map.index(cells[it])].isFinite() }
         }
-        bestEntrance(doors, map, fields, costs, ranks)?.let { return it.second to it.first }
-        return StopOrderer.order(costs, FloatArray(fields.size), ranks) to null
+        if (reachable.isEmpty()) return emptyList<Int>() to null
+        val fields = reachable.map { candidateFields[it] }
+        val costs = fields.map { field -> FloatArray(reachable.size) { field[map.index(cells[reachable[it]])] } }
+        val ranks = reachable.map { candidates[it].request.rank }
+        if (originCell == null) {
+            bestEntrance(doors, map, fields, costs, ranks)?.let { (door, order) ->
+                return order.map { reachable[it] } to door
+            }
+        }
+        val startCosts = FloatArray(fields.size) { if (originCell == null) 0f else fields[it][map.index(originCell)] }
+        val order = StopOrderer.order(costs, startCosts, ranks)
+        return order.map { reachable[it] } to null
     }
 
     /**

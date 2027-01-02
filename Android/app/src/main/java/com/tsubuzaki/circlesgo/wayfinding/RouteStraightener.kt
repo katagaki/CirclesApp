@@ -93,6 +93,74 @@ object RouteStraightener {
         return result
     }
 
+    fun chevrons(
+        leg: List<RoutePoint>, step: List<RoutePoint>, lineWidth: Double, avoiding: List<RoutePoint> = emptyList()
+    ): List<List<RoutePoint>> {
+        if (lineWidth <= 0 || step.isEmpty() || step.first() == step.last()) return emptyList()
+        val points = corners(leg)
+        var start = position(step.first(), points)
+        var end = position(step.last(), points)
+        val spacing = lineWidth * 2.2
+        val marks = mutableListOf<List<RoutePoint>>()
+        for ((from, to) in points.zipWithNext()) {
+            val length = distance(from, to)
+            val lower = max(0.0, start)
+            val upper = min(length, end)
+            start -= length
+            end -= length
+            if (upper - lower < spacing * 2) continue
+            val direction = unit(from, to)
+            val cuts = avoiding.mapNotNull { badge ->
+                val delta = RoutePoint(badge.x - from.x, badge.y - from.y)
+                val along = dot(delta, direction)
+                val across = abs(delta.x * direction.y - delta.y * direction.x)
+                along.takeIf { it > lower && it < upper && across < spacing }
+            }
+            val edges = listOf(lower) + cuts.sorted() + upper
+            for ((left, right) in edges.zipWithNext()) {
+                val count = ((right - left) / spacing).toInt() - 1
+                if (count <= 0) continue
+                val offset = (left + right - (count - 1) * spacing) / 2
+                repeat(count) { index ->
+                    val along = offset + index * spacing
+                    val center = RoutePoint(from.x + direction.x * along, from.y + direction.y * along)
+                    marks += chevron(center, direction, lineWidth)
+                }
+            }
+        }
+        return marks
+    }
+
+    private fun position(point: RoutePoint, path: List<RoutePoint>): Double {
+        var offset = 0.0
+        var closest = 0.0
+        var best = Double.POSITIVE_INFINITY
+        for ((from, to) in path.zipWithNext()) {
+            val length = distance(from, to)
+            val direction = unit(from, to)
+            val delta = RoutePoint(point.x - from.x, point.y - from.y)
+            val along = dot(delta, direction).coerceIn(0.0, length)
+            val gap = hypot(delta.x - along * direction.x, delta.y - along * direction.y)
+            if (gap < best) {
+                closest = offset + along
+                best = gap
+            }
+            offset += length
+        }
+        return closest
+    }
+
+    private fun chevron(center: RoutePoint, direction: RoutePoint, width: Double): List<RoutePoint> {
+        val x = direction.x * width
+        val y = direction.y * width
+        val base = RoutePoint(center.x - x * 0.17, center.y - y * 0.17)
+        return listOf(
+            RoutePoint(base.x + y * 0.28, base.y - x * 0.28),
+            RoutePoint(center.x + x * 0.17, center.y + y * 0.17),
+            RoutePoint(base.x - y * 0.28, base.y + x * 0.28)
+        )
+    }
+
     private fun distance(first: RoutePoint, second: RoutePoint): Double =
         hypot(second.x - first.x, second.y - first.y)
 

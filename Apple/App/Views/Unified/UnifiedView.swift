@@ -10,6 +10,7 @@ struct UnifiedView: View {
     @Environment(\.verticalSizeClass) var verticalSizeClass
     @Environment(Authenticator.self) var authenticator
     @Environment(Events.self) var planner
+    @Environment(Navigator.self) var navigator
     @Environment(Unifier.self) var unifier
     @Environment(Oasis.self) var oasis
     @Environment(CircleTools.self) var circleTools
@@ -108,6 +109,18 @@ struct UnifiedView: View {
         #endif
         .onChange(of: displayMode, initial: true) { _, newMode in
             unifier.updateDisplayMode(newMode)
+        }
+        .onChange(of: navigator.isSkipAlertPresented) {
+            guard navigator.isSkipAlertPresented else { return }
+            if (unifier.sheetPath.last ?? unifier.current) != .navi {
+                if unifier.sheetPath.isEmpty {
+                    unifier.current = .navi
+                } else {
+                    unifier.append(.navi)
+                }
+            }
+            unifier.expand()
+            if !unifier.isPresenting { unifier.show() }
         }
         .background {
             Color.clear

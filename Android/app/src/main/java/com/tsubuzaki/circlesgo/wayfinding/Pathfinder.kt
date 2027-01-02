@@ -16,7 +16,23 @@ class Pathfinder(val map: WalkableMap) {
      */
     var wear: FloatArray = FloatArray(0)
 
-    fun costs(start: GridPoint): FloatArray {
+    fun nearestOrder(start: GridPoint, stops: List<GridPoint>): List<Int> {
+        val remaining = stops.indices.toMutableList()
+        val order = mutableListOf<Int>()
+        var current = start
+        while (remaining.isNotEmpty()) {
+            val targets = remaining.mapTo(mutableSetOf()) { map.index(stops[it]) }
+            val field = costs(current, targets)
+            val next = remaining.minBy { field[map.index(stops[it])] }
+            if (!field[map.index(stops[next])].isFinite()) break
+            order += next
+            remaining.remove(next)
+            current = stops[next]
+        }
+        return order
+    }
+
+    fun costs(start: GridPoint, untilReaching: Set<Int>? = null): FloatArray {
         val cost = FloatArray(map.walkable.size) { Float.POSITIVE_INFINITY }
         if (!map.isWalkable(start)) return cost
         val heap = MinHeap()
@@ -26,6 +42,7 @@ class Pathfinder(val map: WalkableMap) {
             val current = heap.peekKey()
             val index = heap.pop()
             if (current > cost[index]) continue
+            if (untilReaching?.contains(index) == true) break
             val row = index / map.columns
             val column = index % map.columns
             for ((dy, dx) in DIRECTIONS) {

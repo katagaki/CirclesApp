@@ -32,6 +32,9 @@ fun NaviEndButton(navigator: Navigator) {
         AlertDialog(
             onDismissRequest = { isConfirmingEnd = false },
             title = { Text(stringResource(R.string.route_end_confirm)) },
+            text = if (navigator.hasSavedStops) {
+                { Text(stringResource(R.string.route_return_end_warning)) }
+            } else null,
             confirmButton = {
                 TextButton(onClick = {
                     isConfirmingEnd = false

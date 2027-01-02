@@ -19,8 +19,11 @@ struct OnHandLifecycle: ViewModifier {
 
     private var guideSyncTrigger: String {
         let stepCount = navigator.route?.steps.count ?? 0
-        let stopID = navigator.currentStop?.circleID ?? 0
-        return "\(navigator.isActive)-\(navigator.isPlanning)-\(navigator.isTrapped)-\(navigator.isFinished)-\(navigator.stepIndex)-\(stepCount)-\(stopID)"
+        let guidance = navigator.currentGuidance
+        let state = "\(navigator.isActive)-\(navigator.isPlanning)-\(navigator.isTrapped)-\(navigator.isFinished)"
+        let stopID = guidance?.stop.circleID ?? 0
+        let progress = "\(navigator.stepIndex)-\(stepCount)-\(stopID)"
+        return "\(state)-\(navigator.canCircleBack)-\(progress)-\(guidance?.instruction ?? "")"
     }
 
     func body(content: Content) -> some View {
@@ -55,6 +58,11 @@ struct OnHandLifecycle: ViewModifier {
                 }
             }
             .onChange(of: guideSyncTrigger) {
+                Task { await pushGuideUpdate() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave, object: modelContext)) { _ in
+                guard navigator.currentStep?.isArrival == true, OnHandSync.shared.isWatchReachable,
+                      lastBuiltPayload?.guide?.isVisited != navigator.currentStopIsVisited else { return }
                 Task { await pushGuideUpdate() }
             }
     }
@@ -215,12 +223,14 @@ struct OnHandLifecycle: ViewModifier {
             item.status = item.status.next
             BuysDatabase.shared.updateItem(item, eventNumber: eventNumber)
             await pushPayload()
-        case .guideNext:
-            navigator.skip()
+        case .guideNext, .guideSkip:
+            navigator.next(database: database, confirmingSkip: intent.kind == .guideSkip ? intent.circleID : nil)
+        case .guideCircleBack:
+            navigator.circleBack(database: database)
         case .guidePrevious:
             navigator.previous(database: database)
         case .guideMarkVisited:
-            navigator.markVisitedAndContinue()
+            navigator.markVisitedAndContinue(database: database)
             await pushPayload()
         case .guideReportBlocked:
             navigator.reportBlocked(database: database)

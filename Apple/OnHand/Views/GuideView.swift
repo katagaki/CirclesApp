@@ -10,6 +10,7 @@ struct GuideView: View {
     @Environment(\.isLuminanceReduced) var isLuminanceReduced
 
     @State var isMenuPresented: Bool = false
+    @State var isSkipAlertPresented = false
 
     var guide: OnHandGuide? {
         store.payload.guide
@@ -52,6 +53,21 @@ struct GuideView: View {
                     Image(systemName: "ellipsis")
                 }
             }
+        }
+        .alert(
+            Text("Route.Skip.Title.\(guide?.stopSpace ?? "")"),
+            isPresented: $isSkipAlertPresented,
+            presenting: guide
+        ) { stop in
+            Button("Route.Skip") {
+                store.guideSkip(stop.circleID)
+            }
+            Button(role: .cancel) {}
+        } message: { _ in
+            Text("Route.Skip.Message")
+        }
+        .onChange(of: guide?.circleID) {
+            isSkipAlertPresented = false
         }
         .sheet(isPresented: $isMenuPresented) {
             NavigationStack {
@@ -198,10 +214,13 @@ struct GuideView: View {
                     Image(systemName: "flag.checkered")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.green)
-                    Text("OnHand.Guide.Finished")
+                        .accessibilityHidden(true)
+                    let title: LocalizedStringKey = guide.canCircleBack
+                        ? "OnHand.Guide.SavedTitle" : "OnHand.Guide.Finished"
+                    Text(title)
                         .font(.headline)
-                        .multilineTextAlignment(.center)
                 }
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             }
 
@@ -231,13 +250,28 @@ struct GuideView: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
 
-                    Button {
-                        store.guideEnd()
-                    } label: {
-                        actionLabel("checkmark")
+                    if guide.canCircleBack {
+                        Button {
+                            store.guideCircleBack()
+                        } label: {
+                            Text("OnHand.Guide.CircleBack")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .frame(maxWidth: .infinity, minHeight: 36.0)
+                                .contentShape(.capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .capsule)
+                    } else {
+                        Button {
+                            store.guideEnd()
+                        } label: {
+                            actionLabel("checkmark")
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.tint(Color.green).interactive(), in: .capsule)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color.green).interactive(), in: .capsule)
                 } else if guide.isTrapped {
                     Button {
                         store.guideEnd()
@@ -253,12 +287,16 @@ struct GuideView: View {
                         actionLabel("chevron.backward")
                     }
                     .buttonStyle(.plain)
-                    .disabled(guide.stepIndex == 0)
-                    .opacity(guide.stepIndex == 0 ? 0.4 : 1.0)
+                    .disabled(!guide.canGoBack)
+                    .opacity(guide.canGoBack ? 1.0 : 0.4)
                     .glassEffect(.regular.interactive(), in: .capsule)
 
                     Button {
-                        store.guideNext()
+                        if guide.isArriving && !guide.isVisited {
+                            isSkipAlertPresented = true
+                        } else {
+                            store.guideNext()
+                        }
                     } label: {
                         actionLabel("chevron.forward")
                     }

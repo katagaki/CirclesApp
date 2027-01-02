@@ -18,39 +18,64 @@ struct MapRouteLayer: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let route = navigator.route {
-                let currentStop = navigator.currentStep?.stopIndex ?? 0
+                let currentStop = navigator.isFinished ? route.stops.count : (navigator.currentStep?.stopIndex ?? 0)
+                let pending = navigator.returnQueue.pendingIDs
                 ForEach(Array(route.legs.enumerated()), id: \.offset) { index, leg in
-                    polyline(leg)
-                        .stroke(
-                            index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                        )
-                }
-                if route.legs.indices.contains(currentStop) {
-                    polyline(route.legs[currentStop])
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 1.9, lineCap: .round, lineJoin: .round))
-                        .shadow(color: .black.opacity(0.25), radius: 3.0)
-                    polyline(route.legs[currentStop])
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round))
-                }
-                if let step = navigator.currentStep {
-                    polyline(step.path)
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 0.45, lineCap: .round, lineJoin: .round,
-                                                           dash: [lineWidth * 0.2, lineWidth * 0.9]))
+                    if route.stops.indices.contains(index), !pending.contains(route.stops[index].id) {
+                        polyline(leg)
+                            .stroke(
+                                index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
+                                style: roundStroke(lineWidth)
+                            )
+                    }
                 }
                 ForEach(Array(route.outsidePaths.enumerated()), id: \.offset) { _, walk in
                     polyline(walk)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
-                                                                 lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
+                        .stroke(Color.accentColor, style: roundStroke(
+                            lineWidth * 0.9, dash: [lineWidth * 0.3, lineWidth * 1.2]
+                        ))
+                }
+                if route.legs.indices.contains(currentStop),
+                   let stop = navigator.currentStop, !pending.contains(stop.id) {
+                    let leg = route.legs[currentStop]
+                    let activeWidth = navigator.activePlanningSpaceSize * 0.28
+                    let line = polyline(leg)
+                    line.stroke(.white, style: roundStroke(lineWidth * 1.9))
+                        .shadow(color: .black.opacity(0.25), radius: 3.0)
+                    line.stroke(Color.accentColor, style: roundStroke(activeWidth * scale))
+                    if let step = navigator.currentStep, !navigator.isPlanning {
+                        let marks = RouteStraightener.chevrons(
+                            on: leg, for: step.path, lineWidth: activeWidth,
+                            avoiding: (route.stops + navigator.returnQueue.pending).map(\.accessPoint)
+                        )
+                        Path { path in
+                            for mark in marks { path.addPath(polyline(mark)) }
+                        }
+                        .stroke(.white, style: roundStroke(activeWidth * scale * 0.21))
+                    }
                 }
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
-                    MapRouteStopBadge(
-                        number: index + 1,
-                        state: index < currentStop ? .done : (index == currentStop ? .current : .upcoming),
-                        size: CGFloat(spaceSize) * (index == currentStop ? 0.95 : 0.7)
-                    )
-                    .position(scaled(stop.accessPoint))
+                    if !pending.contains(stop.id) {
+                        MapRouteStopBadge(
+                            number: index + 1,
+                            state: index < currentStop ? .done : (index == currentStop ? .current : .upcoming),
+                            size: CGFloat(spaceSize) * (index == currentStop ? 0.95 : 0.7)
+                        )
+                        .position(scaled(stop.accessPoint))
+                    }
                 }
+            }
+            ForEach(Array(navigator.returnQueue.pending.enumerated()), id: \.element.id) { index, stop in
+                let isHere = navigator.currentLocation.map { point in
+                    hypot(point.x - stop.accessPoint.x, point.y - stop.accessPoint.y)
+                        < navigator.activePlanningSpaceSize * 0.7
+                } ?? false
+                let offset = isHere ? CGFloat(spaceSize) * 0.4 : 0
+                MapRouteStopBadge(number: index + 1, state: .later, size: CGFloat(spaceSize) * (isHere ? 0.62 : 0.8))
+                    .position(scaled(stop.accessPoint))
+                    .offset(x: offset, y: -offset)
+                    .zIndex(isHere ? 1 : 0)
+                    .accessibilityLabel(Text("Route.Return.Pending.\(stop.spaceName)"))
             }
             ForEach(navigator.closureLines, id: \.id) { closure in
                 polyline([closure.from, closure.to])
@@ -80,6 +105,10 @@ struct MapRouteLayer: View {
         }
         .frame(width: mapper.canvasSize.width, height: mapper.canvasSize.height, alignment: .topLeading)
         .allowsHitTesting(false)
+    }
+
+    private func roundStroke(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
+        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
     }
 
     func scaled(_ point: CGPoint) -> CGPoint {

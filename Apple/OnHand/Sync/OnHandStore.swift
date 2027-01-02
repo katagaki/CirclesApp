@@ -111,6 +111,14 @@ final class OnHandStore {
         connection.send(OnHandIntent(kind: .guideNext, circleID: 0, itemID: nil))
     }
 
+    func guideSkip(_ circleID: Int) {
+        connection.send(OnHandIntent(kind: .guideSkip, circleID: circleID, itemID: nil))
+    }
+
+    func guideCircleBack() {
+        connection.send(OnHandIntent(kind: .guideCircleBack, circleID: 0, itemID: nil))
+    }
+
     func guidePrevious() {
         connection.send(OnHandIntent(kind: .guidePrevious, circleID: 0, itemID: nil))
     }

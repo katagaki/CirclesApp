@@ -84,7 +84,7 @@ struct CorporateMapView: View {
             booths: loadedBooths,
             database: database
         )
-        navigator.resumeCorporate(
+        await navigator.resumeCorporate(
             eventNumber: planner.activeEventNumber,
             area: area,
             mapName: String(localized: "Shared.Building.Corporate"),

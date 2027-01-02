@@ -86,6 +86,10 @@ fun NaviView(
     val corporateVisits = corporate?.visits?.collectAsState()?.value
     val isCorporateGuide = isCorporate && corporate != null && corporateFloor != null
 
+    LaunchedEffect(visits, corporateVisits) {
+        navigator.refreshQueuedVisits()
+    }
+
     var searchTerm by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ComiketCircle>?>(null) }
     var pendingDestination by remember { mutableStateOf<ComiketCircle?>(null) }

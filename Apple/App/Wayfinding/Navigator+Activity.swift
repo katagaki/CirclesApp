@@ -8,10 +8,12 @@ import UIKit
 extension Navigator {
 
     private var activityState: RouteAttributes.ContentState? {
-        guard let route, let currentStep, let currentStop, let currentInstruction else { return nil }
+        guard let route, let guidance = currentGuidance else { return nil }
+        let currentStep = guidance.step
+        let currentStop = guidance.stop
         return RouteAttributes.ContentState(
-            instruction: currentInstruction,
-            symbolName: currentStep.symbolName,
+            instruction: guidance.instruction,
+            symbolName: guidance.symbolName,
             stopSpace: currentStop.spaceName,
             stopName: currentStop.name,
             circleID: currentStop.circleID,
@@ -73,14 +75,16 @@ extension Navigator {
 
     func connectActivityButtons(database: Database) {
         RouteIntentBridge.handler = { [weak self] isForward in
-            if isForward {
-                self?.skip()
-            } else {
-                self?.previous(database: database)
+            guard let self else { return false }
+            if !isForward {
+                previous(database: database)
+                return false
             }
+            next(database: database)
+            return isSkipAlertPresented
         }
         RouteIntentBridge.visitedHandler = { [weak self] in
-            self?.markVisitedAndContinue()
+            self?.markVisitedAndContinue(database: database)
         }
         RouteIntentBridge.blockedHandler = { [weak self] in
             self?.reportBlocked(database: database)

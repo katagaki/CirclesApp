@@ -152,9 +152,10 @@ enum OnHandPayloadBuilder {
         }
 
         let route = navigator.route
-        let step = navigator.currentStep
-        let stop = navigator.currentStop
-        let instruction = navigator.currentInstruction ?? ""
+        let guidance = navigator.currentGuidance
+        let step = guidance?.step
+        let stop = guidance?.stop
+        let isVisited = navigator.currentStopIsVisited
 
         let circleID = stop?.circleID ?? 0
         let buysEntryID = isCorporate ? BuysDatabase.corporateEntryID(for: circleID) : circleID
@@ -232,8 +233,8 @@ enum OnHandPayloadBuilder {
         return OnHandGuide(
             hallName: hallName,
             mapKey: mapKey,
-            instruction: instruction,
-            symbolName: step?.symbolName ?? "point.bottomleft.forward.to.point.topright.scurvepath",
+            instruction: guidance?.instruction ?? "",
+            symbolName: guidance?.symbolName ?? "point.bottomleft.forward.to.point.topright.scurvepath",
             stopSpace: stop?.spaceName ?? "",
             stopName: stop?.name ?? "",
             circleID: circleID,
@@ -245,10 +246,13 @@ enum OnHandPayloadBuilder {
             stopNumber: step.map { $0.stopIndex + 1 } ?? 0,
             stopCount: route?.stops.count ?? 0,
             isArriving: step?.isArrival ?? false,
+            isVisited: isVisited,
             canReportBlocked: navigator.canReportBlocked,
             isPlanning: navigator.isPlanning,
             isTrapped: navigator.isTrapped,
             isFinished: navigator.isFinished,
+            canCircleBack: navigator.canCircleBack,
+            canGoBack: navigator.canGoBack,
             stopRect: stopRect,
             stepPath: stepPath,
             legPath: legPath,

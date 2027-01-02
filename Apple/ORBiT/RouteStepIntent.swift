@@ -1,12 +1,11 @@
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import AppIntents
 
-/// Runs in the app's process, so the Live Activity's buttons can move the route along
-/// without opening the app.
 public struct RouteStepIntent: LiveActivityIntent {
 
     public static let title: LocalizedStringResource = "Route Step"
     public static let isDiscoverable: Bool = false
+    public static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     @Parameter(title: "Forward")
     public var isForward: Bool
@@ -21,7 +20,9 @@ public struct RouteStepIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        RouteIntentBridge.handler?(isForward)
+        if RouteIntentBridge.handler?(isForward) == true {
+            try await continueInForeground(alwaysConfirm: false)
+        }
         return .result()
     }
 }
@@ -58,7 +59,7 @@ public struct RouteBlockedIntent: LiveActivityIntent {
 
 @MainActor
 public enum RouteIntentBridge {
-    public static var handler: ((Bool) -> Void)?
+    public static var handler: ((Bool) -> Bool)?
     public static var visitedHandler: (() -> Void)?
     public static var blockedHandler: (() -> Void)?
 }

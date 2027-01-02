@@ -25,7 +25,8 @@ data class GuideSession(
     val remainingStopIDs: Set<Int>? = null,
     val isTrapped: Boolean,
     val isFinished: Boolean,
-    val isCorporate: Boolean = false
+    val isCorporate: Boolean = false,
+    val returnQueue: GuideReturnQueue = GuideReturnQueue()
 ) {
 
     fun save(context: Context) {

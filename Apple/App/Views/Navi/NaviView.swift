@@ -124,6 +124,12 @@ struct NaviView: View {
             results = nil
             corporateResults = nil
         }
+        .onChange(of: visits, initial: true) {
+            if !navigator.activeIsCorporate { navigator.refreshQueuedVisits() }
+        }
+        .onChange(of: corporateVisits, initial: true) {
+            if navigator.activeIsCorporate { navigator.refreshQueuedVisits() }
+        }
         .task(id: searchTerm) {
             try? await Task.sleep(for: .milliseconds(250))
             if Task.isCancelled { return }
