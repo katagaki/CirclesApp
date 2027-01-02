@@ -19795,6 +19795,380 @@
         }
       }
     },
+    "Navi.PictureInPicture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture in Picture"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピクチャ・イン・ピクチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画中画"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子母畫面"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps directions in a floating window when you go to the Home Screen or switch apps during Guide."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビ中にホーム画面やほかのアプリへ切り替えても、案内を小さなウインドウで表示し続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내비게이션 중 홈 화면이나 다른 앱으로 전환해도 안내를 작은 윈도우로 계속 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在导航期间返回主屏幕或切换到其他App时，在浮动窗口中继续显示指引。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在導航期間返回主畫面或切換到其他App時，在浮動視窗中繼續顯示指引。"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture in Picture"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiPの使い方"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画中画"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子母畫面"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the restore button on the floating window or reopen the app to return to the full Guide screen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウの復元ボタンをタップするか、アプリを開き直すと元のナビ画面に戻れます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플로팅 윈도우의 복원 버튼을 탭하거나 앱을 다시 열면 전체 내비게이션 화면으로 돌아갈 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点悬浮窗上的还原按钮或重新打开App，即可返回完整的导航画面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下浮動視窗上的還原按鈕或重新開啟App，即可返回完整的導航畫面。"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Return": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to Guide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビに戻る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내비게이션으로 돌아가기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回导航"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回導航"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Picture in Picture and start a route. When you go Home or switch apps, directions stay in a small window."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピクチャ・イン・ピクチャをオンにしてナビを開始します。ホーム画面やほかのアプリに切り替えると、案内が小さなウインドウに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면이 켜진 상태에서 내비게이션 중에 홈 화면이나 다른 앱으로 전환하면, 안내가 작은 플로팅 윈도우로 계속 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启画中画后，在导航进行时返回主屏幕或切换到其他App，指引会以小悬浮窗继续显示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟子母畫面後，在導航進行時返回主畫面或切換到其他App，指引會以小浮動視窗繼續顯示。"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Step.%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステップ%lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld단계"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第%lld步"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第%lld步"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Guide directions floating on screen while using other apps."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリを使いながら、ナビの案内を画面に表示し続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱을 사용하는 동안에도 내비게이션 안내를 화면에 띄워 둡니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用其他App时，让导航指引悬浮显示在屏幕上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用其他App時，讓導航指引懸浮顯示在畫面上。"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Switch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go Home or Switch Apps"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホームやほかのアプリへ切り替え"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면이나 다른 앱으로 전환"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回主屏幕或切换App"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回主畫面或切換App"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Tap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to Show or Hide Controls"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップで操作ボタンを表示・非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭하여 조작 버튼 표시 또는 숨기기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点显示或隐藏控制按钮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下顯示或隱藏控制按鈕"
+          }
+        }
+      }
+    },
+    "Navi.PictureInPicture.Try": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the window to show or hide the buttons. Tap the left “10” to go back one step or the right “10” to go forward."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウをタップするとボタンの表示・非表示を切り替えられます。左の「10」で前の案内に戻り、右の「10」で次に進みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우를 탭해 버튼을 표시하거나 숨길 수 있습니다. 왼쪽 ‘10’ 버튼은 이전 단계로, 오른쪽 ‘10’ 버튼은 다음 단계로 이동합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点窗口可显示或隐藏按钮。左侧“10”按钮返回上一步，右侧“10”按钮前往下一步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下視窗可顯示或隱藏按鈕。左側「10」按鈕返回上一步，右側「10」按鈕前往下一步。"
+          }
+        }
+      }
+    },
     "Navi.Planning": {
       "extractionState": "manual",
       "localizations": {

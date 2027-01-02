@@ -264,6 +264,8 @@
     <string name="tab_navi">Guide</string>
     <string name="navi_modes">Choose a Route</string>
     <string name="navi_go">Go</string>
+    <string name="navi_picture_in_picture">Picture-in-Picture</string>
+    <string name="navi_picture_in_picture_footer">Keeps the current step in a floating window when you switch to another app during Guide.</string>
     <string name="navi_planning">Finding the best route…</string>
     <string name="navi_finished_title">You\'re all done!</string>
     <string name="navi_buys_mine">My Buys</string>

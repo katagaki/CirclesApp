@@ -53,6 +53,7 @@ struct UnifiedView: View {
         @Bindable var unifier = unifier
         NavigationStack(path: $unifier.stackPath) {
             MapView()
+                .guidePictureInPicture()
                 .navigationTitle("ViewTitle.Map")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
