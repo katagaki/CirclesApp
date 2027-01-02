@@ -12,7 +12,6 @@ struct UnifiedView: View {
     @Environment(Events.self) var planner
     @Environment(Unifier.self) var unifier
     @Environment(Oasis.self) var oasis
-    @Environment(CircleTools.self) var circleTools
 
     @Namespace var namespace
 
@@ -72,19 +71,7 @@ struct UnifiedView: View {
                     UnifiedToolbar(namespace: namespace)
                 }
                 .unifierPanel(namespace: namespace)
-                .sheet(isPresented: Binding(
-                    get: { unifier.isMyComiketPresenting && !unifier.presentsMyComiketFromPanel },
-                    set: { unifier.isMyComiketPresenting = $0 }
-                )) {
-                    MyComiketSheet()
-                        .presentationDetents([.large])
-                }
                 .circleToolsCover(isPanelHost: false)
-                .onChange(of: unifier.isMyComiketPresenting) { _, isPresenting in
-                    if !isPresenting {
-                        circleTools.handleMyComiketDismissed()
-                    }
-                }
                 .navigationDestination(for: UnifiedPath.self) { path in
                     path.view()
                         .safeAreaPadding(.leading, mapLeadingPadding)

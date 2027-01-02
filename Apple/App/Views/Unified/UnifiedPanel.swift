@@ -35,13 +35,6 @@ struct UnifiedPanel: View {
         .sheet(isPresented: $unifier.isSharedBuysDebugPresenting) {
             SharedBuysDebugView()
         }
-        .sheet(isPresented: Binding(
-            get: { unifier.isMyComiketPresenting && unifier.presentsMyComiketFromPanel },
-            set: { unifier.isMyComiketPresenting = $0 }
-        )) {
-            MyComiketSheet()
-                .presentationDetents([.large])
-        }
         .circleToolsCover(isPanelHost: true)
         .customEventSheets(isFromPanel: true)
         .sharedMapSheets(host: .panel)

@@ -6,10 +6,21 @@ import UIKit
 @MainActor
 final class CircleTools {
 
-    static let showsMapShortcutKey = "CircleTools.ShowMapShortcut"
+    static let mapShortcutKey = "CircleTools.MapShortcut"
 
-    var activeTool: CircleTool?
-    var pendingTool: CircleTool?
+    static func migrateMapShortcut(in defaults: UserDefaults = .standard) {
+        let legacyKey = "CircleTools.ShowMapShortcut"
+        guard let wasEnabled = defaults.object(forKey: legacyKey) as? Bool else { return }
+        if wasEnabled, defaults.object(forKey: mapShortcutKey) == nil {
+            defaults.set(CircleTool.register.rawValue, forKey: mapShortcutKey)
+        }
+        defaults.removeObject(forKey: legacyKey)
+    }
+
+    var activeTool: CircleTool? {
+        didSet { DoubleTapVisitTip.isLocationMakerOpen = activeTool == .location }
+    }
+    private var pendingTool: CircleTool?
 
     func open(_ tool: CircleTool, closing unifier: Unifier) {
         if unifier.isMyComiketPresenting {
@@ -23,10 +34,7 @@ final class CircleTools {
     func handleMyComiketDismissed() {
         guard let pendingTool else { return }
         self.pendingTool = nil
-        Task {
-            try? await Task.sleep(for: .milliseconds(250))
-            activeTool = pendingTool
-        }
+        activeTool = pendingTool
     }
 
     func registerQuickActions() {
@@ -35,13 +43,19 @@ final class CircleTools {
                 type: CircleTool.register.shortcutType,
                 localizedTitle: String(localized: "CircleTools.Register"),
                 localizedSubtitle: nil,
-                icon: UIApplicationShortcutIcon(templateImageName: "BoothRegister")
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.register.iconName)
             ),
             UIApplicationShortcutItem(
                 type: CircleTool.cuts.shortcutType,
                 localizedTitle: String(localized: "CircleTools.Cuts"),
                 localizedSubtitle: nil,
-                icon: UIApplicationShortcutIcon(templateImageName: "CircleCut")
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.cuts.iconName)
+            ),
+            UIApplicationShortcutItem(
+                type: CircleTool.location.shortcutType,
+                localizedTitle: String(localized: "CircleTools.Location"),
+                localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.location.iconName)
             )
         ]
     }
