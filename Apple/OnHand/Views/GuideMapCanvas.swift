@@ -117,21 +117,25 @@ struct GuideMapCanvas: View {
                 }
 
                 let routePoints = guide.legPath.count > 1 ? guide.legPath : guide.stepPath
-                if routePoints.count > 1 {
-                    polyline(routePoints, layout: layout)
-                        .stroke(.white, style: StrokeStyle(lineWidth: 7.0, lineCap: .round, lineJoin: .round))
-                        .shadow(color: .black.opacity(0.3), radius: 2.0)
-                    polyline(routePoints, layout: layout)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
-                }
+                ZStack(alignment: .topLeading) {
+                    if routePoints.count > 1 {
+                        polyline(routePoints, layout: layout)
+                            .stroke(.white, style: StrokeStyle(lineWidth: 7.0, lineCap: .round, lineJoin: .round))
+                            .shadow(color: .black.opacity(0.3), radius: 2.0)
+                        polyline(routePoints, layout: layout)
+                            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+                    }
 
-                if guide.stepPath.count > 1 {
-                    polyline(guide.stepPath, layout: layout)
-                        .stroke(
-                            .white.opacity(0.9),
-                            style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round, dash: [2.0, 5.0])
-                        )
+                    if guide.stepPath.count > 1 {
+                        polyline(guide.stepPath, layout: layout)
+                            .stroke(
+                                .white.opacity(0.9),
+                                style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round, dash: [2.0, 5.0])
+                            )
+                    }
                 }
+                .compositingGroup()
+                .opacity(0.8)
 
                 if let rect = targetRect {
                     let stopColor = OnHandColor(value: guide.colorValue).background

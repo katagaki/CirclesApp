@@ -20,27 +20,33 @@ struct MapRouteLayer: View {
             if let route = navigator.route {
                 let currentStop = navigator.currentStep?.stopIndex ?? 0
                 ForEach(Array(route.legs.enumerated()), id: \.offset) { index, leg in
-                    polyline(leg)
-                        .stroke(
-                            index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                        )
+                    if index != currentStop {
+                        polyline(leg)
+                            .stroke(
+                                index < currentStop ? Color.secondary.opacity(0.45) : Color.accentColor.opacity(0.35),
+                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                            )
+                    }
                 }
-                if route.legs.indices.contains(currentStop) {
-                    polyline(route.legs[currentStop])
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 1.9, lineCap: .round, lineJoin: .round))
-                        .shadow(color: .black.opacity(0.25), radius: 3.0)
-                    polyline(route.legs[currentStop])
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round))
+                ZStack(alignment: .topLeading) {
+                    if route.legs.indices.contains(currentStop) {
+                        polyline(route.legs[currentStop])
+                            .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 1.9, lineCap: .round, lineJoin: .round))
+                            .shadow(color: .black.opacity(0.25), radius: 3.0)
+                        polyline(route.legs[currentStop])
+                            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 1.2, lineCap: .round, lineJoin: .round))
+                    }
+                    if let step = navigator.currentStep {
+                        polyline(step.path)
+                            .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 0.45, lineCap: .round, lineJoin: .round,
+                                                               dash: [lineWidth * 0.2, lineWidth * 0.9]))
+                    }
                 }
-                if let step = navigator.currentStep {
-                    polyline(step.path)
-                        .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 0.45, lineCap: .round, lineJoin: .round,
-                                                           dash: [lineWidth * 0.2, lineWidth * 0.9]))
-                }
+                .compositingGroup()
+                .opacity(0.8)
                 ForEach(Array(route.outsidePaths.enumerated()), id: \.offset) { _, walk in
                     polyline(walk)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
+                        .stroke(Color.accentColor.opacity(0.6), style: StrokeStyle(lineWidth: lineWidth * 0.9, lineCap: .round,
                                                                  lineJoin: .round, dash: [lineWidth * 0.3, lineWidth * 1.2]))
                 }
                 ForEach(Array(route.stops.enumerated()), id: \.element.id) { index, stop in
