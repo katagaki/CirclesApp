@@ -45,12 +45,18 @@ struct NaviBuysCarousel: View {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: BuyItemGridMetrics.spacing) {
                         ForEach(ownItems) { item in
-                            MyBuyItemTile(item: item, expandedImage: $expandedImage, onReload: reload)
-                                .frame(width: tileWidth)
+                            MyBuyItemTile(
+                                item: item,
+                                expandedImage: $expandedImage,
+                                requiresHoldForPhoto: true,
+                                onReload: reload
+                            )
+                            .frame(width: tileWidth)
                         }
                         ForEach(sharedItems) { item in
                             SharedBuyItemTile(
                                 item: item,
+                                requiresHoldForPhoto: true,
                                 onAssign: { assignmentTarget = item },
                                 onViewPhoto: { expandedImage = $0 }
                             )

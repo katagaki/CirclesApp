@@ -34,6 +34,7 @@ struct BuyItemTile<Accessory: View>: View {
     let status: BuyItemStatus
     var note: LocalizedStringKey?
     var isHighlighted: Bool = false
+    var requiresHoldForPhoto: Bool = false
     let onToggle: () -> Void
     let onPhotoTap: (UIImage) -> Void
     @ViewBuilder let accessory: () -> Accessory
@@ -43,26 +44,41 @@ struct BuyItemTile<Accessory: View>: View {
     var body: some View {
         let image = photo.flatMap(UIImage.init(data:))
         VStack(alignment: .leading, spacing: 6.0) {
+            photoControl(image)
+                .overlay(alignment: .topLeading) {
+                    Button(action: onToggle) {
+                        BuyStatusBadge(status: status)
+                            .padding(6.0)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .overlay(alignment: .topTrailing) {
+                    accessory()
+                        .padding(6.0)
+                }
+            Button(action: onToggle) {
+                details
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    func photoControl(_ image: UIImage?) -> some View {
+        if requiresHoldForPhoto, let image {
+            photoView(image)
+                .onTapGesture(perform: onToggle)
+                .onLongPressGesture { onPhotoTap(image) }
+                .accessibilityElement()
+                .accessibilityLabel(name)
+                .accessibilityAddTraits([.isButton, .isImage])
+                .accessibilityAction { onPhotoTap(image) }
+        } else {
             Button {
                 if let image { onPhotoTap(image) } else { onToggle() }
             } label: {
                 photoView(image)
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .topLeading) {
-                Button(action: onToggle) {
-                    BuyStatusBadge(status: status)
-                        .padding(6.0)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-            .overlay(alignment: .topTrailing) {
-                accessory()
-                    .padding(6.0)
-            }
-            Button(action: onToggle) {
-                details
             }
             .buttonStyle(.plain)
         }
