@@ -5,6 +5,8 @@ struct HallPicker: View {
     @Environment(UserSelections.self) var selections
     @Environment(Unifier.self) var unifier
 
+    let color: Color
+
     var body: some View {
         Button {
             withAnimation(.smooth(duration: 0.25)) {
@@ -23,6 +25,9 @@ struct HallPicker: View {
             .padding(.horizontal, 16.0)
             .frame(height: 34.0)
             .foregroundStyle(.white)
+            .background(color, in: .capsule)
+            .frame(minHeight: unifier.displayMode == .panel ? 44 : nil)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
@@ -31,8 +36,12 @@ struct HallPicker: View {
 struct HallMinimapMenu: View {
     @Environment(UserSelections.self) var selections
     @Environment(Database.self) var database
+    @Environment(Unifier.self) var unifier
 
-    let minimapWidth: CGFloat = 268.0
+    var minimapWidth: CGFloat {
+        guard unifier.isLandscapeSheet else { return 268 }
+        return max(174, min(268, unifier.windowSize.height - 188))
+    }
 
     var maps: [ComiketMap] {
         database.maps()

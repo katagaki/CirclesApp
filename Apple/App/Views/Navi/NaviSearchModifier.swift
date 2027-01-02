@@ -11,16 +11,14 @@ struct NaviSearchModifier: ViewModifier {
     @Binding var isPresented: Bool
 
     func body(content: Content) -> some View {
-        if navigator.isActive {
+        if navigator.isActive || unifier.usesPanelToolbar {
             content
         } else {
             content
                 .searchable(
                     text: $text,
                     isPresented: $isPresented,
-                    placement: unifier.displayMode == .panel && unifier.isPanelSideDocked
-                        ? .navigationBarDrawer(displayMode: .always)
-                        : .toolbar,
+                    placement: .toolbar,
                     prompt: selections.isCorporate ? "Corporate.Search.Prompt" : "Circles.Search.Prompt"
                 )
         }

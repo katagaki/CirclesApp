@@ -13,7 +13,7 @@ extension Unifier {
     @MainActor
     func closeRouteScreen(_ path: UnifiedPath) {
         closePanelScreen(path)
-        selectedDetent = .height(360)
+        revealMap()
     }
 
     @MainActor

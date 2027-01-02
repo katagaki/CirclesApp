@@ -17,6 +17,8 @@ struct CircleGrid: View {
     @AppStorage(wrappedValue: false, "Customization.ShowDay") var showDay: Bool
     @AppStorage(wrappedValue: false, "Customization.ShowWebCut") var showWebCut: Bool
 
+    @Environment(Unifier.self) private var unifier
+    @State private var firstVisibleCircle: Int?
     @State var width: CGFloat = 0.0
 
     @Namespace var pinchNamespace
@@ -82,8 +84,10 @@ struct CircleGrid: View {
                         }
                     }
                 }
+                .scrollTargetLayout(isEnabled: unifier.displayMode == .panel)
             }
         }
+        .scrollPosition(id: unifier.displayMode == .panel ? $firstVisibleCircle : .constant(nil), anchor: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .overlay {
             if circles.isEmpty && showsOverlayWhenEmpty {

@@ -7,14 +7,10 @@ struct UnifierPanelModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var unifier = unifier
-        if unifier.displayMode == .sheet {
-            content
-                .sheet(isPresented: $unifier.isPresenting) {
-                    UnifiedPanel()
-                        .navigationTransition(.zoom(sourceID: "BottomPanel", in: namespace))
-                }
-        } else {
-            content
+        content.sheet(isPresented: $unifier.isPresenting) {
+            UnifiedPanel()
+                .presentationCompactAdaptation(unifier.isLandscapeSheet ? .none : .automatic)
+                .navigationTransition(.zoom(sourceID: "BottomPanel", in: namespace))
         }
     }
 }

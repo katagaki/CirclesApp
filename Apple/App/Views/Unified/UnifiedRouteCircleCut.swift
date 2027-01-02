@@ -14,9 +14,6 @@ struct UnifiedRouteCircleCut: View {
         Group {
             if let circle {
                 Button {
-                    if unifier.isMinimized || !unifier.isPresenting {
-                        unifier.selectedDetent = .height(360)
-                    }
                     unifier.append(.circleDetail(circle: circle))
                 } label: {
                     CircleCutImage(

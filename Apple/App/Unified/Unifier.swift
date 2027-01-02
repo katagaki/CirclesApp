@@ -5,6 +5,7 @@ import AXiS
 
 enum UnifiedDisplayMode {
     case sheet
+    case landscapeSheet
     case panel
 }
 
@@ -15,22 +16,47 @@ enum UnifiedControlMenu {
     case customMap
 }
 
-enum SidebarPosition {
-    case leading
-    case trailing
-}
-
 @Observable
 class Unifier {
 
-    var displayMode: UnifiedDisplayMode = .sheet
+    private(set) var displayMode: UnifiedDisplayMode = .sheet
+    var usesSheet: Bool { displayMode != .panel }
+    var isLandscapeSheet: Bool { displayMode == .landscapeSheet }
+    var usesPanelToolbar: Bool { displayMode != .sheet }
+    var sheetLayout = MapSheetLayout()
+    private var portraitDetent = MapSheetLayout.reading
+
+    var tabStyle: MapSheetLayout.Tabs {
+        guard isLandscapeSheet else { return .labels }
+        return sheetLayout.tabs(collapsed: isMinimized, selection: current)
+    }
+
+    var isLandscapeBar: Bool { isLandscapeSheet && isMinimized }
+    var isLandscapeExpanded: Bool { isLandscapeSheet && isPresenting && !isMinimized }
+
+    var sheetDetents: Set<PresentationDetent> {
+        isLandscapeSheet ? [compactDetent, .large] : [compactDetent, MapSheetLayout.reading, .large]
+    }
 
     var isPresenting: Bool = false
-    var sidebarPosition: SidebarPosition = .leading
-
     var windowSize: CGSize = .zero
-    var isPanelSideDocked: Bool {
-        windowSize.width > windowSize.height
+    var panel = MapPanelState()
+    var panelLayout = MapPanelLayout(.zero)
+    var isDraggingPanel = false
+
+    var panelDock: MapPanelPlacement? {
+        guard displayMode == .panel, !panel.isMinimized else { return nil }
+        return panelLayout.placement(for: panel.placement)
+    }
+
+    var usesWidePanel: Bool {
+        if isLandscapeSheet { return true }
+        return displayMode == .panel && !isDraggingPanel && panelLayout.viewport.width >= 680
+            && panelLayout.placement(for: panel.placement) == .bottom
+    }
+
+    var showsPanelFilterTitles: Bool {
+        !isLandscapeSheet && (!usesWidePanel || panelLayout.viewport.width >= 924)
     }
 
     @MainActor
@@ -50,26 +76,27 @@ class Unifier {
         let id = UserDefaults.standard.string(forKey: tabKey)
         return tabs.first { $0.id == id } ?? .circles
     }
-    var selectedDetent: PresentationDetent = .height(360)
-    var isMinimized: Bool {
-        displayMode == .sheet && selectedDetent != .height(360) && selectedDetent != .large
-    }
-    let compactBarHeight: CGFloat = 88.0
-    var compactDetent: PresentationDetent {
-        .height(compactBarHeight)
-    }
+
+    var selectedDetent = MapSheetLayout.reading
+    var isMinimized: Bool { usesSheet && selectedDetent == compactDetent }
+    var compactBarHeight: CGFloat { MapSheetLayout.barHeight }
+    var compactDetent: PresentationDetent { MapSheetLayout.bar }
+
     var safeAreaHeight: CGFloat {
-        if !isPresenting {
-            return 0
+        guard isPresenting else { return 0 }
+        if isLandscapeSheet { return isMinimized ? compactBarHeight - 20 : 0 }
+        if selectedDetent == MapSheetLayout.reading { return MapSheetLayout.readingHeight - 40 }
+        return isMinimized ? compactBarHeight - 40 : 20
+    }
+
+    var availableMenuHeight: CGFloat {
+        let bottomReserve: CGFloat
+        if usesSheet && isPresenting {
+            bottomReserve = isMinimized ? compactBarHeight + 40 : MapSheetLayout.readingHeight + 50
         } else {
-            var height: CGFloat = .zero
-            if selectedDetent == .height(360) {
-                height = 360.0
-            } else if selectedDetent != .large {
-                height = compactBarHeight
-            }
-            return max(0.0, height - 60.0) + 20.0
+            bottomReserve = 48
         }
+        return windowSize.height - controlFrame.minY - bottomReserve
     }
 
     var stackPath: [UnifiedPath] = []
@@ -79,7 +106,7 @@ class Unifier {
     // Other sheets
     var isMyComiketPresenting: Bool = false
     var presentsMyComiketFromPanel: Bool {
-        displayMode == .sheet && isPresenting
+        usesSheet && isPresenting
     }
     var isSharedBuysDebugPresenting: Bool = false
 
@@ -97,6 +124,14 @@ class Unifier {
     // Date and hall menus, drawn as overlays so the panel stays open
     var presentedControlMenu: UnifiedControlMenu?
     var controlFrame: CGRect = .zero
+    var mapActionsFrame: CGRect = .zero
+
+    var availableMenuWidth: CGFloat {
+        let span = mapActionsFrame.minX > controlFrame.minX
+            ? mapActionsFrame.minX - controlFrame.minX
+            : controlFrame.maxX - mapActionsFrame.maxX
+        return max(0, span - 12)
+    }
 
     var pendingAttachmentData: Data?
 
@@ -158,7 +193,7 @@ class Unifier {
             current = .circles
         }
         // Only set isPresented in sheet mode, the iPad panel is always visible
-        if displayMode == .sheet {
+        if usesSheet {
             // Don't show unified sheet while attachment search is open
             guard pendingAttachmentData == nil else { return }
             if animated {
@@ -196,8 +231,21 @@ class Unifier {
 
     @MainActor
     func expand() {
-        guard displayMode == .sheet, isMinimized else { return }
-        selectedDetent = .height(360)
+        if displayMode == .panel {
+            panel.isMinimized = false
+        } else if isMinimized {
+            presentedControlMenu = nil
+            selectedDetent = isLandscapeSheet ? .large : MapSheetLayout.reading
+        }
+    }
+
+    @MainActor
+    func revealMap() {
+        if isLandscapeSheet {
+            selectedDetent = compactDetent
+        } else if selectedDetent == .large {
+            selectedDetent = MapSheetLayout.reading
+        }
     }
 
     @MainActor
@@ -212,16 +260,17 @@ class Unifier {
     @MainActor
     func hide() {
         // Only hide in sheet mode, the iPad panel is always visible
-        if displayMode == .sheet {
+        if usesSheet {
             self.isPresenting = false
         }
     }
 
     @MainActor
     func close() {
-        if displayMode == .sheet {
+        if usesSheet {
             self.isPresenting = false
         }
+        panel.isMinimized = false
         self.current = nil
         self.sheetPath = []
     }
@@ -231,8 +280,6 @@ class Unifier {
     func view() -> some View {
         if current != nil {
             current?.view()
-                .opacity(self.isMinimized ? 0.0 : 1.0)
-                .animation(.easeInOut(duration: 0.2), value: selectedDetent)
         } else {
             EmptyView()
         }
@@ -240,36 +287,33 @@ class Unifier {
 
     @MainActor
     func append(_ newPath: UnifiedPath) {
-        if self.current != nil {
-            self.sheetPath.append(newPath)
-            if displayMode == .sheet {
-                self.isPresenting = true
-            }
-        } else {
-            self.current = newPath
-            self.show()
-        }
-    }
-
-    func toggleSidebarPosition() {
-        withAnimation(.smooth.speed(2.0)) {
-            sidebarPosition = sidebarPosition == .leading ? .trailing : .leading
-        }
+        expand()
+        show()
+        sheetPath.append(newPath)
     }
 
     @MainActor
     func updateDisplayMode(_ newMode: UnifiedDisplayMode) {
         guard newMode != displayMode else { return }
+        let previous = displayMode
+        let wasMinimized = isMinimized
         displayMode = newMode
-        switch newMode {
-        case .sheet:
-            show()
-        case .panel:
+        presentedControlMenu = nil
+        isDraggingPanel = false
+        if newMode == .panel {
+            panel.isMinimized = wasMinimized
             isPresenting = false
-            selectedDetent = .height(360)
-            if current == nil {
-                current = .circles
-            }
+            selectedDetent = MapSheetLayout.reading
+            if current == nil { current = .circles }
+        } else if previous == .panel {
+            portraitDetent = panel.isMinimized ? compactDetent : MapSheetLayout.reading
+            selectedDetent = isLandscapeSheet ? compactDetent : portraitDetent
+            show()
+        } else if isLandscapeSheet {
+            portraitDetent = selectedDetent
+            selectedDetent = portraitDetent == .large ? .large : compactDetent
+        } else {
+            selectedDetent = portraitDetent
         }
     }
 }

@@ -6,6 +6,7 @@ struct CorporateDetailToolbar: ToolbarContent {
 
     @Environment(\.openURL) var openURL
     @Environment(Events.self) var planner
+    @Environment(Unifier.self) var unifier
     @Environment(Favorites.self) var favorites
 
     let booth: CorporateBooth
@@ -24,7 +25,7 @@ struct CorporateDetailToolbar: ToolbarContent {
     }
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
+        ToolbarItem(placement: unifier.isLandscapeSheet ? .topBarLeading : .bottomBar) {
             Button {
                 isFavoritesPopoverPresented = true
             } label: {
@@ -41,12 +42,14 @@ struct CorporateDetailToolbar: ToolbarContent {
                     .interactiveDismissDisabled(false)
             }
             #else
-            .popover(isPresented: $isFavoritesPopoverPresented, arrowEdge: .bottom) {
+            .popover(isPresented: $isFavoritesPopoverPresented, arrowEdge: unifier.isLandscapeSheet ? .top : .bottom) {
                 favoritesPopover()
             }
             #endif
         }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
+        if !unifier.isLandscapeSheet {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
         if urls.count == 1, let url = urls.first {
             ToolbarItem(placement: .bottomBar) {
                 Button {

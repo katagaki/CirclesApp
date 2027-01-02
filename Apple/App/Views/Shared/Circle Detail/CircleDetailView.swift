@@ -111,6 +111,7 @@ struct CircleDetailView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(circle.circleName)
         .navigationSubtitle(circle.penName)
+        .preference(key: PanelCircle.self, value: circle)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -134,6 +135,7 @@ struct CircleDetailView: View {
                     goToNextCircle()
                 }
             }
+            LandscapeSheetToolbar()
         }
         .toolbar {
             if let extendedInformation {
@@ -333,9 +335,7 @@ extension CircleDetailView {
     }
 
     func showOnMap() {
-        if unifier.selectedDetent == .large {
-            unifier.selectedDetent = .height(360)
-        }
+        unifier.revealMap()
         mapper.highlightTarget = circle
     }
 }

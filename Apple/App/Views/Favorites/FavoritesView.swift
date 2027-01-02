@@ -28,52 +28,26 @@ struct FavoritesView: View {
     @Namespace var namespace
 
     var body: some View {
-        ZStack(alignment: .center) {
-            if selections.isCorporate {
-                CorporateFavoritesView(
-                    booths: favoritedCorporateBooths,
-                    columns: gridColumnsState,
-                    onSelect: { booth in
-                        unifier.append(.corporateDetail(booth: booth))
-                    },
-                    onDoubleTap: doubleTapCorporateAction
-                )
-            } else if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
-                FavoritesCircleCollection(
-                    groups: favoriteCircles,
-                    corporateBooths: favoritedCorporateBooths,
-                    displayMode: displayModeState,
+        VStack(spacing: 0) {
+            if unifier.usesPanelToolbar {
+                FavoritesPanelToolbar(
+                    displayMode: $displayModeState,
                     listDisplayMode: $listDisplayModeState,
-                    gridColumns: $gridColumnsState,
-                    namespace: namespace,
-                    onSelect: { circle in
-                        unifier.append(.namespacedCircleDetail(
-                            circle: circle,
-                            previousCircle: { adjacentCircle(to: $0, offset: -1) },
-                            nextCircle: { adjacentCircle(to: $0, offset: 1) },
-                            namespace: namespace
-                        ))
-                    },
-                    onDoubleTap: doubleTapAction,
-                    onSelectCorporate: { booth in
-                        unifier.append(.corporateDetail(booth: booth))
-                    },
-                    onDoubleTapCorporate: doubleTapCorporateAction
+                    gridColumns: $gridColumnsState
                 )
-            } else {
-                ProgressView("Favorites.Loading")
-                    .frame(maxHeight: .infinity)
             }
+            collection
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("ViewTitle.Favorites")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            FavoritesToolbar(
-                displayMode: $displayModeState,
-                listDisplayMode: $listDisplayModeState,
-                gridColumns: $gridColumnsState
-            )
+            if unifier.displayMode == .sheet {
+                FavoritesToolbar(
+                    displayMode: $displayModeState,
+                    listDisplayMode: $listDisplayModeState,
+                    gridColumns: $gridColumnsState
+                )
+            }
         }
         .task {
             if authenticator.isUsingWithoutAccount {
@@ -132,6 +106,48 @@ struct FavoritesView: View {
                 Task { await prepareCircles(using: favoriteItems) }
             }
         }
+    }
+
+    private var collection: some View {
+        ZStack(alignment: .center) {
+            if selections.isCorporate {
+                CorporateFavoritesView(
+                    booths: favoritedCorporateBooths,
+                    columns: gridColumnsState,
+                    onSelect: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTap: doubleTapCorporateAction
+                )
+            } else if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
+                FavoritesCircleCollection(
+                    groups: favoriteCircles,
+                    corporateBooths: favoritedCorporateBooths,
+                    displayMode: displayModeState,
+                    listDisplayMode: $listDisplayModeState,
+                    gridColumns: $gridColumnsState,
+                    namespace: namespace,
+                    onSelect: { circle in
+                        unifier.append(.namespacedCircleDetail(
+                            circle: circle,
+                            previousCircle: { adjacentCircle(to: $0, offset: -1) },
+                            nextCircle: { adjacentCircle(to: $0, offset: 1) },
+                            namespace: namespace
+                        ))
+                    },
+                    onDoubleTap: doubleTapAction,
+                    onSelectCorporate: { booth in
+                        unifier.append(.corporateDetail(booth: booth))
+                    },
+                    onDoubleTapCorporate: doubleTapCorporateAction
+                )
+            } else {
+                ProgressView("Favorites.Loading")
+                    .frame(maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 
     var isLoadingInitialContent: Bool {

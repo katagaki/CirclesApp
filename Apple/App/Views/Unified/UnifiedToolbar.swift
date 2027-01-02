@@ -16,7 +16,7 @@ struct UnifiedToolbar: ToolbarContent {
                     .foregroundStyle(.primary)
                     .glassEffect(.regular.interactive())
                     .adaptiveShadow()
-                    .opacity(unifier.presentedControlMenu == nil ? 1.0 : 0.0)
+                    .opacity(unifier.presentedControlMenu == nil && !unifier.isLandscapeExpanded ? 1.0 : 0.0)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -24,10 +24,17 @@ struct UnifiedToolbar: ToolbarContent {
             HStack(spacing: 8.0) {
                 CircleToolsButton()
                 MyComiketButton()
+                if unifier.isLandscapeSheet {
+                    LandscapeClock()
+                }
+            }
+            .opacity(unifier.isLandscapeExpanded ? 0 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                unifier.mapActionsFrame = frame
             }
         }
         .sharedBackgroundVisibility(.hidden)
-        if unifier.displayMode == .sheet {
+        if unifier.displayMode == .sheet || (unifier.isLandscapeSheet && !unifier.isPresenting) {
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Shared.OpenPanel", systemImage: "chevron.up") {

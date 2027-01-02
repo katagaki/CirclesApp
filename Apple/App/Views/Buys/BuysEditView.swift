@@ -53,6 +53,7 @@ struct BuysEditView: View {
     static let quickCosts: [Int] = [500, 1000, 1500, 2000, 3000]
 
     @Environment(SharedBuysSession.self) var sharedBuys
+    @Environment(Unifier.self) private var unifier
 
     var circle: ComiketCircle?
     let circleID: Int
@@ -83,12 +84,11 @@ struct BuysEditView: View {
             // list clamps its offset and the row ends up behind the keyboard.
             .contentMargins(.bottom, editing == nil ? 0.0 : 360.0, for: .scrollContent)
             .onChange(of: editing) { reveal(proxy) }
+            .onChange(of: unifier.isMinimized) {
+                if unifier.isMinimized { focus = nil }
+            }
             .onChange(of: focus) { _, field in
-                if field == nil {
-                    finishEditing()
-                } else {
-                    reveal(proxy)
-                }
+                if field == nil { finishEditing() } else { reveal(proxy) }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)
@@ -99,9 +99,8 @@ struct BuysEditView: View {
         .navigationTitle("Buys.Edit.Title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                trailingButton
-            }
+            ToolbarItem(placement: .topBarTrailing) { trailingButton }
+            LandscapeSheetToolbar()
             ToolbarItem(placement: .keyboard) {
                 if focus == .cost { quickCostButtons }
             }
@@ -505,12 +504,14 @@ struct BuysEditPresenter: ViewModifier {
                 .toolbarVisibility(unifier.isMinimized ? .hidden : .visible, for: .navigationBar, .bottomBar)
             }
             .onChange(of: isEditing) { _, isOpen in
-                guard unifier.displayMode == .sheet else { return }
+                guard unifier.usesSheet else { return }
                 if isOpen {
                     detentBeforeEditing = unifier.selectedDetent
                     unifier.selectedDetent = .large
                 } else {
-                    if let detentBeforeEditing { unifier.selectedDetent = detentBeforeEditing }
+                    if let detentBeforeEditing, unifier.sheetDetents.contains(detentBeforeEditing) {
+                        unifier.selectedDetent = detentBeforeEditing
+                    }
                     detentBeforeEditing = nil
                 }
             }

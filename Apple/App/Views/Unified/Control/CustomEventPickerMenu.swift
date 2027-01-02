@@ -5,21 +5,19 @@ struct CustomEventPickerMenu: View {
     @Environment(CustomEventStore.self) var customEvents
     @Environment(Unifier.self) var unifier
 
-    let menuWidth: CGFloat = 268.0
+    var menuWidth: CGFloat {
+        let column: CGFloat = 268
+        guard unifier.isLandscapeSheet else { return column }
+        let padding = 2 * ControlMenuMetrics.padding
+        return min(2 * column + padding, max(column, unifier.availableMenuWidth - padding))
+    }
 
     @State private var listContentHeight: CGFloat = 0.0
     @State private var eventPendingDeletion: CustomEvent?
 
     var maxListHeight: CGFloat {
-        let bottomReserve: CGFloat
-        if unifier.displayMode == .sheet && unifier.isPresenting {
-            bottomReserve = unifier.isMinimized ? (unifier.compactBarHeight + 40.0) : 410.0
-        } else {
-            bottomReserve = 48.0
-        }
-        let available = unifier.windowSize.height - unifier.controlFrame.minY - bottomReserve
-        let importFooterAndPadding: CGFloat = 212.0
-        return min(320.0, max(120.0, available - importFooterAndPadding))
+        let footer: CGFloat = unifier.isLandscapeSheet ? 0 : 212
+        return min(320, max(120, unifier.availableMenuHeight - footer))
     }
 
     var isListScrollable: Bool {
@@ -34,12 +32,14 @@ struct CustomEventPickerMenu: View {
     }
 
     var body: some View {
+        let landscape = unifier.isLandscapeSheet
+        let layout = landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
         ControlMenu(
             contentWidth: menuWidth,
             isContentEdgeToEdge: true,
             isVerticallyEdgeToEdge: true
         ) { close in
-            VStack(spacing: 0.0) {
+            layout {
                 if customEvents.events.isEmpty {
                     VStack(spacing: 6.0) {
                         Text("CustomEvents.NoMaps")
@@ -49,6 +49,7 @@ struct CustomEventPickerMenu: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, ControlMenuMetrics.padding)
                     .padding(.vertical, 24.0)
                 } else {
@@ -99,10 +100,19 @@ struct CustomEventPickerMenu: View {
                 }
 
                 Divider()
-                    .padding(.horizontal, ControlMenuMetrics.padding)
+                    .padding(landscape ? .vertical : .horizontal, ControlMenuMetrics.padding)
 
-                CustomMapImportActions(close: close)
+                if landscape {
+                    ScrollView {
+                        CustomMapImportActions(close: close)
+                    }
+                    .defaultScrollAnchor(.center, for: .alignment)
+                    .scrollBounceBehavior(.basedOnSize)
+                } else {
+                    CustomMapImportActions(close: close)
+                }
             }
+            .frame(height: landscape ? maxListHeight : nil)
         }
         .customEventDeletion($eventPendingDeletion)
     }

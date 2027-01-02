@@ -23,8 +23,9 @@ struct CircleDetailToolbar: ToolbarContent {
     @AppStorage(wrappedValue: true, "Events.Active.IsLatest") var isActiveEventLatest: Bool
 
     var body: some ToolbarContent {
-        if authenticator.isUsingWithoutAccount || (isActiveEventLatest && authenticator.effectiveOnlineState == .online) {
-            ToolbarItem(placement: .bottomBar) {
+        if authenticator.isUsingWithoutAccount ||
+            (isActiveEventLatest && authenticator.effectiveOnlineState == .online) {
+            ToolbarItem(placement: unifier.isLandscapeSheet ? .topBarLeading : .bottomBar) {
                 if isCallingFavoritesAPI {
                     ProgressView()
                 } else {
@@ -40,7 +41,10 @@ struct CircleDetailToolbar: ToolbarContent {
                             .interactiveDismissDisabled(false)
                     }
                     #else
-                    .popover(isPresented: $isFavoritesPopoverPresented, arrowEdge: .bottom) {
+                    .popover(
+                        isPresented: $isFavoritesPopoverPresented,
+                        arrowEdge: unifier.isLandscapeSheet ? .top : .bottom
+                    ) {
                         favoritesPopover()
                     }
                     #endif
@@ -54,7 +58,9 @@ struct CircleDetailToolbar: ToolbarContent {
             }
         }
 
-        ToolbarSpacer(.flexible, placement: .bottomBar)
+        if !unifier.isLandscapeSheet {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
 
         if authenticator.effectiveOnlineState == .online,
            let webCatalogInformation, !webCatalogInformation.onlineStores.isEmpty {
