@@ -1,7 +1,6 @@
 package com.tsubuzaki.circlesgo.ui.catalog
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +34,6 @@ import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
 import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.GridDisplayMode
-import com.tsubuzaki.circlesgo.ui.shared.CircleCutImage
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -50,15 +48,9 @@ fun ColorGroupedCircleGrid(
     isPrivacyMode: Boolean = false,
     showWebCuts: Boolean = false
 ) {
-    val minSize = when (displayMode) {
-        GridDisplayMode.BIG -> 110.dp
-        GridDisplayMode.MEDIUM -> 76.dp
-        GridDisplayMode.SMALL -> 48.dp
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize),
+            columns = GridCells.Adaptive(displayMode.minCellSize),
             modifier = Modifier
                 .fillMaxSize(),
             contentPadding = PaddingValues(bottom = FloatingToolbarDefaults.ScreenOffset),
@@ -79,23 +71,18 @@ fun ColorGroupedCircleGrid(
                     key = { circle -> circle.id },
                     contentType = { "circle" }
                 ) { circle ->
-                    Box(
-                        modifier = Modifier
-                            .padding(0.5.dp)
-                            .background(color.backgroundColor().copy(alpha = 0.15f))
-                            .clickable { onSelect(circle) }
-                    ) {
-                        CircleCutImage(
-                            circle = circle,
-                            database = database,
-                            favorites = favorites,
-                            displayMode = displayMode,
-                            showSpaceName = showSpaceName,
-                            showDay = showDay,
-                            isPrivacyMode = isPrivacyMode,
-                            showWebCuts = showWebCuts
-                        )
-                    }
+                    CircleGridItem(
+                        circle = circle,
+                        color = color,
+                        displayMode = displayMode,
+                        database = database,
+                        favorites = favorites,
+                        showSpaceName = showSpaceName,
+                        showDay = showDay,
+                        onClick = { onSelect(circle) },
+                        isPrivacyMode = isPrivacyMode,
+                        showWebCuts = showWebCuts
+                    )
                 }
             }
         }

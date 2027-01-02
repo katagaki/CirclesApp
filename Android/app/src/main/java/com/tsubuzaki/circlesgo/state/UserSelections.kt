@@ -32,6 +32,7 @@ class UserSelections(context: Context) {
         private const val LIST_SIZE_KEY = "Circles.ListSize"
         private const val FAVORITES_DISPLAY_MODE_KEY = "Favorites.DisplayMode"
         private const val FAVORITES_GROUP_BY_COLOR_KEY = "Favorites.GroupByColor"
+        private const val FAVORITES_GROUP_BY_HALL_KEY = "Favorites.GroupByHall"
         private const val HAS_SEEN_BUYS_ONBOARDING_KEY = "Buys.HasSeenOnboarding"
     }
 
@@ -130,6 +131,11 @@ class UserSelections(context: Context) {
     )
     val favoritesGroupByColor: StateFlow<Boolean> = _favoritesGroupByColor
 
+    private val _favoritesGroupByHall = MutableStateFlow(
+        prefs.getBoolean(FAVORITES_GROUP_BY_HALL_KEY, false)
+    )
+    val favoritesGroupByHall: StateFlow<Boolean> = _favoritesGroupByHall
+
     fun setGridSize(size: GridDisplayMode) {
         _gridSize.value = size
         prefs.edit { putInt(GRID_SIZE_KEY, size.value) }
@@ -148,6 +154,11 @@ class UserSelections(context: Context) {
     fun setFavoritesGroupByColor(grouped: Boolean) {
         _favoritesGroupByColor.value = grouped
         prefs.edit { putBoolean(FAVORITES_GROUP_BY_COLOR_KEY, grouped) }
+    }
+
+    fun setFavoritesGroupByHall(grouped: Boolean) {
+        _favoritesGroupByHall.value = grouped
+        prefs.edit { putBoolean(FAVORITES_GROUP_BY_HALL_KEY, grouped) }
     }
 
     fun setShowSpaceName(show: Boolean) {
@@ -314,5 +325,6 @@ class UserSelections(context: Context) {
         _listSize.value = ListDisplayMode.REGULAR
         _favoritesDisplayMode.value = CircleDisplayMode.GRID
         _favoritesGroupByColor.value = true
+        _favoritesGroupByHall.value = false
     }
 }

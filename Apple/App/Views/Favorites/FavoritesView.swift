@@ -179,6 +179,20 @@ struct FavoritesView: View {
     }
 
     func adjacentCircle(to circle: ComiketCircle, offset: Int) -> ComiketCircle? {
+        if let hallSections = filters.hallSections(
+            of: filters.filtered(favorites.circles ?? [:]),
+            maps: database.maps(),
+            isGroupedByColor: favorites.isGroupedByColor
+        ) {
+            for section in hallSections {
+                if let index = section.entries.firstIndex(where: { $0.circle == circle }) {
+                    let adjacentIndex = index + offset
+                    return section.entries.indices.contains(adjacentIndex)
+                        ? section.entries[adjacentIndex].circle : nil
+                }
+            }
+            return nil
+        }
         for color in WebCatalogColor.allCases {
             if let circles = favorites.circles?[String(color.rawValue)],
                let index = circles.firstIndex(of: circle) {

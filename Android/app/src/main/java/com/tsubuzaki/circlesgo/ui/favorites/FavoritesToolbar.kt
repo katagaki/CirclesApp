@@ -18,14 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
-import com.tsubuzaki.circlesgo.database.CatalogDatabase
+import com.tsubuzaki.circlesgo.database.tables.ComiketMap
 import com.tsubuzaki.circlesgo.state.CircleDisplayMode
 import com.tsubuzaki.circlesgo.state.FavoritesFilters
 import com.tsubuzaki.circlesgo.state.UserSelections
 
 @Composable
 fun FavoritesToolbar(
-    database: CatalogDatabase,
+    maps: List<ComiketMap>,
     filters: FavoritesFilters,
     selections: UserSelections,
     onAddCircleClick: (() -> Unit)? = null
@@ -39,7 +39,7 @@ fun FavoritesToolbar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         FavoritesColorFilterButton(filters = filters, selections = selections)
-        FavoritesHallFilterButton(database = database, filters = filters)
+        FavoritesHallFilterButton(maps = maps, filters = filters, selections = selections)
         Spacer(modifier = Modifier.weight(1f))
         if (onAddCircleClick != null) {
             IconButton(onClick = onAddCircleClick) {

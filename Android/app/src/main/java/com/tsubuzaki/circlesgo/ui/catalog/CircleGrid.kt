@@ -41,12 +41,6 @@ fun CircleGrid(
     isPrivacyMode: Boolean = false,
     showWebCuts: Boolean = false
 ) {
-    val minSize = when (displayMode) {
-        GridDisplayMode.BIG -> 110.dp
-        GridDisplayMode.MEDIUM -> 76.dp
-        GridDisplayMode.SMALL -> 48.dp
-    }
-
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 
     // Trigger onLoadMore when nearing the end, using snapshotFlow to avoid
@@ -63,7 +57,7 @@ fun CircleGrid(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize),
+            columns = GridCells.Adaptive(displayMode.minCellSize),
             modifier = Modifier
                 .fillMaxSize(),
             contentPadding = PaddingValues(bottom = FloatingToolbarDefaults.ScreenOffset),

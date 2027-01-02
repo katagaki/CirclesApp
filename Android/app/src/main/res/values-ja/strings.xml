@@ -365,6 +365,10 @@
     <string name="select_color">色を選択</string>
     <string name="hall_filter">棟</string>
     <string name="halls_multiple">複数棟</string>
+    <string name="group_by_hall">棟でグループ</string>
+    <string name="hall_collapsed">折りたたみ中</string>
+    <string name="hall_expanded">展開中</string>
+    <string name="other_halls">その他</string>
     <string name="corporate">企業</string>
     <string name="corporate_about">企業紹介</string>
     <string name="corporate_products">頒布物</string>

@@ -131,6 +131,13 @@ struct FavoritesHallFilterPopover: View {
                         .buttonStyle(.plain)
                     }
                 }
+                HStack(spacing: 12.0) {
+                    Toggle("Shared.GroupByHall", isOn: $filters.isGroupedByHall.animation(.smooth.speed(2.0)))
+                        .labelsHidden()
+                    Text("Shared.GroupByHall")
+                        .fontWeight(.semibold)
+                        .accessibilityHidden(true)
+                }
                 Button {
                     withAnimation(.smooth.speed(2.0)) {
                         filters.halls.removeAll()

@@ -9,7 +9,7 @@ struct PinchZoomGrid<Content: View, Cell: View, Header: View>: View {
     var spacing: CGFloat
     var heightRatio: CGFloat
     var onColumnCountChange: (Int) -> Void
-    var header: Header
+    var header: (Int) -> Header
     var cell: (Int, Int) -> Cell
     var content: Content
 
@@ -25,7 +25,7 @@ struct PinchZoomGrid<Content: View, Cell: View, Header: View>: View {
         spacing: CGFloat,
         heightRatio: CGFloat,
         onColumnCountChange: @escaping (Int) -> Void,
-        @ViewBuilder header: () -> Header = { EmptyView() },
+        @ViewBuilder header: @escaping (Int) -> Header = { _ in EmptyView() },
         @ViewBuilder cell: @escaping (Int, Int) -> Cell,
         @ViewBuilder content: () -> Content
     ) {
@@ -35,7 +35,7 @@ struct PinchZoomGrid<Content: View, Cell: View, Header: View>: View {
         self.spacing = spacing
         self.heightRatio = heightRatio
         self.onColumnCountChange = onColumnCountChange
-        self.header = header()
+        self.header = header
         self.cell = cell
         self.content = content()
     }

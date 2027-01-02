@@ -1,5 +1,4 @@
 import SwiftUI
-import TipKit
 import RADiUS
 import AXiS
 
@@ -40,7 +39,7 @@ struct ColorGroupedCircleList: View {
                 rowHeights: modes.map { $0.rowHeight + 1.0 / displayScale },
                 sections: pinchSections,
                 onLevelChange: setLevel
-            ) {
+            ) { _ in
                 WebCatalogFavoriteNotice()
             } row: { section, index, session, progress in
                 if let circles = groups[String(presentColors[section].rawValue)] {
@@ -64,45 +63,15 @@ struct ColorGroupedCircleList: View {
                             }
                             Section {
                                 ForEach(Array(circles.enumerated()), id: \.element.id) { index, circle in
-                                    Group {
-                                        if let onDoubleTap {
-                                            Group {
-                                                switch displayMode {
-                                                case .regular:
-                                                    CircleListRegularRow(circle: circle, namespace: namespace)
-                                                case .compact:
-                                                    CircleListCompactRow(circle: circle, namespace: namespace)
-                                                }
-                                            }
-                                            .contentShape(Rectangle())
-                                            .onFastDoubleTap(doubleTap: {
-                                                onDoubleTap(circle)
-                                            }, singleTap: {
-                                                onSelect(circle)
-                                            })
-                                            .popoverTip(index == 0 ? DoubleTapVisitTip() : nil)
-                                        } else {
-                                            Button {
-                                                onSelect(circle)
-                                            } label: {
-                                                switch displayMode {
-                                                case .regular:
-                                                    CircleListRegularRow(circle: circle, namespace: namespace)
-                                                case .compact:
-                                                    CircleListCompactRow(circle: circle, namespace: namespace)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    .padding([.leading, .trailing], 20.0)
-                                    .padding([.top, .bottom], 10.0)
-                                    .contextMenu(circle: circle) {
-                                        onSelect(circle)
-                                    }
-                                    .background(Rectangle().fill(color.backgroundColor().tertiary))
-                                    Divider()
-                                        .padding([.leading], 100.0)
-                                        .background(Rectangle().fill(color.backgroundColor().tertiary))
+                                    CircleListItem(
+                                        circle: circle,
+                                        displayMode: displayMode,
+                                        background: AnyShapeStyle(color.backgroundColor().tertiary),
+                                        showsTip: index == 0,
+                                        namespace: namespace,
+                                        onSelect: onSelect,
+                                        onDoubleTap: onDoubleTap
+                                    )
                                 }
                             }
                         }
