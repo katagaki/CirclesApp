@@ -258,7 +258,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         scope.launch {
             val (baseUrl, snapshot) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 context.getSharedPreferences("circles", Context.MODE_PRIVATE).all
-                SharedBuysRelays.baseUrl(context) to store.load()
+                SharedBuysRelays.baseUrl to store.load()
             }
             if (relayBaseUrl.isEmpty()) relayBaseUrl = baseUrl
             adoptIdentity()
@@ -270,7 +270,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
     }
 
     fun restore() {
-        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl(context)
+        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl
         adoptIdentity()
         isIdentityLoaded = true
         val snapshot = store.load() ?: return
@@ -493,7 +493,7 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         // The token is cached, so the first hello of a cold start carries it; a token
         // minted later reconnects once, and only once, through onFresh.
         SharedBuysPush.refresh(context) { if (isActive) connect() }
-        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl(context)
+        if (relayBaseUrl.isEmpty()) relayBaseUrl = SharedBuysRelays.baseUrl
         relay.connect(
             SharedBuysRelay.Endpoint(
                 relayBaseUrl,

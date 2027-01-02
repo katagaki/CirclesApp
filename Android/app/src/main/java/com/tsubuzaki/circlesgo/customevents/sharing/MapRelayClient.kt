@@ -31,7 +31,7 @@ class MapRelayClient(
     private val evidence: suspend (scope: String, claim: ByteArray) -> JsonObject?
 ) {
     constructor(context: Context) : this(
-        SharedBuysRelays.baseUrl(context),
+        SharedBuysRelays.baseUrl,
         { scope, claim -> SharedBuysAttestation.evidence(context.applicationContext, scope, claim) }
     )
 
