@@ -297,7 +297,7 @@
     <string name="route_return_complete">このルートのすべての場所を回りました。</string>
     <string name="route_return_end_warning">ナビを終了すると「後で回る」のリストが消去されます。</string>
     <string name="route_return_pending">後で回る · %1$s</string>
-    <string name="route_return_start">もう一度案内</string>
+    <string name="route_return_start">再開</string>
     <string name="route_return_title">後で回る</string>
     <string name="route_return_unavailable">ルートが見つかりませんでした。「後で回る」のリストは保存されています。</string>
     <string name="route_skipped">%1$sには行けないため除外しました</string>

@@ -1,8 +1,6 @@
 import AXiS
 import SwiftUI
 
-/// Detour, back and forward keep the same place on every step, so they can be tapped
-/// without looking; they only grey out when a step has nothing for them to do.
 struct NaviStepToolbar: ToolbarContent {
 
     @Environment(Database.self) var database
@@ -25,24 +23,29 @@ struct NaviStepToolbar: ToolbarContent {
                 navigator.previous(database: database)
             }
             .disabled(!navigator.canGoBack)
-            Button(
-                "Route.Next",
-                systemImage: "chevron.forward"
-            ) {
-                navigator.next(database: database)
-            }
-            .disabled(!isOnStep)
-            .alert(
-                Text("Route.Skip.Title.\(navigator.currentStop?.spaceName ?? "")"),
-                isPresented: Bindable(navigator).isSkipAlertPresented,
-                presenting: navigator.currentStop
-            ) { stop in
-                Button("Route.Skip") {
-                    navigator.next(database: database, confirmingSkip: stop.circleID)
+            if navigator.canCircleBack {
+                Button("Route.Return.Start", systemImage: "arrow.counterclockwise") {
+                    navigator.circleBack(database: database)
                 }
-                Button(role: .cancel) {}
-            } message: { _ in
-                Text("Route.Skip.Message")
+                .tint(.accentColor)
+                .disabled(navigator.isPlanning)
+            } else {
+                Button("Route.Next", systemImage: "chevron.forward") {
+                    navigator.next(database: database)
+                }
+                .disabled(!isOnStep)
+                .alert(
+                    Text("Route.Skip.Title.\(navigator.currentStop?.spaceName ?? "")"),
+                    isPresented: Bindable(navigator).isSkipAlertPresented,
+                    presenting: navigator.currentStop
+                ) { stop in
+                    Button("Route.Skip") {
+                        navigator.next(database: database, confirmingSkip: stop.circleID)
+                    }
+                    Button(role: .cancel) {}
+                } message: { _ in
+                    Text("Route.Skip.Message")
+                }
             }
         }
     }

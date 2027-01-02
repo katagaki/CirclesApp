@@ -300,7 +300,7 @@
     <string name="route_return_complete">You’ve visited every stop on this route.</string>
     <string name="route_return_end_warning">Ending Guide clears your list of skipped stops.</string>
     <string name="route_return_pending">Saved for later · %1$s</string>
-    <string name="route_return_start">Circle Back</string>
+    <string name="route_return_start">Restart</string>
     <string name="route_return_title">Saved for Later</string>
     <string name="route_return_unavailable">Guide couldn’t find a route. Your stops are still saved.</string>
     <string name="route_skipped">No way through to %1$s, so it was left out</string>

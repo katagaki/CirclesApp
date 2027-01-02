@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,10 +25,6 @@ import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.state.Navigator
 
-/**
- * End, detour, back and forward keep the same place on every step, so they can be tapped
- * without looking; they only grey out when a step has nothing for them to do.
- */
 @Composable
 fun NaviStepToolbar(navigator: Navigator) {
     val isOnStep = navigator.currentStep != null && !navigator.isFinished && !navigator.isTrapped && !navigator.isPlanning
@@ -58,11 +50,7 @@ fun NaviStepToolbar(navigator: Navigator) {
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.route_previous))
         }
-        FilledTonalButton(onClick = { navigator.next() }, enabled = isOnStep) {
-            Text(stringResource(R.string.route_next))
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
+        NaviNextButton(navigator, isOnStep)
     }
     navigator.skipCandidate?.let { stop ->
         AlertDialog(
