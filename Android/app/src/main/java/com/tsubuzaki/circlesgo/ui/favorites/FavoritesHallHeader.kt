@@ -49,6 +49,11 @@ fun FavoritesHallHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = Icons.Filled.ExpandMore,
+            contentDescription = null,
+            modifier = Modifier.rotate(rotation)
+        )
         Text(
             text = section.name ?: stringResource(R.string.other_halls),
             style = MaterialTheme.typography.titleMedium,
@@ -59,11 +64,6 @@ fun FavoritesHallHeader(
             text = section.entries.size.toString(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Icon(
-            imageVector = Icons.Filled.ExpandMore,
-            contentDescription = null,
-            modifier = Modifier.rotate(rotation)
         )
     }
 }

@@ -11,6 +11,12 @@ struct FavoritesHallHeader: View {
     var body: some View {
         Button(action: onToggle) {
             HStack(spacing: 8.0) {
+                Image(systemName: "chevron.down")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isCollapsed ? -90.0 : 0.0))
+                    .accessibilityHidden(true)
                 Group {
                     if let name = section.name {
                         Text(verbatim: name)
@@ -24,12 +30,6 @@ struct FavoritesHallHeader: View {
                     .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                Image(systemName: "chevron.down")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isCollapsed ? -90.0 : 0.0))
-                    .accessibilityHidden(true)
             }
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
