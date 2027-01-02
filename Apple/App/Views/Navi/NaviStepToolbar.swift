@@ -27,7 +27,6 @@ struct NaviStepToolbar: ToolbarContent {
                 Button("Route.Return.Start", systemImage: "arrow.counterclockwise") {
                     navigator.circleBack(database: database)
                 }
-                .tint(.accentColor)
                 .disabled(navigator.isPlanning)
             } else {
                 Button("Route.Next", systemImage: "chevron.forward") {
