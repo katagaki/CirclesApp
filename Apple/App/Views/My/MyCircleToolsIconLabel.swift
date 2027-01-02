@@ -22,11 +22,12 @@ struct MyCircleToolsIconLabel: View {
                 .frame(width: 52, height: 52)
                 .background(color.gradient, in: .rect(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
-            Text(tool.title)
+            Text(tool == .cuts ? "CircleTools.Cuts.Grid" : tool.title)
                 .font(.footnote.weight(.medium))
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(tool.title)
         }
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
