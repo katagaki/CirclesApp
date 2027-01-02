@@ -37,7 +37,9 @@ struct CircleLocationPicker: View {
                     )
                     .id(selection)
                 } else {
-                    ContentUnavailableView("Location.Choose", systemImage: "mappin.and.ellipse")
+                    ContentUnavailableView {
+                        Label("Location.Choose", image: CircleTool.location.iconName)
+                    }
                 }
             }
             .toolbar { closeButton }

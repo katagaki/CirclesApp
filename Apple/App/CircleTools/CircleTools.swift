@@ -43,19 +43,19 @@ final class CircleTools {
                 type: CircleTool.register.shortcutType,
                 localizedTitle: String(localized: "CircleTools.Register"),
                 localizedSubtitle: nil,
-                icon: UIApplicationShortcutIcon(templateImageName: "BoothRegister")
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.register.iconName)
             ),
             UIApplicationShortcutItem(
                 type: CircleTool.cuts.shortcutType,
                 localizedTitle: String(localized: "CircleTools.Cuts"),
                 localizedSubtitle: nil,
-                icon: UIApplicationShortcutIcon(templateImageName: "CircleCut")
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.cuts.iconName)
             ),
             UIApplicationShortcutItem(
                 type: CircleTool.location.shortcutType,
                 localizedTitle: String(localized: "CircleTools.Location"),
                 localizedSubtitle: nil,
-                icon: UIApplicationShortcutIcon(systemImageName: "mappin.and.ellipse")
+                icon: UIApplicationShortcutIcon(templateImageName: CircleTool.location.iconName)
             )
         ]
     }

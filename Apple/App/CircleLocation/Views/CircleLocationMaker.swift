@@ -51,7 +51,7 @@ struct CircleLocationMaker: View {
             Label {
                 Text("Location.Account.Title")
             } icon: {
-                Image(systemName: "mappin.and.ellipse").accessibilityHidden(true)
+                Image(CircleTool.location.iconName).accessibilityHidden(true)
             }
         } description: {
             Text("Location.Account")

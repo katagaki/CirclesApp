@@ -15,11 +15,11 @@ enum CircleTool: String, CaseIterable, Identifiable {
         }
     }
 
-    var icon: Image {
+    var iconName: String {
         switch self {
-        case .register: Image("BoothRegister")
-        case .cuts: Image("CircleCut")
-        case .location: Image(systemName: "mappin.and.ellipse")
+        case .register: "BoothRegister"
+        case .cuts: "CircleCut"
+        case .location: "CircleLocation"
         }
     }
 

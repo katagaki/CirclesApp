@@ -14,7 +14,7 @@ struct MyCircleToolsIconLabel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            tool.icon
+            Image(tool.iconName)
                 .symbolVariant(.fill)
                 .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 26))

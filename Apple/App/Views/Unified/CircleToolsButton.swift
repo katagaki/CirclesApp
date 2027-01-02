@@ -14,7 +14,7 @@ struct CircleToolsButton: View {
                     Button {
                         circleTools.open(tool, closing: unifier)
                     } label: {
-                        Label { Text(tool.title) } icon: { tool.icon }
+                        Label(tool.title, image: tool.iconName)
                     }
                 }
             } label: {
