@@ -253,6 +253,16 @@ public enum SharedBuyFold {
         return result
     }
 
+    /// The member each device first joined as.
+    static func deviceActors(from changes: [SharedBuyChange]) -> [String: Int] {
+        var result: [String: Int] = [:]
+        for change in changes.sorted(by: { $0.seq < $1.seq })
+        where change.payload.kind == .memberJoined && result[change.device] == nil {
+            result[change.device] = change.payload.actor
+        }
+        return result
+    }
+
     public static func members(from changes: [SharedBuyChange]) -> [Int: String] {
         var result: [Int: String] = [:]
         for change in changes.sorted(by: ordered) where change.payload.kind == .memberJoined {

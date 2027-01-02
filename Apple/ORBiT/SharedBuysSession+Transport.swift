@@ -47,19 +47,27 @@ public extension SharedBuysSession {
         Task { await relay.send(records: records) }
     }
 
-    /// Pages are spaced out to stay under the relay's rate limit.
+    /// Pages are spaced out to stay under the relay's rate limit, and photos carried into
+    /// this room follow once the items they belong to are up.
     internal func resend(above seq: Int) {
         guard let sessionKey, let roomID else { return }
         let mine = changes.filter { $0.device == deviceID && $0.seq > seq }
-        guard !mine.isEmpty else { return }
+        let images = carriedImages
+        carriedImages = []
+        guard !mine.isEmpty || !images.isEmpty else { return }
         Task {
             let records = mine.compactMap { self.seal($0, sessionKey: sessionKey, roomID: roomID) }
             let pages = SharedBuysRelay.pages(records)
             for (index, page) in pages.enumerated() {
                 await self.relay.send(records: page)
-                if index < pages.count - 1 {
+                if index < pages.count - 1 || !images.isEmpty {
                     try? await Task.sleep(for: Self.resendPageDelay)
                 }
+            }
+            for carried in images {
+                guard self.sessionKey == sessionKey else { return }
+                self.attachImage(carried.image, to: carried.itemID, circleID: carried.circleID)
+                try? await Task.sleep(for: Self.resendPageDelay)
             }
         }
     }

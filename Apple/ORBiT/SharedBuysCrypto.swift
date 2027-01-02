@@ -34,6 +34,11 @@ enum SharedBuysCrypto {
             .map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The join link and the `rekey` box only have room for a 4-byte owner.
+    static func newOwnerDeviceID() -> String {
+        randomBytes(count: 4).map { String(format: "%02x", $0) }.joined()
+    }
+
     static func newDeviceAuthKey() -> Data { randomBytes(count: 32) }
 
     static func randomNonce(count: Int) -> Data { randomBytes(count: count) }
@@ -177,6 +182,40 @@ enum SharedBuysCrypto {
         try? P256.KeyAgreement.PrivateKey(rawRepresentation: agreementKey).publicKey.x963Representation
     }
 
+    /// Seals a new room's key and owner to one member, as the box `openRekey` reads.
+    static func sealRekey(
+        sessionKey: Data,
+        ownerDevice: String,
+        publicKey: Data,
+        roomID: String,
+        deviceID: String,
+        ephemeralKey: Data = newAgreementKey(),
+        nonce suppliedNonce: Data? = nil
+    ) -> Data? {
+        guard let owner = Data(hex: ownerDevice), sessionKey.count + owner.count == rekeyPlaintextLength,
+              let room = Data(hex: roomID), let device = Data(hex: deviceID),
+              let ephemeral = try? P256.KeyAgreement.PrivateKey(rawRepresentation: ephemeralKey),
+              let recipient = try? P256.KeyAgreement.PublicKey(x963Representation: publicKey),
+              let shared = try? ephemeral.sharedSecretFromKeyAgreement(with: recipient),
+              let nonce = try? AES.GCM.Nonce(data: suppliedNonce ?? randomBytes(count: nonceLength)),
+              let box = try? AES.GCM.seal(
+                  sessionKey + owner,
+                  using: rekeyWrapKey(shared),
+                  nonce: nonce,
+                  authenticating: room + device
+              ).combined else { return nil }
+        return ephemeral.publicKey.x963Representation + box
+    }
+
+    private static func rekeyWrapKey(_ shared: SharedSecret) -> SymmetricKey {
+        shared.hkdfDerivedSymmetricKey(
+            using: SHA256.self,
+            salt: Data(),
+            sharedInfo: Data(rekeyInfo.utf8),
+            outputByteCount: 32
+        )
+    }
+
     /// Opens a `rekey` box: `ephemeralPublic(65) ‖ nonce(12) ‖ ciphertext(36) ‖ tag(16)`.
     static func openRekey(
         _ box: Data,
@@ -200,14 +239,9 @@ enum SharedBuysCrypto {
                   ciphertext: Data(bytes[nonceEnd..<cipherEnd]),
                   tag: Data(bytes[cipherEnd...])
               ) else { return nil }
-        let wrapKey = shared.hkdfDerivedSymmetricKey(
-            using: SHA256.self,
-            salt: Data(),
-            sharedInfo: Data(rekeyInfo.utf8),
-            outputByteCount: 32
-        )
-        guard let plaintext = try? AES.GCM.open(sealed, using: wrapKey, authenticating: room + device)
-        else { return nil }
+        guard let plaintext = try? AES.GCM.open(
+            sealed, using: rekeyWrapKey(shared), authenticating: room + device
+        ) else { return nil }
         let opened = [UInt8](plaintext)
         let owner = opened[32...].map { String(format: "%02x", $0) }.joined()
         return (Data(opened[..<32]), owner)

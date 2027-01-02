@@ -19,6 +19,7 @@ public extension SharedBuysSession {
 
         checkWire()
         checkSignatures()
+        checkRekey()
 
         if let sessionKey {
             let tag = SharedBuysProfile.sessionTag(sessionKey: sessionKey)
@@ -73,6 +74,35 @@ public extension SharedBuysSession {
             && signers.admit(SharedBuyChange(device: "cafebabe", seq: 2, payload: payload), roomID: room)
         let policy = unknown && pinned && genuine && forged && stripped && unsigned
         note("signature vector \(vector ? "ok" : "FAILED") policy \(policy ? "ok" : "FAILED")")
+    }
+
+    /// Checks the re-key box both platforms share, and that a stranger cannot open it.
+    private func checkRekey() {
+        let room = SharedBuysCrypto.roomID(sessionKey: Data((0..<32).map { UInt8($0) }))
+        let newKey = Data((0..<32).map { UInt8(0xff - $0) })
+        let recipient = Data((1...32).map { UInt8($0) })
+        let box = SharedBuysCrypto.agreementPublicKey(agreementKey: recipient).flatMap {
+            SharedBuysCrypto.sealRekey(
+                sessionKey: newKey,
+                ownerDevice: "a1b2c3d4",
+                publicKey: $0,
+                roomID: room,
+                deviceID: "cafebabe",
+                ephemeralKey: Data((0x21...0x40).map { UInt8($0) }),
+                nonce: Data(repeating: 0x11, count: SharedBuysCrypto.nonceLength)
+            )
+        } ?? Data()
+        let vector = box.suffix(52) == Data(
+            hex: "4968b067252cb291c8edd8244e1269fd7740abbf41ebf4e842663ebb"
+                + "0b89fbce886e51c8036b9e64d95c57379e5bcf35fac8aba9"
+        )
+        let open = { (key: Data) in
+            SharedBuysCrypto.openRekey(box, agreementKey: key, roomID: room, deviceID: "cafebabe")
+        }
+        let opened = open(recipient)
+        let policy = opened?.sessionKey == newKey && opened?.ownerDevice == "a1b2c3d4"
+            && open(SharedBuysCrypto.newAgreementKey()) == nil
+        note("rekey vector \(vector ? "ok" : "FAILED") open \(policy ? "ok" : "FAILED")")
     }
 
     /// Runs the handshake test vector both platforms share, and a stranger against it.

@@ -29,16 +29,7 @@ struct SharedBuysSheet: View {
 
                     Section {
                         ForEach(sharedBuys.members.sorted(by: { $0.value < $1.value }), id: \.key) { member in
-                            HStack(spacing: 10.0) {
-                                MemberAvatar(
-                                    nickname: member.value,
-                                    pid: member.key,
-                                    isMine: member.key == sharedBuys.actorPID,
-                                    isHighlighted: member.key == sharedBuys.actorPID,
-                                    size: 30.0
-                                )
-                                Text(member.value)
-                            }
+                            SharedBuysMemberRow(pid: member.key, nickname: member.value)
                         }
                     } header: {
                         Text("Buys.Shared.Members")
