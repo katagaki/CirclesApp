@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +87,7 @@ fun BuyItemTile(
     modifier: Modifier = Modifier,
     note: String? = null,
     isHighlighted: Boolean = false,
+    requiresHoldForPhoto: Boolean = false,
     onPhotoTap: (() -> Unit)? = null,
     accessory: @Composable BoxScope.() -> Unit = {}
 ) {
@@ -99,18 +103,27 @@ fun BuyItemTile(
         BuyPhotoViewer(photo, name) { isViewingPhoto = false }
     }
 
+    val photoControl = if (requiresHoldForPhoto && photo != null && onPhotoTap == null) {
+        Modifier
+            .semantics { contentDescription = name }
+            .combinedClickable(
+                onLongClickLabel = stringResource(R.string.buys_open_photo),
+                onLongClick = { isViewingPhoto = true },
+                onClick = onTap
+            )
+    } else {
+        Modifier.clickable {
+            when {
+                onPhotoTap != null -> onPhotoTap()
+                photo != null -> isViewingPhoto = true
+                else -> onTap()
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth().clickable(onClick = onTap)) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            BuyPhoto(
-                photo,
-                Modifier.fillMaxSize().clickable {
-                    when {
-                        onPhotoTap != null -> onPhotoTap()
-                        photo != null -> isViewingPhoto = true
-                        else -> onTap()
-                    }
-                }
-            )
+            BuyPhoto(photo, Modifier.fillMaxSize().then(photoControl))
             Box(
                 modifier = Modifier
                     .fillMaxSize()

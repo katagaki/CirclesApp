@@ -247,6 +247,7 @@
     <string name="shared_buys_live_next">¥%1$d・%2$d/%3$d 購入済み</string>
     <string name="shared_buys_live_progress">%1$d/%2$d 購入済み</string>
     <string name="buys_shared_move">共同購入リストに移動</string>
+    <string name="buys_open_photo">写真を開く</string>
     <string name="buys_shared_add_photo">写真を追加</string>
     <string name="buys_shared_visible">この名前、値段、写真は参加者に表示されます。</string>
     <string name="buys_shared_image_sending">写真を送信中…</string>

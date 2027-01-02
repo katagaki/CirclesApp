@@ -55,6 +55,7 @@ fun NaviBuysCarousel(circleID: Int, eventNumber: Int, buysCache: BuysCache) {
                             cost = tile.cost,
                             photo = buysCache.image(tile.id),
                             status = tile.status,
+                            requiresHoldForPhoto = true,
                             onTap = {
                                 buysCache.updateItem(
                                     circleID, eventNumber,
@@ -63,7 +64,7 @@ fun NaviBuysCarousel(circleID: Int, eventNumber: Int, buysCache: BuysCache) {
                             }
                         )
                     } else if (tile is SharedBuyItem && session != null) {
-                        SharedBuyTile(session, tile)
+                        SharedBuyTile(session, tile, requiresHoldForPhoto = true)
                     }
                 }
             }
