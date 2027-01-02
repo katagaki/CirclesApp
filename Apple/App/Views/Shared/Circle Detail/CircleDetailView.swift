@@ -120,10 +120,11 @@ struct CircleDetailView: View {
                         unifier.addCircleRequest = AddCircleRequest(editingCircle: customCircle)
                     }
                 }
-                Button("Circles.ShowOnMap", systemImage: "mappin.and.ellipse") {
-                    showOnMap()
-                }
-                .disabled(mapper.highlightTarget != nil)
+                MapActionsMenu(
+                    destination: circle.extendedInformation != nil && circle.spaceName() != nil ? .circle(circle) : nil,
+                    canLocate: mapper.highlightTarget == nil,
+                    locate: showOnMap
+                )
             }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItemGroup(placement: .topBarTrailing) {

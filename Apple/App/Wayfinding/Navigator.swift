@@ -54,6 +54,9 @@ final class Navigator {
     var priorityCounts: [WebCatalogColor: Int] = [:]
     var chosenPriority: [WebCatalogColor]?
     var priorityDismissals: Int = 0
+    var requestedDirections: RouteRequest?
+    /// The map on screen, set once any route left over from the previous one has ended.
+    var openMapID: String?
 
     @ObservationIgnored private var context: Context?
     @ObservationIgnored private var remainingStopIDs: Set<Int>?
@@ -136,7 +139,13 @@ final class Navigator {
         }
     }
 
-    func start(_ context: Context, database: Database) {
+    func start(_ context: Context, database: Database, from startPoint: CGPoint? = nil) {
+        if let startPoint {
+            cancelHold()
+            origin = startPoint
+        } else if route != nil, let step = currentStep, isFinished || !step.isStart {
+            origin = currentLocation
+        }
         self.context = context
         savedSession = nil
         remainingStopIDs = nil
@@ -152,16 +161,21 @@ final class Navigator {
         planningTask?.cancel()
         isPlanning = true
         planningTask = Task {
+            if context.isCorporate {
+                await hallLoadTask?.value
+                guard !Task.isCancelled else { return }
+            }
+            let key = Self.cacheKey(context)
             let route = await Self.makeRoute(
                 context: context, origin: origin, closures: activeClosures,
                 remainingStopIDs: remainingStopIDs, database: database,
-                cached: walkableMapKey == Self.cacheKey(context) ? walkableMap : nil,
-                cachedHalls: walkableMapKey == Self.cacheKey(context) ? halls : []
+                cached: walkableMapKey == key ? walkableMap : nil,
+                cachedHalls: walkableMapKey == key ? halls : []
             )
             guard !Task.isCancelled else { return }
             if let map = route.map {
                 walkableMap = map
-                walkableMapKey = Self.cacheKey(context)
+                walkableMapKey = key
             }
             if !route.halls.isEmpty {
                 halls = route.halls
@@ -180,15 +194,13 @@ final class Navigator {
                 }
             }
             persist()
-            if trapped {
-                endActivity()
-                retryWhenClosuresLapse(database: database)
-            } else if planned == nil {
-                endActivity()
-            } else if let planned {
+            if let planned {
                 await storeActivityCuts(for: planned.stops, database: database)
                 guard !Task.isCancelled else { return }
                 updateActivity(hallName: context.mapName)
+            } else {
+                endActivity()
+                if trapped { retryWhenClosuresLapse(database: database) }
             }
         }
     }
@@ -255,13 +267,13 @@ final class Navigator {
         booths: [CorporateBooth],
         database: Database
     ) {
-        Task {
-            let key = Self.corporateMapKey(eventNumber: eventNumber, area: area)
-            guard walkableMapKey != key else { return }
+        let key = Self.corporateMapKey(eventNumber: eventNumber, area: area)
+        guard walkableMapKey != key, !(isPlanning && context?.isCorporate == true) else { return }
+        hallLoadTask?.cancel()
+        hallLoadTask = Task {
             let tables = Self.corporateTables(layouts: layouts, booths: booths)
-            guard let built = await Self.buildCorporateMap(area: area, tables: tables, database: database) else {
-                return
-            }
+            guard let built = await Self.buildCorporateMap(area: area, tables: tables, database: database),
+                  !Task.isCancelled else { return }
             walkableMap = built.map
             walkableMapKey = key
             halls = built.halls

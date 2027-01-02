@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,12 +52,11 @@ fun CorporateMapView(
     val canvasWidth by mapper.canvasWidth.collectAsState()
     val canvasHeight by mapper.canvasHeight.collectAsState()
     val scrollToPosition by mapper.scrollToPosition.collectAsState()
-    val persistedZoom by selections.mapZoomLevel.collectAsState()
+    val zoomScale by selections.mapZoomLevel.collectAsState()
     val darkenMapInDarkMode by selections.darkenMapInDarkMode.collectAsState()
     val navigator = LocalNavigator.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
-    var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
     val layouts = floor?.layouts.orEmpty()
     val boothsByID = remember(booths) { booths.associateBy { it.id } }
     val favoriteColors = remember(favorites, eventNumber) { corporate.favoriteColors(eventNumber) }
@@ -74,13 +72,13 @@ fun CorporateMapView(
         image?.let { mapper.setCanvasSize(it.width.dp, it.height.dp) }
         mapImage = image
         val first = currentFloor.layouts.firstOrNull()?.rect
-        if (first != null) {
+        if (first != null && mapper.scrollToPosition.value == null) {
             val bounds = currentFloor.layouts.drop(1).fold(RectF(first)) { acc, layout ->
                 acc.apply { union(layout.rect) }
             }
             mapper.setScrollToPosition(PointF(bounds.centerX(), bounds.centerY()))
         }
-        navigator?.enterMap("corporate-$eventNumber")
+        navigator?.enterMap(Navigator.corporateMapKey(eventNumber))
         navigator?.loadCorporateMap(eventNumber, currentFloor, booths)
         navigator?.resumeCorporate(eventNumber, currentFloor, booths)
     }
@@ -109,17 +107,11 @@ fun CorporateMapView(
             .fillMaxSize()
     ) {
         MapGestureLayer(
-            layouts = emptyMap(),
-            spaceSize = SPACE_SIZE,
             canvasWidth = canvasWidth,
             canvasHeight = canvasHeight,
-            popoverData = null,
-            mapper = mapper,
             zoomScale = zoomScale,
-            onZoomChange = {
-                zoomScale = it
-                selections.setMapZoomLevel(it)
-            },
+            onZoomChange = selections::setMapZoomLevel,
+            onViewportChange = { mapper.viewport = it },
             scrollToPosition = scrollToPosition,
             onScrollCompleted = { mapper.clearScrollToPosition() },
             topInset = topInset,
@@ -128,17 +120,16 @@ fun CorporateMapView(
                     navigator.hold(x, y, SPACE_SIZE)
                 }
             },
-            onTapIntercept = { x, y ->
+            onTap = { x, y ->
                 if (navigator != null) {
-                    if (navigator.selectClosure(x, y, SPACE_SIZE)) return@MapGestureLayer true
+                    if (navigator.selectClosure(x, y, SPACE_SIZE)) return@MapGestureLayer
                     if (navigator.pendingPoint != null || navigator.selectedClosureID != null) {
                         navigator.cancelHold()
-                        return@MapGestureLayer true
+                        return@MapGestureLayer
                     }
                 }
                 val layout = layouts.firstOrNull { it.rect.contains(x, y) }
                 layout?.let { boothsByID[it.boothID] }?.let { unifier.showCorporateDetail(it) }
-                true
             },
             popoverContent = { offset, currentZoom, viewportSize ->
                 if (navigator != null) {

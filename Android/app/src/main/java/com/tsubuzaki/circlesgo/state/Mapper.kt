@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 class Mapper {
     typealias Layouts = Map<LayoutCatalogMapping, List<Int>>
 
+    var viewport: MapViewport? = null
+
     private val _canvasWidth = MutableStateFlow(0.dp)
     val canvasWidth: StateFlow<Dp> = _canvasWidth
 
@@ -57,6 +59,19 @@ class Mapper {
 
     fun setPopoverData(data: PopoverData?) {
         _popoverData.value = data
+    }
+
+    fun togglePopoverAt(x: Float, y: Float, spaceSize: Int) {
+        val layouts = _layouts.value
+        val popover = layouts.layoutAt(x, y, spaceSize)?.let { layout ->
+            PopoverData(
+                layout = layout,
+                webCatalogIDs = layouts[layout].orEmpty(),
+                reversed = layout.layoutType == LayoutType.A_ON_BOTTOM || layout.layoutType == LayoutType.A_ON_RIGHT,
+                sourceRect = layout.rect(spaceSize)
+            )
+        }
+        _popoverData.value = popover?.takeIf { it.id != _popoverData.value?.id }
     }
 
     fun setScrollToPosition(position: PointF?) {

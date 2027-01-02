@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +51,8 @@ import com.tsubuzaki.circlesgo.state.HighlightData
 import com.tsubuzaki.circlesgo.state.Mapper
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
+import com.tsubuzaki.circlesgo.ui.shared.MapActionsMenu
 import com.tsubuzaki.circlesgo.ui.shared.FavoriteEditorDialog
 import com.tsubuzaki.circlesgo.ui.shared.InfoSection
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
@@ -142,11 +143,14 @@ fun CorporateDetailView(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { showOnMap() }) {
-                Icon(
-                    imageVector = Icons.Outlined.PinDrop,
-                    contentDescription = stringResource(R.string.show_on_map),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+            if (floor?.layouts?.any { it.boothID == booth.id } == true) {
+                MapActionsMenu(
+                    destination = RouteDestination.Booth(booth),
+                    mapper = mapper,
+                    database = database,
+                    selections = selections,
+                    unifier = unifier,
+                    onLocate = ::showOnMap
                 )
             }
         }

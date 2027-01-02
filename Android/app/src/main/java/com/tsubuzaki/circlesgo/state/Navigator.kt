@@ -15,9 +15,11 @@ import com.tsubuzaki.circlesgo.wayfinding.PlannedRoute
 import com.tsubuzaki.circlesgo.wayfinding.RouteAction
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosure
 import com.tsubuzaki.circlesgo.wayfinding.RouteClosureLine
+import com.tsubuzaki.circlesgo.wayfinding.RouteDestination
 import com.tsubuzaki.circlesgo.wayfinding.RouteHall
 import com.tsubuzaki.circlesgo.wayfinding.RoutePlanner
 import com.tsubuzaki.circlesgo.wayfinding.RoutePoint
+import com.tsubuzaki.circlesgo.wayfinding.RouteRequest
 import com.tsubuzaki.circlesgo.wayfinding.RouteRect
 import com.tsubuzaki.circlesgo.wayfinding.RouteStep
 import com.tsubuzaki.circlesgo.wayfinding.RouteStop
@@ -30,6 +32,7 @@ import com.tsubuzaki.circlesgo.wayfinding.closureCells
 import com.tsubuzaki.circlesgo.wayfinding.entrances
 import com.tsubuzaki.circlesgo.wayfinding.instruction
 import com.tsubuzaki.circlesgo.wayfinding.narrowestCrossing
+import com.tsubuzaki.circlesgo.wayfinding.routeRect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -200,7 +203,29 @@ class Navigator(
         priorityRequest = null
     }
 
-    fun start(guideContext: GuideContext) {
+    var requestedDirections by mutableStateOf<RouteRequest?>(null)
+        private set
+
+    /** Kept here because the Guide tab is rebuilt when the map it waits for is a corporate one. */
+    var pendingDirections by mutableStateOf<RouteRequest?>(null)
+
+    fun requestDirections(destination: RouteDestination, origin: RoutePoint) {
+        pendingDirections = null
+        requestedDirections = RouteRequest(destination, origin)
+    }
+
+    fun clearRequestedDirections() {
+        requestedDirections = null
+    }
+
+    fun start(guideContext: GuideContext, startPoint: RoutePoint? = null) {
+        val step = currentStep
+        if (startPoint != null) {
+            cancelHold()
+            origin = startPoint
+        } else if (step != null && (isFinished || !step.isStart)) {
+            origin = currentLocation
+        }
         this.guideContext = guideContext
         savedSession = null
         remainingStopIDs = null
@@ -216,6 +241,7 @@ class Navigator(
         planningJob?.cancel()
         isPlanning = true
         planningJob = scope.launch {
+            if (guide.isCorporate) hallsJob?.join()
             val key = if (guide.isCorporate) corporateMapKey(guide.eventNumber) else mapKey(guide.mapID, guide.day)
             val outcome = makeRoute(
                 guide, origin, activeClosures, remainingStopIDs,
@@ -298,10 +324,10 @@ class Navigator(
 
     /** Runs before planning, so closures and the origin pin work without a route. */
     fun loadCorporateMap(eventNumber: Int, floor: CorporateState.Floor, booths: List<CorporateBooth>) {
+        val key = corporateMapKey(eventNumber)
+        if (walkableMapKey == key || (isPlanning && guideContext?.isCorporate == true)) return
         hallsJob?.cancel()
         hallsJob = scope.launch {
-            val key = corporateMapKey(eventNumber)
-            if (walkableMapKey == key) return@launch
             val built = buildCorporateMap(floor, booths) ?: return@launch
             if (!this.isActive) return@launch
             walkableMap = built.first
@@ -310,7 +336,8 @@ class Navigator(
         }
     }
 
-    private var openMapKey: String? = null
+    var openMapKey by mutableStateOf<String?>(null)
+        private set
 
     /**
      * A route only makes sense on the map it was planned on, so opening another map ends it
@@ -598,10 +625,7 @@ class Navigator(
         val numbers = booths.associate { it.id to it.boothNumber.toString() }
         return floor.layouts.map { layout ->
             RouteTable(
-                rect = RouteRect(
-                    layout.left.toDouble(), layout.top.toDouble(),
-                    layout.width.toDouble(), layout.height.toDouble()
-                ),
+                rect = layout.routeRect,
                 blockName = numbers[layout.boothID] ?: "",
                 opensSideways = layout.height >= layout.width
             )
@@ -617,9 +641,7 @@ class Navigator(
         val boothsByID = guide.corporateBooths.associateBy { it.id }
         val rectsByBoothID = HashMap<Int, RouteRect>()
         for (layout in floor.layouts) {
-            val rect = RouteRect(
-                layout.left.toDouble(), layout.top.toDouble(), layout.width.toDouble(), layout.height.toDouble()
-            )
+            val rect = layout.routeRect
             rectsByBoothID[layout.boothID] = rectsByBoothID[layout.boothID]?.union(rect) ?: rect
         }
         val requests = guide.favoriteColors.mapNotNull { (boothID, color) ->
@@ -743,9 +765,9 @@ class Navigator(
 
         private const val CORPORATE_MAP_KEY_PREFIX = "corporate-"
 
-        private fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
+        fun mapKey(mapID: Int, day: Int): String = "$day-$mapID"
 
-        private fun corporateMapKey(eventNumber: Int): String = "$CORPORATE_MAP_KEY_PREFIX$eventNumber"
+        fun corporateMapKey(eventNumber: Int): String = "$CORPORATE_MAP_KEY_PREFIX$eventNumber"
 
         private val LayoutCatalogMapping.opensSideways: Boolean
             get() = layoutType != LayoutType.A_ON_TOP && layoutType != LayoutType.A_ON_BOTTOM

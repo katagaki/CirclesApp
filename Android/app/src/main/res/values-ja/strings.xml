@@ -170,6 +170,7 @@
     <string name="mark_not_visited">未訪問とする</string>
 
     <!-- Circle Detail -->
+    <string name="map_actions">マップ操作</string>
     <string name="show_on_map">マップで表示</string>
     <string name="previous_circle">前のサークルへ</string>
     <string name="next_circle">次のサークルへ</string>
@@ -293,6 +294,12 @@
     <string name="route_end">コミケナビを終了</string>
     <string name="route_end_short">終了</string>
     <string name="route_end_confirm">ナビを終了しますか？</string>
+    <string name="route_go_here">ここまで行く</string>
+    <string name="route_go_here_choose_origin">現在地にタッチ</string>
+    <string name="route_go_here_different_floor">企業ブースと同じホール内でのみ案内を開始できます。</string>
+    <string name="route_go_here_map_unavailable">マップを読み込めませんでした</string>
+    <string name="route_go_here_replace_title">案内中のルートを変更しますか？</string>
+    <string name="route_go_here_replace_message">現在のルートを終了して、ここまでの道順だけを案内します。</string>
     <string name="route_mark_visited">訪問済み</string>
     <string name="route_mode_efficient">おまかせ</string>
     <string name="route_mode_efficient_description">すべてのお気に入りを最短で回る</string>

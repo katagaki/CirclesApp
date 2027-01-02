@@ -49,28 +49,30 @@ extension WalkableMap {
             }
         }
 
-        let clusters = floorClusters(of: tables)
+        let floors = corporateFloors(for: tables.map(\.rect))
         let pad = 12
         var walkable = [Bool](repeating: false, count: rows * columns)
         var floorHalls: [RouteHall] = []
 
-        for (clusterIndex, cluster) in clusters.enumerated() {
+        for (floorIndex, floor) in floors.enumerated() {
+            let cluster = tables.filter { floor.contains($0.rect.midY) }
             guard let firstRect = cluster.first?.rect else { continue }
             let bounds = cluster.dropFirst().reduce(firstRect) { $0.union($1.rect) }
             let minRowLimit: Int
-            if clusterIndex > 0, let prevMaxY = clusters[clusterIndex - 1].map(\.rect.maxY).max() {
-                minRowLimit = max(0, Int((prevMaxY + bounds.minY) / 2.0) / size + 2)
+            if floorIndex > 0 {
+                minRowLimit = max(0, Int(floor.lowerBound) / size + 2)
             } else {
                 minRowLimit = max(0, Int(bounds.minY) / size - pad)
             }
             let maxRowLimit: Int
-            if clusterIndex + 1 < clusters.count, let nextMinY = clusters[clusterIndex + 1].map(\.rect.minY).min() {
-                maxRowLimit = min(rows - 1, Int((bounds.maxY + nextMinY) / 2.0) / size - 2)
+            if floorIndex + 1 < floors.count {
+                maxRowLimit = min(rows - 1, Int(floor.upperBound) / size - 2)
             } else {
                 maxRowLimit = min(rows - 1, Int(bounds.maxY) / size + pad)
             }
             let minColLimit = max(0, Int(bounds.minX) / size - pad)
             let maxColLimit = min(columns - 1, Int(bounds.maxX) / size + pad)
+            guard minRowLimit <= maxRowLimit, minColLimit <= maxColLimit else { continue }
 
             var mask = [Bool](repeating: false, count: rows * columns)
             for row in minRowLimit...maxRowLimit {
@@ -118,21 +120,22 @@ extension WalkableMap {
 
     /// Splits booths into separate floor plans whenever a wide horizontal gap with no booths
     /// separates them (such as South 4F above West 4F).
-    private static func floorClusters(of tables: [RouteTable]) -> [[RouteTable]] {
-        let sorted = tables.sorted { $0.rect.minY < $1.rect.minY }
+    static func corporateFloors(for rects: [CGRect]) -> [Range<CGFloat>] {
+        let sorted = rects.sorted { $0.minY < $1.minY }
         guard let first = sorted.first else { return [] }
-        var clusters: [[RouteTable]] = [[first]]
-        var currentMaxY = first.rect.maxY
-        for table in sorted.dropFirst() {
-            if table.rect.minY - currentMaxY > 150.0 {
-                clusters.append([table])
-                currentMaxY = table.rect.maxY
-            } else {
-                clusters[clusters.count - 1].append(table)
-                currentMaxY = max(currentMaxY, table.rect.maxY)
+        var floors: [Range<CGFloat>] = []
+        var start: CGFloat = 0
+        var bottom = first.maxY
+        for rect in sorted.dropFirst() {
+            if rect.minY - bottom > 150 {
+                let divider = (bottom + rect.minY) / 2
+                floors.append(start..<divider)
+                start = divider
             }
+            bottom = max(bottom, rect.maxY)
         }
-        return clusters
+        floors.append(start..<CGFloat.infinity)
+        return floors
     }
 
     private static func floorName(for tables: [RouteTable]) -> String {

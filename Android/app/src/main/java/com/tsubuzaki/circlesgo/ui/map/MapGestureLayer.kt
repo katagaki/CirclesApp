@@ -3,12 +3,15 @@ package com.tsubuzaki.circlesgo.ui.map
 import android.graphics.PointF
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -28,11 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.tsubuzaki.circlesgo.database.tables.LayoutCatalogMapping
-import com.tsubuzaki.circlesgo.database.types.LayoutType
-import com.tsubuzaki.circlesgo.state.Mapper
-import com.tsubuzaki.circlesgo.state.PopoverData
-import com.tsubuzaki.circlesgo.state.layoutAt
+import com.tsubuzaki.circlesgo.state.MapViewport
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -42,27 +42,26 @@ private val MAP_EDGE_MARGIN = 24.dp
 
 @Composable
 fun MapGestureLayer(
-    layouts: Map<LayoutCatalogMapping, List<Int>>,
-    spaceSize: Int,
     canvasWidth: Dp,
     canvasHeight: Dp,
-    popoverData: PopoverData?,
-    mapper: Mapper,
     zoomScale: Float,
     onZoomChange: (Float) -> Unit,
-    scrollToPosition: PointF?,
-    onScrollCompleted: () -> Unit,
+    onTap: (Float, Float) -> Unit,
+    onViewportChange: (MapViewport) -> Unit,
+    initialViewport: MapViewport? = null,
+    scrollToPosition: PointF? = null,
+    onScrollCompleted: () -> Unit = {},
     topInset: Dp = 0.dp,
+    minimumZoom: Float = MIN_MAP_ZOOM,
     onLongPress: (Float, Float) -> Unit = { _, _ -> },
-    onTapIntercept: (Float, Float) -> Boolean = { _, _ -> false },
     popoverContent: @Composable (Offset, Float, DpSize) -> Unit = { _, _, _ -> },
     content: @Composable () -> Unit
 ) {
     var currentZoom by remember { mutableFloatStateOf(zoomScale) }
+    val currentMinimumZoom by rememberUpdatedState(minimumZoom)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
-    val currentOnTapIntercept by rememberUpdatedState(onTapIntercept)
+    val currentOnTap by rememberUpdatedState(onTap)
     val currentOnZoomChange by rememberUpdatedState(onZoomChange)
-    val currentPopoverData by rememberUpdatedState(popoverData)
     val currentCanvasWidth by rememberUpdatedState(canvasWidth)
     val currentCanvasHeight by rememberUpdatedState(canvasHeight)
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -76,6 +75,9 @@ fun MapGestureLayer(
     val currentDensity by rememberUpdatedState(density)
     val topInsetPx = with(density) { topInset.toPx() }
     val currentTopInsetPx by rememberUpdatedState(topInsetPx)
+    fun viewCenter(size: IntSize) = Offset(size.width / 2f, (size.height + topInsetPx) / 2f)
+    val scaledWidth = with(density) { (canvasWidth * currentZoom).toPx() }
+    val scaledHeight = with(density) { (canvasHeight * currentZoom).toPx() }
     fun coerceAxis(proposed: Float, viewport: Float, zoomed: Float, start: Float, margin: Float): Float {
         val min = viewport - zoomed - margin
         val max = start + margin
@@ -101,9 +103,14 @@ fun MapGestureLayer(
         appliedTopInsetPx = topInsetPx
     }
 
-    LaunchedEffect(canvasWidth, canvasHeight, viewportSize) {
-        if (viewportSize != IntSize.Zero && canvasWidth.value > 0 && canvasHeight.value > 0) {
+    LaunchedEffect(canvasWidth, canvasHeight) {
+        if (viewportSize != IntSize.Zero && scaledWidth > 0 && scaledHeight > 0) {
             offset = getCoercedOffset(offset)
+        }
+    }
+    SideEffect {
+        if (viewportSize != IntSize.Zero && scaledWidth > 0 && scaledHeight > 0) {
+            onViewportChange(MapViewport.capture(viewCenter(viewportSize), offset, scaledWidth, scaledHeight, density.density))
         }
     }
 
@@ -145,15 +152,40 @@ fun MapGestureLayer(
         }
     }
 
+    var canTap by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onSizeChanged { viewportSize = it }
+            .onSizeChanged { size ->
+                val firstLayout = viewportSize == IntSize.Zero
+                viewportSize = size
+                val start = if (firstLayout && initialViewport != null) {
+                    initialViewport.offset(viewCenter(size), scaledWidth, scaledHeight)
+                } else {
+                    offset
+                }
+                offset = getCoercedOffset(start)
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    canTap = zoomJob?.isActive != true
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val touch = event.changes.singleOrNull()
+                        if (touch == null || touch.id != start.id ||
+                            (touch.position - start.position).getDistance() > viewConfiguration.touchSlop
+                        ) {
+                            canTap = false
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     zoomJob?.cancel()
                     val oldZoom = currentZoom
-                    val newZoom = (currentZoom * zoom).coerceIn(MIN_MAP_ZOOM, MAX_MAP_ZOOM)
+                    val newZoom = (currentZoom * zoom).coerceIn(currentMinimumZoom, MAX_MAP_ZOOM)
                     currentOnZoomChange(newZoom)
                     currentZoom = newZoom
 
@@ -164,33 +196,18 @@ fun MapGestureLayer(
                     offset = getCoercedOffset(newOffset)
                 }
             }
-            .pointerInput(layouts, spaceSize, density, currentZoom, offset) {
+            .pointerInput(canvasWidth, canvasHeight, density, currentZoom, offset) {
                 detectTapGestures(onLongPress = { pressOffset ->
+                    if (!canTap) return@detectTapGestures
                     val mapX = (pressOffset.x - offset.x) / currentZoom / density.density
                     val mapY = (pressOffset.y - offset.y) / currentZoom / density.density
                     currentOnLongPress(mapX, mapY)
                 }, onDoubleTap = { tapOffset ->
-                    zoomAt(tapOffset)
+                    if (canTap) zoomAt(tapOffset)
                 }) { tapOffset ->
-                    val mapX = (tapOffset.x - offset.x) / currentZoom
-                    val mapY = (tapOffset.y - offset.y) / currentZoom
-
-                    val mapXDp = mapX / density.density
-                    val mapYDp = mapY / density.density
-
-                    if (currentOnTapIntercept(mapXDp, mapYDp)) return@detectTapGestures
-
-                    val layout = layouts.layoutAt(mapXDp, mapYDp, spaceSize)
-                    val newPopover = layout?.let {
-                        PopoverData(
-                            layout = it,
-                            webCatalogIDs = layouts[it].orEmpty(),
-                            reversed = it.layoutType == LayoutType.A_ON_BOTTOM ||
-                                    it.layoutType == LayoutType.A_ON_RIGHT,
-                            sourceRect = it.rect(spaceSize)
-                        )
-                    }
-                    mapper.setPopoverData(newPopover?.takeIf { it.id != currentPopoverData?.id })
+                    if (!canTap) return@detectTapGestures
+                    val point = (tapOffset - offset) / currentZoom / density.density
+                    currentOnTap(point.x, point.y)
                 }
             }
     ) {

@@ -17,6 +17,13 @@ extension Unifier {
     }
 
     @MainActor
+    func openGuide() {
+        sheetPath = []
+        current = .navi
+        selectedDetent = .height(360)
+    }
+
+    @MainActor
     func closePanelScreen(_ path: UnifiedPath) {
         if sheetPath.last == path {
             sheetPath.removeLast()

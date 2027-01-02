@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,13 +63,12 @@ fun MapView(
     val commonImagesLoadCount by database.commonImagesLoadCount.collectAsState()
     val darkenMapInDarkMode by selections.darkenMapInDarkMode.collectAsState()
 
-    val persistedZoom by selections.mapZoomLevel.collectAsState()
+    val zoomScale by selections.mapZoomLevel.collectAsState()
     val navigator = LocalNavigator.current
     val customEvents = LocalCustomEventStore.current
 
     var mapImage by remember { mutableStateOf<Bitmap?>(null) }
     var genreImage by remember { mutableStateOf<Bitmap?>(null) }
-    var zoomScale by remember { mutableFloatStateOf(persistedZoom) }
 
     val customSpaceSize = selectedMap?.let { customEvents?.spaceSize(it.eventNumber, it.id) }
     val spaceSize = customSpaceSize ?: if (useHighResolutionMaps) 40 else 20
@@ -118,7 +116,7 @@ fun MapView(
     LaunchedEffect(selectedDate, selectedMap) {
         val map = selectedMap ?: return@LaunchedEffect
         val date = selectedDate ?: return@LaunchedEffect
-        navigator?.enterMap("${date.id}-${map.id}")
+        navigator?.enterMap(Navigator.mapKey(map.id, date.id))
         navigator?.loadHalls(map.id)
     }
 
@@ -162,7 +160,7 @@ fun MapView(
     LaunchedEffect(highlightTarget) {
         val target = highlightTarget
         if (target != null) {
-            val success = mapper.highlightCircle(spaceSize)
+            val success = selectedDate?.id == target.day && mapper.highlightCircle(spaceSize)
             if (!success) {
                 val isSwitchingMap = withContext(Dispatchers.IO) {
                     val fetcher = DataFetcher(database.getTextDatabase())
@@ -190,7 +188,7 @@ fun MapView(
     }
 
     LaunchedEffect(layouts) {
-        if (highlightTarget != null) {
+        if (highlightTarget != null && selectedDate?.id == highlightTarget?.day) {
             mapper.highlightCircle(spaceSize)
         }
     }
@@ -203,17 +201,11 @@ fun MapView(
                 .fillMaxSize(),
         ) {
             MapGestureLayer(
-                layouts = layouts,
-                spaceSize = spaceSize,
                 canvasWidth = canvasWidth,
                 canvasHeight = canvasHeight,
-                popoverData = popoverData,
-                mapper = mapper,
                 zoomScale = zoomScale,
-                onZoomChange = {
-                    zoomScale = it
-                    selections.setMapZoomLevel(it)
-                },
+                onZoomChange = selections::setMapZoomLevel,
+                onViewportChange = { mapper.viewport = it },
                 scrollToPosition = scrollToPosition,
                 onScrollCompleted = { mapper.clearScrollToPosition() },
                 topInset = topInset,
@@ -223,15 +215,12 @@ fun MapView(
                         navigator.hold(x, y, spaceSize)
                     }
                 },
-                onTapIntercept = { x, y ->
-                    when {
-                        navigator == null -> false
-                        navigator.selectClosure(x, y, spaceSize) -> true
-                        navigator.pendingPoint != null || navigator.selectedClosureID != null -> {
-                            navigator.cancelHold()
-                            true
-                        }
-                        else -> false
+                onTap = { x, y ->
+                    if (navigator?.selectClosure(x, y, spaceSize) == true) return@MapGestureLayer
+                    if (navigator?.pendingPoint != null || navigator?.selectedClosureID != null) {
+                        navigator.cancelHold()
+                    } else {
+                        mapper.togglePopoverAt(x, y, spaceSize)
                     }
                 },
                 popoverContent = { offset, currentZoom, viewportSize ->

@@ -51,7 +51,7 @@ struct MapView: View {
                 MapScrollView(zoomScale: Binding(
                     get: { CGFloat(zoomScale) },
                     set: { zoomScale = Double($0) }
-                ), onTap: {
+                ), onTap: { _ in
                     unifier.closeOfflineStatus()
                 }, onLongPress: { location in
                     guard navigator.isActive || favorites.isAvailable else { return }
@@ -118,7 +118,8 @@ struct MapView: View {
                 navigator.clearClosures()
             }
             loadedMapID = newID
-            if let map = selections.map {
+            navigator.openMapID = newID
+            if !selections.isCorporate, let map = selections.map {
                 navigator.loadHalls(inMap: map.id, database: database)
             }
             reloadAll(requestID: newID)
@@ -148,33 +149,26 @@ struct MapView: View {
             Task { await reloadGenreImage() }
         }
         .onChange(of: mapper.highlightTarget) { oldValue, newValue in
-            if oldValue == nil && newValue != nil {
-                Task {
-                    let shouldHighlight = await mapper.highlightCircle(
-                        spaceSize: spaceSize
-                    )
-                    if !shouldHighlight {
-                        if let circle = newValue {
-                            let actor = DataFetcher(database: database.getTextDatabase())
-                            if let mapID = await actor.mapID(forBlock: circle.blockID) {
-                                let maps = database.maps()
-                                let dates = database.dates()
-                                if let newMap = maps.first(where: { $0.id == mapID }),
-                                   let newDate = dates.first(where: { $0.id == circle.day }),
-                                   selections.map?.id != newMap.id || selections.date?.id != newDate.id {
-                                    selections.map = newMap
-                                    selections.date = newDate
-                                    return
-                                }
-                            }
-                        }
-                        mapper.highlightTarget = nil
-                    }
+            guard oldValue == nil, let circle = newValue else { return }
+            Task {
+                if !selections.isCorporate, selections.date?.id == circle.day,
+                   await mapper.highlightCircle(spaceSize: spaceSize) {
+                    return
                 }
+                let actor = DataFetcher(database: database.getTextDatabase())
+                guard let mapID = await actor.mapID(forBlock: circle.blockID),
+                      let map = database.maps().first(where: { $0.id == mapID }),
+                      let date = database.dates().first(where: { $0.id == circle.day }),
+                      selections.isCorporate || selections.map?.id != mapID || selections.date?.id != circle.day else {
+                    mapper.highlightTarget = nil
+                    return
+                }
+                selections.map = map
+                selections.date = date
             }
         }
         .onChange(of: mapper.layouts) {
-            if mapper.highlightTarget != nil {
+            if let circle = mapper.highlightTarget, !selections.isCorporate, selections.date?.id == circle.day {
                 Task {
                     _ = await mapper.highlightCircle(
                         spaceSize: spaceSize

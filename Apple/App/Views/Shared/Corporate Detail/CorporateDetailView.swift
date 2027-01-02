@@ -13,6 +13,7 @@ struct CorporateDetailView: View {
     let booth: CorporateBooth
 
     @State var links: [CorporateLink] = []
+    @State var isOnMap: Bool = false
     @State var buysViewerImage: UIImage?
     @State var isEditingBuys: Bool = false
     @State var sharedAssigningItem: SharedBuyItem?
@@ -62,8 +63,8 @@ struct CorporateDetailView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Circles.ShowOnMap", systemImage: "mappin.and.ellipse") {
-                    showOnMap()
+                if isOnMap {
+                    MapActionsMenu(destination: .booth(booth), locate: showOnMap)
                 }
             }
         }
@@ -84,7 +85,15 @@ struct CorporateDetailView: View {
         }
         .task(id: booth.id) {
             links = database.corporateLinks(forBooth: booth.id)
+            isOnMap = !boothRects.isEmpty
         }
+    }
+
+    var boothRects: [CGRect] {
+        guard let area = database.corporateMaps().first?.area else { return [] }
+        return database.corporateLayouts(inArea: area)
+            .filter { $0.boothID == booth.id }
+            .map(\.rect)
     }
 
     func showOnMap() {
@@ -92,11 +101,7 @@ struct CorporateDetailView: View {
             unifier.selectedDetent = .height(360)
         }
         selections.isCorporate = true
-        let rects = database.corporateMaps().first.map {
-            database.corporateLayouts(inArea: $0.area)
-                .filter { $0.boothID == booth.id }
-                .map(\.rect)
-        } ?? []
+        let rects = boothRects
         guard let first = rects.first else { return }
         let bounds = rects.dropFirst().reduce(first) { $0.union($1) }
         Task {
