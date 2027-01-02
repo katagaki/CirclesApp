@@ -142,7 +142,6 @@ struct CirclesApp: App {
         .environment(catalogCache)
         .environment(favorites)
         .environmentObject(favoritesFilters)
-        .environment(\.favoritesFilters, favoritesFilters)
         .environment(database)
         .environment(imageCache)
         .environment(planner)

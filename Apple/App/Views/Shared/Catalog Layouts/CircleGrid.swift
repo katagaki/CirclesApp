@@ -12,6 +12,7 @@ struct CircleGrid: View {
     var namespace: Namespace.ID
     var onSelect: ((ComiketCircle) -> Void)
     var onDoubleTap: ((ComiketCircle) -> Void)?
+    var corporateGrid: FavoritesCorporateGrid?
 
     @AppStorage(wrappedValue: true, "Customization.ShowSpaceName") var showSpaceName: Bool
     @AppStorage(wrappedValue: false, "Customization.ShowDay") var showDay: Bool
@@ -34,7 +35,7 @@ struct CircleGrid: View {
     }
 
     var body: some View {
-        ScrollView {
+        CircleCollectionScrollView(corporateGrid: corporateGrid) {
             PinchZoomGrid(
                 columnCount: displayedColumns,
                 columnCounts: columnCounts,

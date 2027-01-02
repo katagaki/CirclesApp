@@ -8,7 +8,7 @@ struct FavoritesView: View {
     @Environment(Authenticator.self) var authenticator
     @Environment(CustomEventStore.self) var customEvents
     @Environment(Favorites.self) var favorites
-    @Environment(\.favoritesFilters) var filters
+    @EnvironmentObject var filters: FavoritesFilters
     @Environment(Database.self) var database
     @Environment(Events.self) var planner
     @Environment(UserSelections.self) var selections
@@ -30,18 +30,11 @@ struct FavoritesView: View {
     var body: some View {
         ZStack(alignment: .center) {
             if selections.isCorporate {
-                CorporateFavoritesView(
-                    booths: favoritedCorporateBooths,
-                    columns: gridColumnsState,
-                    onSelect: { booth in
-                        unifier.append(.corporateDetail(booth: booth))
-                    },
-                    onDoubleTap: doubleTapCorporateAction
-                )
+                CorporateFavoritesView(grid: corporateGrid)
             } else if let favoriteCircles = favorites.circles, !isLoadingInitialContent {
                 FavoritesCircleCollection(
                     groups: favoriteCircles,
-                    corporateBooths: favoritedCorporateBooths,
+                    corporateGrid: corporateGrid,
                     displayMode: displayModeState,
                     listDisplayMode: $listDisplayModeState,
                     gridColumns: $gridColumnsState,
@@ -54,11 +47,7 @@ struct FavoritesView: View {
                             namespace: namespace
                         ))
                     },
-                    onDoubleTap: doubleTapAction,
-                    onSelectCorporate: { booth in
-                        unifier.append(.corporateDetail(booth: booth))
-                    },
-                    onDoubleTapCorporate: doubleTapCorporateAction
+                    onDoubleTap: doubleTapAction
                 )
             } else {
                 ProgressView("Favorites.Loading")
@@ -197,9 +186,21 @@ struct FavoritesView: View {
         return nil
     }
 
-    var favoritedCorporateBooths: [CorporateBooth] {
-        guard !favorites.corporateItems.isEmpty else { return [] }
-        return database.corporateBooths().filter { favorites.corporateItems[$0.id] != nil }
+    var corporateGrid: FavoritesCorporateGrid? {
+        let items = FavoritesFilters.corporateItems(
+            favorites.corporateItems, isCorporate: selections.isCorporate, halls: filters.halls, colors: filters.colors
+        )
+        guard !items.isEmpty else { return nil }
+        let booths = database.corporateBooths().filter { items[$0.id] != nil }
+        guard !booths.isEmpty else { return nil }
+        return FavoritesCorporateGrid(
+            booths: booths,
+            columns: gridColumnsState,
+            onSelect: { booth in
+                unifier.append(.corporateDetail(booth: booth))
+            },
+            onDoubleTap: doubleTapCorporateAction
+        )
     }
 
     var doubleTapCorporateAction: ((CorporateBooth) -> Void)? {

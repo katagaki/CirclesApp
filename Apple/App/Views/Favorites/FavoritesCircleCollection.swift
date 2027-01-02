@@ -9,28 +9,13 @@ struct FavoritesCircleCollection: View {
     @EnvironmentObject var filters: FavoritesFilters
 
     var groups: [String: [ComiketCircle]]
-    var corporateBooths: [CorporateBooth] = []
+    var corporateGrid: FavoritesCorporateGrid?
     var displayMode: CircleDisplayMode
     @Binding var listDisplayMode: ListDisplayMode
     @Binding var gridColumns: Int
     var namespace: Namespace.ID
     var onSelect: (ComiketCircle) -> Void
     var onDoubleTap: ((ComiketCircle) -> Void)?
-    var onSelectCorporate: ((CorporateBooth) -> Void)?
-    var onDoubleTapCorporate: ((CorporateBooth) -> Void)?
-
-    var filteredCorporateBooths: [CorporateBooth] {
-        let filteredHalls = filters.halls
-        if !filteredHalls.isEmpty && !filteredHalls.contains(FavoritesFilters.corporateHallID) {
-            return []
-        }
-        let filteredColors = filters.colors
-        guard !filteredColors.isEmpty else { return corporateBooths }
-        return corporateBooths.filter { booth in
-            guard let color = favorites.corporateItems[booth.id]?.color else { return false }
-            return filteredColors.contains(color.rawValue)
-        }
-    }
 
     var filteredGroups: [String: [ComiketCircle]] {
         let filteredColors = filters.colors
@@ -61,90 +46,61 @@ struct FavoritesCircleCollection: View {
 
     var body: some View {
         let groups = filteredGroups
-        let corporate = filteredCorporateBooths
-        let hasCircles = !groups.allSatisfy({ $0.value.isEmpty })
-        let hasCorporate = !corporate.isEmpty
+        let hasCircles = groups.values.contains { !$0.isEmpty }
         Group {
-            if !hasCircles && hasCorporate, let onSelectCorporate {
-                ScrollView {
-                    FavoritesCorporateGrid(
-                        booths: corporate,
-                        columns: gridColumns,
-                        onSelect: onSelectCorporate,
-                        onDoubleTap: onDoubleTapCorporate
+            if !hasCircles, let corporateGrid {
+                ScrollView { corporateGrid }
+            } else if favorites.isGroupedByColor {
+                switch displayMode {
+                case .grid:
+                    ColorGroupedCircleGrid(
+                        columns: $gridColumns,
+                        groups: groups,
+                        showsOverlayWhenEmpty: false,
+                        namespace: namespace,
+                        onSelect: onSelect,
+                        onDoubleTap: onDoubleTap,
+                        corporateGrid: corporateGrid
+                    )
+                case .list:
+                    ColorGroupedCircleList(
+                        groups: groups,
+                        showsOverlayWhenEmpty: false,
+                        displayMode: $listDisplayMode,
+                        namespace: namespace,
+                        onSelect: onSelect,
+                        onDoubleTap: onDoubleTap,
+                        corporateGrid: corporateGrid
                     )
                 }
             } else {
-                VStack(spacing: 0.0) {
-                    if hasCorporate, let onSelectCorporate {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0.0) {
-                                HStack {
-                                    CircleBlockPill("Shared.Building.Corporate", size: .large)
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 12.0)
-                                .padding(.vertical, 8.0)
-                                FavoritesCorporateGrid(
-                                    booths: corporate,
-                                    columns: gridColumns,
-                                    onSelect: onSelectCorporate,
-                                    onDoubleTap: onDoubleTapCorporate
-                                )
-                            }
-                        }
-                        .frame(maxHeight: 220.0)
-                        Divider()
-                    }
-                    if favorites.isGroupedByColor {
-                        switch displayMode {
-                        case .grid:
-                            ColorGroupedCircleGrid(
-                                columns: $gridColumns,
-                                groups: groups,
-                                showsOverlayWhenEmpty: false,
-                                namespace: namespace,
-                                onSelect: onSelect,
-                                onDoubleTap: onDoubleTap
-                            )
-                        case .list:
-                            ColorGroupedCircleList(
-                                groups: groups,
-                                showsOverlayWhenEmpty: false,
-                                displayMode: $listDisplayMode,
-                                namespace: namespace,
-                                onSelect: onSelect,
-                                onDoubleTap: onDoubleTap
-                            )
-                        }
-                    } else {
-                        let circles = groups.values.flatMap({ $0 }).sorted(by: { $0.id < $1.id })
-                        switch displayMode {
-                        case .grid:
-                            CircleGrid(
-                                columns: $gridColumns,
-                                circles: circles,
-                                showsOverlayWhenEmpty: false,
-                                namespace: namespace,
-                                onSelect: onSelect,
-                                onDoubleTap: onDoubleTap
-                            )
-                        case .list:
-                            CircleList(
-                                circles: circles,
-                                showsOverlayWhenEmpty: false,
-                                displayMode: $listDisplayMode,
-                                namespace: namespace,
-                                onSelect: onSelect,
-                                onDoubleTap: onDoubleTap
-                            )
-                        }
-                    }
+                let circles = groups.values.flatMap({ $0 }).sorted(by: { $0.id < $1.id })
+                switch displayMode {
+                case .grid:
+                    CircleGrid(
+                        columns: $gridColumns,
+                        circles: circles,
+                        showsOverlayWhenEmpty: false,
+                        namespace: namespace,
+                        onSelect: onSelect,
+                        onDoubleTap: onDoubleTap,
+                        corporateGrid: corporateGrid
+                    )
+                case .list:
+                    CircleList(
+                        circles: circles,
+                        showsOverlayWhenEmpty: false,
+                        displayMode: $listDisplayMode,
+                        namespace: namespace,
+                        onSelect: onSelect,
+                        onDoubleTap: onDoubleTap,
+                        corporateGrid: corporateGrid
+                    )
                 }
             }
         }
         .overlay {
-            if !hasCircles && !hasCorporate {
+            if !hasCircles && corporateGrid == nil {
                 if authenticator.isUsingWithoutAccount {
                     if customEvents.activeEvent?.maps.isEmpty ?? true {
                         ContentUnavailableView {
