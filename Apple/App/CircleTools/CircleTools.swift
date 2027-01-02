@@ -20,7 +20,7 @@ final class CircleTools {
     var activeTool: CircleTool? {
         didSet { DoubleTapVisitTip.isLocationMakerOpen = activeTool == .location }
     }
-    var pendingTool: CircleTool?
+    private var pendingTool: CircleTool?
 
     func open(_ tool: CircleTool, closing unifier: Unifier) {
         if unifier.isMyComiketPresenting {
@@ -34,10 +34,7 @@ final class CircleTools {
     func handleMyComiketDismissed() {
         guard let pendingTool else { return }
         self.pendingTool = nil
-        Task {
-            try? await Task.sleep(for: .milliseconds(250))
-            activeTool = pendingTool
-        }
+        activeTool = pendingTool
     }
 
     func registerQuickActions() {

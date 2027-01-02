@@ -3,6 +3,28 @@ import Testing
 @testable import CiRCLES
 
 struct CircleToolsTests {
+    @Test func waitsForProfileToDismissBeforeOpeningATool() {
+        let tools = CircleTools()
+        let unifier = Unifier()
+        unifier.isMyComiketPresenting = true
+
+        tools.open(.cuts, closing: unifier)
+
+        #expect(!unifier.isMyComiketPresenting)
+        #expect(tools.activeTool == nil)
+        tools.handleMyComiketDismissed()
+        #expect(tools.activeTool == .cuts)
+        tools.activeTool = nil
+        tools.handleMyComiketDismissed()
+        #expect(tools.activeTool == nil)
+    }
+
+    @Test func opensMapShortcutImmediately() {
+        let tools = CircleTools()
+        tools.open(.register, closing: Unifier())
+        #expect(tools.activeTool == .register)
+    }
+
     @Test(arguments: [true, false])
     func migratesMapShortcutOnce(wasEnabled: Bool) throws {
         let suite = UUID().uuidString
