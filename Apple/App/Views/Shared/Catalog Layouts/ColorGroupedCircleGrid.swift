@@ -1,5 +1,4 @@
 import SwiftUI
-import TipKit
 import RADiUS
 import AXiS
 
@@ -14,8 +13,6 @@ struct ColorGroupedCircleGrid: View {
     var onSelect: ((ComiketCircle) -> Void)
     var onDoubleTap: ((ComiketCircle) -> Void)?
 
-    @AppStorage(wrappedValue: true, "Customization.ShowSpaceName") var showSpaceName: Bool
-    @AppStorage(wrappedValue: false, "Customization.ShowDay") var showDay: Bool
     @AppStorage(wrappedValue: false, "Customization.ShowWebCut") var showWebCut: Bool
 
     @State var width: CGFloat = 0.0
@@ -59,7 +56,7 @@ struct ColorGroupedCircleGrid: View {
                 spacing: gridSpacing,
                 heightRatio: 256.0 / 180.0,
                 onColumnCountChange: setDisplayedColumns
-            ) {
+            ) { _ in
                 WebCatalogFavoriteNotice()
             } cell: { section, index in
                 if let circles = groups[String(presentColors[section].rawValue)] {
@@ -77,39 +74,14 @@ struct ColorGroupedCircleGrid: View {
                             }
                             LazyVGrid(columns: gridItems, spacing: gridSpacing) {
                                 ForEach(Array(circles.enumerated()), id: \.element.id) { index, circle in
-                                    if let onDoubleTap {
-                                        CircleCutImage(
-                                            circle, in: namespace, cutType: showWebCut ? .web : .catalog,
-                                            displayMode: GridDisplayMode(nearestTo: columns),
-                                            showSpaceName: $showSpaceName, showDay: $showDay
-                                        )
-                                        .matchedGeometryEffect(id: "\(circle.id).Cut", in: namespace)
-                                        .onFastDoubleTap(doubleTap: {
-                                            onDoubleTap(circle)
-                                        }, singleTap: {
-                                            onSelect(circle)
-                                        })
-                                        .contextMenu(circle: circle) {
-                                            onSelect(circle)
-                                        }
-                                        .matchedTransitionSource(id: circle.id, in: namespace)
-                                        .popoverTip(index == 0 ? DoubleTapVisitTip() : nil)
-                                    } else {
-                                        Button {
-                                            onSelect(circle)
-                                        } label: {
-                                            CircleCutImage(
-                                                circle, in: namespace, cutType: showWebCut ? .web : .catalog,
-                                                displayMode: GridDisplayMode(nearestTo: columns),
-                                                showSpaceName: $showSpaceName, showDay: $showDay
-                                            )
-                                            .matchedGeometryEffect(id: "\(circle.id).Cut", in: namespace)
-                                        }
-                                        .contextMenu(circle: circle) {
-                                            onSelect(circle)
-                                        }
-                                        .matchedTransitionSource(id: circle.id, in: namespace)
-                                    }
+                                    CircleGridItem(
+                                        circle: circle,
+                                        columns: columns,
+                                        showsTip: index == 0,
+                                        namespace: namespace,
+                                        onSelect: onSelect,
+                                        onDoubleTap: onDoubleTap
+                                    )
                                 }
                             }
                             .background(color.backgroundColor().tertiary)

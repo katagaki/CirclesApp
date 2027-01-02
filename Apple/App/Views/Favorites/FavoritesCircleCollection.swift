@@ -5,6 +5,7 @@ struct FavoritesCircleCollection: View {
 
     @Environment(Authenticator.self) var authenticator
     @Environment(CustomEventStore.self) var customEvents
+    @Environment(Database.self) var database
     @Environment(Favorites.self) var favorites
     @EnvironmentObject var filters: FavoritesFilters
 
@@ -32,35 +33,8 @@ struct FavoritesCircleCollection: View {
         }
     }
 
-    var filteredGroups: [String: [ComiketCircle]] {
-        let filteredColors = filters.colors
-        let filteredHalls = filters.halls
-        if filteredColors.isEmpty && filteredHalls.isEmpty {
-            return groups
-        }
-
-        let mapIDsByBlockID = filters.mapIDsByBlockID
-        var results: [String: [ComiketCircle]] = [:]
-        for (colorKey, circles) in groups {
-            if !filteredColors.isEmpty && !filteredColors.contains(Int(colorKey) ?? -1) {
-                continue
-            }
-            if filteredHalls.isEmpty {
-                results[colorKey] = circles
-            } else {
-                results[colorKey] = circles.filter({
-                    if let mapID = mapIDsByBlockID[$0.blockID] {
-                        return filteredHalls.contains(mapID)
-                    }
-                    return false
-                })
-            }
-        }
-        return results
-    }
-
     var body: some View {
-        let groups = filteredGroups
+        let groups = filters.filtered(groups)
         let corporate = filteredCorporateBooths
         let hasCircles = !groups.allSatisfy({ $0.value.isEmpty })
         let hasCorporate = !corporate.isEmpty
@@ -96,7 +70,28 @@ struct FavoritesCircleCollection: View {
                         .frame(maxHeight: 220.0)
                         Divider()
                     }
-                    if favorites.isGroupedByColor {
+                    if let hallSections = filters.hallSections(
+                        of: groups, maps: database.maps(), isGroupedByColor: favorites.isGroupedByColor
+                    ) {
+                        switch displayMode {
+                        case .grid:
+                            HallGroupedCircleGrid(
+                                columns: $gridColumns,
+                                sections: hallSections,
+                                namespace: namespace,
+                                onSelect: onSelect,
+                                onDoubleTap: onDoubleTap
+                            )
+                        case .list:
+                            HallGroupedCircleList(
+                                sections: hallSections,
+                                displayMode: $listDisplayMode,
+                                namespace: namespace,
+                                onSelect: onSelect,
+                                onDoubleTap: onDoubleTap
+                            )
+                        }
+                    } else if favorites.isGroupedByColor {
                         switch displayMode {
                         case .grid:
                             ColorGroupedCircleGrid(

@@ -7,7 +7,7 @@ struct PinchZoomList<Content: View, Row: View, Header: View>: View {
     var rowHeights: [CGFloat]
     var sections: [PinchZoomSection]
     var onLevelChange: (Int) -> Void
-    var header: Header
+    var header: (Int) -> Header
     var row: (Int, Int, PinchZoomListSession, CGFloat) -> Row
     var content: Content
 
@@ -21,7 +21,7 @@ struct PinchZoomList<Content: View, Row: View, Header: View>: View {
         rowHeights: [CGFloat],
         sections: [PinchZoomSection],
         onLevelChange: @escaping (Int) -> Void,
-        @ViewBuilder header: () -> Header = { EmptyView() },
+        @ViewBuilder header: @escaping (Int) -> Header = { _ in EmptyView() },
         @ViewBuilder row: @escaping (Int, Int, PinchZoomListSession, CGFloat) -> Row,
         @ViewBuilder content: () -> Content
     ) {
@@ -29,7 +29,7 @@ struct PinchZoomList<Content: View, Row: View, Header: View>: View {
         self.rowHeights = rowHeights
         self.sections = sections
         self.onLevelChange = onLevelChange
-        self.header = header()
+        self.header = header
         self.row = row
         self.content = content()
     }

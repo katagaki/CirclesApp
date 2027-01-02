@@ -28,6 +28,7 @@ final class BackupManager {
         "Favorites.GridColumns",
         "Favorites.GridDisplayMode",
         "Favorites.GroupByColor",
+        "Favorites.GroupByHall",
         "Favorites.ListDisplayMode",
         "Map.ScrollType",
         "Map.ShowsGenreOverlays",

@@ -6,7 +6,7 @@ struct PinchZoomGridLayers<Cell: View, Header: View>: View {
     @AnimatableIgnored var session: PinchZoomGridSession
     var progress: CGFloat
     var focusY: CGFloat
-    @AnimatableIgnored var header: Header
+    @AnimatableIgnored var header: (Int) -> Header
     @AnimatableIgnored var cell: (Int, Int) -> Cell
 
     var body: some View {
@@ -14,7 +14,7 @@ struct PinchZoomGridLayers<Cell: View, Header: View>: View {
         ZStack(alignment: .topLeading) {
             ForEach(session.sectionFrames(progress: progress, focusY: focusY)) { frame in
                 if session.sections[frame.id].leading > 0.0 {
-                    header
+                    header(frame.id)
                         .frame(width: frame.header.width, height: frame.header.height, alignment: .top)
                         .offset(y: frame.header.minY)
                 }

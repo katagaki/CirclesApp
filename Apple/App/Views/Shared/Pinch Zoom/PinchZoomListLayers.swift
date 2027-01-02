@@ -6,14 +6,14 @@ struct PinchZoomListLayers<Row: View, Header: View>: View {
     @AnimatableIgnored var session: PinchZoomListSession
     var progress: CGFloat
     var focusY: CGFloat
-    @AnimatableIgnored var header: Header
+    @AnimatableIgnored var header: (Int) -> Header
     @AnimatableIgnored var row: (Int, Int, CGFloat) -> Row
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(session.headerFrames(progress: progress, focusY: focusY)) { frame in
                 if session.sections[frame.id].leading > 0.0 {
-                    header
+                    header(frame.id)
                         .frame(width: frame.header.width, height: frame.header.height, alignment: .top)
                         .offset(y: frame.header.minY)
                 }
