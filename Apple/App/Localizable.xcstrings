@@ -5049,7 +5049,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circle Name, Space Number, etc."
+            "value": "Circle Name, Booth Number, etc."
           }
         },
         "ja": {
@@ -5924,7 +5924,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detecting space from text…"
+            "value": "Detecting booth from text…"
           }
         },
         "ja": {
@@ -6274,7 +6274,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select Space"
+            "value": "Select Booth"
           }
         },
         "ja": {
@@ -6309,7 +6309,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Space"
+            "value": "Booth"
           }
         },
         "ja": {
@@ -6869,7 +6869,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap to add a space, or drag to draw one."
+            "value": "Tap to add a booth, or drag to draw one."
           }
         },
         "ja": {
@@ -6974,7 +6974,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld spaces"
+            "value": "%lld booths"
           }
         },
         "ja": {
@@ -7114,7 +7114,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another space already has this number."
+            "value": "Another booth already has this number."
           }
         },
         "ja": {
@@ -7289,7 +7289,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag across spaces to select them. Use two fingers to move the map."
+            "value": "Drag across booths to select them. Use two fingers to move the map."
           }
         },
         "ja": {
@@ -7359,7 +7359,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit Spaces"
+            "value": "Edit Booths"
           }
         },
         "ja": {
@@ -8304,7 +8304,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatic space detection may be inaccurate on some maps."
+            "value": "Automatic booth detection may be inaccurate on some maps."
           }
         },
         "ja": {
@@ -8339,7 +8339,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Space Detection Accuracy"
+            "value": "Booth Detection Accuracy"
           }
         },
         "ja": {
@@ -8374,7 +8374,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detecting spaces (%lld of %lld)…"
+            "value": "Detecting booths (%lld of %lld)…"
           }
         },
         "ja": {
@@ -8934,7 +8934,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No spaces detected"
+            "value": "No booths detected"
           }
         },
         "ja": {
@@ -9039,7 +9039,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld spaces detected"
+            "value": "%lld booths detected"
           }
         },
         "ja": {
@@ -9074,7 +9074,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a / b Half-Spaces"
+            "value": "Use a / b Half-Booths"
           }
         },
         "ja": {
@@ -9214,7 +9214,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import a venue map PDF or photo to detect spaces and start adding circles."
+            "value": "Import a venue map PDF or photo to detect booths and start adding circles."
           }
         },
         "ja": {
@@ -9284,7 +9284,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add Circle to Space"
+            "value": "Add Circle to Booth"
           }
         },
         "ja": {
@@ -10229,7 +10229,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld spaces"
+            "value": "%lld booths"
           }
         },
         "ja": {
@@ -10369,7 +10369,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No Matching Spaces"
+            "value": "No Matching Booths"
           }
         },
         "ja": {
@@ -10404,7 +10404,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try another block letter or space number."
+            "value": "Try another block letter or booth number."
           }
         },
         "ja": {
@@ -10474,7 +10474,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select Space"
+            "value": "Select Booth"
           }
         },
         "ja": {
@@ -10544,7 +10544,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The recognized text was placed in the description field. Please select a space and edit the details."
+            "value": "The recognized text was placed in the description field. Please select a booth and edit the details."
           }
         },
         "ja": {
@@ -10579,7 +10579,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could Not Detect Space"
+            "value": "Could Not Detect Booth"
           }
         },
         "ja": {
@@ -13745,7 +13745,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checkbox Area (Space Number)"
+            "value": "Checkbox Area (Booth Number)"
           }
         },
         "ja": {
@@ -17684,7 +17684,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show Space Number"
+            "value": "Show Booth Number"
           }
         },
         "ja": {
@@ -17696,19 +17696,19 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "공간 번호 표시"
+            "value": "부스 번호 표시"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示场地编号"
+            "value": "显示摊位号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示場地編號"
+            "value": "顯示攤位號"
           }
         }
       }

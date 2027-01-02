@@ -52,7 +52,7 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
   },
   ja: {
     title: "マップギャラリー",
-    intro: "ユーザーが公開したブースやエリアの配置です。CiRCLESで公式マップに重ねて使えます。",
+    intro: "ユーザーが公開したスペースやエリアの配置です。CiRCLESで公式マップに重ねて使えます。",
     search: "イベントを検索",
     clear: "検索をクリア",
     upcoming: "開催予定",

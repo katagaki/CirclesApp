@@ -38,6 +38,13 @@ Applies to both apps (SwiftUI and Compose):
 - One view per file. Split a view's distinct parts out into their own views and files.
 - Reuse an existing view where it fits, but don't force it: no generic abstractions or configuration flags just to share a view between screens that merely look alike.
 
+## Terminology
+
+Applies to user-facing text in both apps, the relay and store assets:
+
+- Japanese: a circle's spot is always スペース, never ブース. The only exception is corporate booths, which are 企業ブース (and ブース番号 for their numbers).
+- Other languages: use the standard term that is easiest to understand there. In English, that is "booth" for both circles and companies.
+
 ## Relay
 
 1. Commit after every change that builds/runs.
