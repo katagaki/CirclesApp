@@ -198,16 +198,34 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val storedNickname = preferences.getString("My.LastKnownNickname", null)
         actorPid = if (storedPid != 0) storedPid else localActorId()
         nickname = storedNickname?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.buys_shared_you)
+        keepRoomActor()
     }
 
-    /** Remembers who is signed in. A room in progress keeps the identity it was joined with. */
+    /** Items are assigned to the actor this device joined with, so signing in must not change it. */
+    private fun keepRoomActor() {
+        if (!isActive) return
+        SharedBuyFold.deviceActors(changes)[deviceId]?.let { actorPid = it }
+    }
+
+    /** Replaces a placeholder name in the room once the circle.ms one is known. */
+    private fun announceNickname() {
+        if (!isActive || isGuest) return
+        val known = context.getSharedPreferences("circles", Context.MODE_PRIVATE)
+            .getString("My.LastKnownNickname", null)
+        if (known.isNullOrEmpty() || members[actorPid] == known) return
+        append(SharedBuyKind.MEMBER_JOINED, "-", 0, known, actorPid)
+    }
+
+    /** Remembers who is signed in. A room in progress keeps its actor and only takes the new name. */
     fun rememberIdentity(pid: Int, nickname: String) {
-        if (isActive) return
         context.getSharedPreferences("circles", Context.MODE_PRIVATE).edit()
             .putInt("My.LastKnownPID", pid)
             .putString("My.LastKnownNickname", nickname)
+            .remove(GUEST_MODE_KEY)
+            .remove(GUEST_NICKNAME_KEY)
             .apply()
         adoptIdentity()
+        announceNickname()
     }
 
     fun forgetIdentity() {
@@ -295,15 +313,16 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         sealed.clear()
         changes.addAll(snapshot.changes)
         clock = snapshot.clock ?: (changes.maxOfOrNull { it.order } ?: 0L)
+        keepRoomActor()
         invalidateFold()
         val announced = SharedBuyFold.memberKeys(changes)[deviceId]
         if (announced?.contentEquals(SharedBuysCrypto.publicKeyBytes(agreementKey.public)) != true) {
             announceAgreementKey()
         }
+        announceNickname()
         note("restored room $roomId as $deviceId")
         restoreUnsentImages()
         fetchMissingImages()
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -335,7 +354,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val device = SharedBuysCrypto.newDeviceId()
         enter(SharedBuysCrypto.newSessionKey(), device, device, eventNumber, nickname)
         note("started room $roomId as $deviceId")
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -347,11 +365,13 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         val owner = uri.getQueryParameter("o")?.takeIf { it.matches(Regex("^[0-9a-f]{8}$")) }
         if (sessionKey?.contentEquals(key) == true) return resume()
         // Joining a second room is leaving the first.
-        if (isActive) leave()
+        if (isActive) {
+            leave()
+            adoptIdentity()
+        }
         val event = uri.getQueryParameter("e")?.toIntOrNull() ?: 0
         enter(key, SharedBuysCrypto.newDeviceId(), owner, event, nickname)
         note("joined room $roomId as $deviceId")
-        SharedBuysLiveUpdateService.start(context)
         connect()
         startBluetooth()
     }
@@ -480,7 +500,6 @@ class SharedBuysSession(private val context: Context, private val scope: Corouti
         clock = 0
         status = "idle"
         submit(PendingWrite.CLEAR)
-        SharedBuysLiveUpdateService.stop(context)
         note("left session")
     }
 

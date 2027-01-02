@@ -199,7 +199,11 @@ private fun SharedWithRow(session: SharedBuysSession, onOpen: () -> Unit) {
 }
 
 @Composable
-internal fun SharedBuyTile(session: SharedBuysSession, item: SharedBuyItem) {
+internal fun SharedBuyTile(
+    session: SharedBuysSession,
+    item: SharedBuyItem,
+    requiresHoldForPhoto: Boolean = false
+) {
     val isMine = item.assignee == session.actorPid
     val toucher = session.members[item.lastTouchedBy]
     val send = session.imageSends[item.id]
@@ -219,10 +223,9 @@ internal fun SharedBuyTile(session: SharedBuysSession, item: SharedBuyItem) {
         status = item.status,
         note = note,
         isHighlighted = isMine,
+        requiresHoldForPhoto = requiresHoldForPhoto,
         onTap = { session.cycle(item) },
-        onPhotoTap = {
-            if (send?.isFailed == true) session.retryImage(item) else session.cycle(item)
-        },
+        onPhotoTap = if (send?.isFailed == true) ({ session.retryImage(item) }) else null,
         accessory = {
             item.assignee?.let { session.members[it] }?.let { MemberInitial(nickname = it) }
         }

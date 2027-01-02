@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -36,7 +37,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,7 +87,8 @@ fun BuyItemTile(
     modifier: Modifier = Modifier,
     note: String? = null,
     isHighlighted: Boolean = false,
-    onPhotoTap: () -> Unit = onTap,
+    requiresHoldForPhoto: Boolean = false,
+    onPhotoTap: (() -> Unit)? = null,
     accessory: @Composable BoxScope.() -> Unit = {}
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -91,9 +97,33 @@ fun BuyItemTile(
     val dim by animateFloatAsState(if (isPending) 0f else 0.3f, label = "dim")
     val decoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None
 
+    var isViewingPhoto by remember { mutableStateOf(false) }
+
+    if (isViewingPhoto && photo != null) {
+        BuyPhotoViewer(photo, name) { isViewingPhoto = false }
+    }
+
+    val photoControl = if (requiresHoldForPhoto && photo != null && onPhotoTap == null) {
+        Modifier
+            .semantics { contentDescription = name }
+            .combinedClickable(
+                onLongClickLabel = stringResource(R.string.buys_open_photo),
+                onLongClick = { isViewingPhoto = true },
+                onClick = onTap
+            )
+    } else {
+        Modifier.clickable {
+            when {
+                onPhotoTap != null -> onPhotoTap()
+                photo != null -> isViewingPhoto = true
+                else -> onTap()
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth().clickable(onClick = onTap)) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            BuyPhoto(photo, Modifier.fillMaxSize().clickable(onClick = onPhotoTap))
+            BuyPhoto(photo, Modifier.fillMaxSize().then(photoControl))
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -107,7 +137,10 @@ fun BuyItemTile(
                         .border(2.dp, MaterialTheme.colorScheme.primary, shape)
                 )
             }
-            BuyStatusBadge(status, Modifier.align(Alignment.TopStart).padding(6.dp))
+            BuyStatusBadge(
+                status,
+                Modifier.align(Alignment.TopStart).clickable(onClick = onTap).padding(6.dp)
+            )
             Box(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
                 accessory()
             }

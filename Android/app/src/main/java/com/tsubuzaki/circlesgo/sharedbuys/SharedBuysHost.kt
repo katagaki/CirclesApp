@@ -15,8 +15,7 @@ object SharedBuysHost {
     fun session(context: Context): SharedBuysSession {
         val existing = session
         if (existing != null) return existing
-        val created = SharedBuysSession(context.applicationContext, scope)
-        session = created
+        val created = create(context.applicationContext)
         created.restore()
         return created
     }
@@ -25,9 +24,15 @@ object SharedBuysHost {
     fun sessionAsync(context: Context): SharedBuysSession {
         val existing = session
         if (existing != null) return existing
-        val created = SharedBuysSession(context.applicationContext, scope)
-        session = created
+        val created = create(context.applicationContext)
         created.restoreAsync()
+        return created
+    }
+
+    private fun create(context: Context): SharedBuysSession {
+        val created = SharedBuysSession(context, scope)
+        created.onChanged = { SharedBuysLiveUpdateService.update(context, created) }
+        session = created
         return created
     }
 
