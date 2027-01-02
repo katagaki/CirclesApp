@@ -18,8 +18,5 @@ struct LandscapeClock: View {
         }
         .fixedSize()
         .allowsHitTesting(false)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width > 0 { unifier.sheetLayout.clockWidth = width }
-        }
     }
 }

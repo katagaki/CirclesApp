@@ -31,9 +31,6 @@ struct PanelToolbar<Content: View>: View {
             }
             content
             if landscape {
-                if unifier.isLandscapeExpanded {
-                    LandscapeClock()
-                }
                 MapSheetToggle()
             }
         }

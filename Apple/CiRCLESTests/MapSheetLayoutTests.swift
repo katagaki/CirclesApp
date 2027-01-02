@@ -112,24 +112,23 @@ struct MapSheetLayoutTests {
         #expect(unifier.isLandscapeBar && unifier.isPresenting)
     }
 
-    @Test func toolbarAdaptsToSheetAndClockWidths() {
+    @Test func toolbarUsesTheFullSheetWidth() {
         let pro = MapSheetLayout.preferredWidth(in: 874)
         let small = MapSheetLayout.preferredWidth(in: 667)
         #expect(pro == 720)
         #expect(small == 635)
-        var sheet = MapSheetLayout(width: pro, clockWidth: 76)
+        var sheet = MapSheetLayout(width: pro)
         #expect(sheet.tabs(collapsed: false, selection: .circles) == .labels)
-        sheet.clockWidth = 108
-        #expect(sheet.tabs(collapsed: false, selection: .circles) == .icons)
         #expect(sheet.tabs(collapsed: true, selection: .circles) == .labels)
         sheet.width = small
-        sheet.clockWidth = 92
-        #expect(sheet.tabs(collapsed: false, selection: .circles) == .icons)
+        #expect(sheet.tabs(collapsed: false, selection: .circles) == .labels)
         #expect(sheet.tabs(collapsed: true, selection: .favorites) == .labels)
         sheet.width = 540
-        #expect(sheet.tabs(collapsed: false, selection: .circles) == .menu)
+        #expect(sheet.tabs(collapsed: false, selection: .circles) == .icons)
         #expect(sheet.tabs(collapsed: true, selection: .circles) == .labels)
         #expect(sheet.tabs(collapsed: true, selection: .favorites) == .icons)
         #expect(sheet.tabs(collapsed: true, selection: .buys) == .icons)
+        sheet.width = 500
+        #expect(sheet.tabs(collapsed: false, selection: .circles) == .menu)
     }
 }

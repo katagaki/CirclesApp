@@ -7,10 +7,6 @@ struct LandscapeSheetToolbar: ToolbarContent {
         if unifier.isLandscapeSheet {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
-                LandscapeClock()
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .topBarTrailing) {
                 MapSheetToggle()
             }
             .sharedBackgroundVisibility(.hidden)

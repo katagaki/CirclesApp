@@ -12,7 +12,6 @@ struct MapSheetLayout {
     static let buttonSize: CGFloat = 44
 
     var width: CGFloat = 540
-    var clockWidth: CGFloat = 76
 
     static func preferredWidth(in window: CGFloat) -> CGFloat {
         let margin: CGFloat = window < 710 ? 16 : 56
@@ -24,9 +23,8 @@ struct MapSheetLayout {
             let needsActions = selection == .favorites || selection == .buys
             return needsActions && width < 626 ? .icons : .labels
         }
-        let available = width - clockWidth
-        if available < 536 { return .menu }
-        if available < 633 { return .icons }
+        if width < 536 { return .menu }
+        if width < 633 { return .icons }
         return .labels
     }
 }
