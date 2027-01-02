@@ -88,9 +88,7 @@ struct CorporateDetailView: View {
     }
 
     func showOnMap() {
-        if unifier.selectedDetent == .large {
-            unifier.selectedDetent = .height(360)
-        }
+        unifier.lowerToStandardHeight()
         selections.isCorporate = true
         let rects = database.corporateMaps().first.map {
             database.corporateLayouts(inArea: $0.area)

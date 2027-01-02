@@ -52,21 +52,33 @@ class Unifier {
     }
     var selectedDetent: PresentationDetent = .height(360)
     var isMinimized: Bool {
-        displayMode == .sheet && selectedDetent != .height(360) && selectedDetent != .large
+        displayMode == .sheet && selectedDetent == compactDetent
     }
     let compactBarHeight: CGFloat = 88.0
     var compactDetent: PresentationDetent {
         .height(compactBarHeight)
     }
+    let shortSheetHeight: CGFloat = 224.0
+    var shortDetent: PresentationDetent {
+        .height(shortSheetHeight)
+    }
+    let tallSheetHeight: CGFloat = 560.0
+    var tallDetent: PresentationDetent {
+        .height(tallSheetHeight)
+    }
+    var sheetDetents: Set<PresentationDetent> {
+        [compactDetent, shortDetent, .height(360), tallDetent, .large]
+    }
     var safeAreaHeight: CGFloat {
         if !isPresenting {
             return 0
         } else {
-            var height: CGFloat = .zero
-            if selectedDetent == .height(360) {
-                height = 360.0
-            } else if selectedDetent != .large {
-                height = compactBarHeight
+            let height: CGFloat = switch selectedDetent {
+            case .large: .zero
+            case tallDetent: tallSheetHeight
+            case .height(360): 360.0
+            case shortDetent: shortSheetHeight
+            default: compactBarHeight
             }
             return max(0.0, height - 60.0) + 20.0
         }
@@ -95,7 +107,11 @@ class Unifier {
     var isCustomMapRequiredAlertPresented: Bool = false
 
     // Date and hall menus, drawn as overlays so the panel stays open
-    var presentedControlMenu: UnifiedControlMenu?
+    var presentedControlMenu: UnifiedControlMenu? {
+        didSet {
+            if presentedControlMenu != nil { lowerToStandardHeight() }
+        }
+    }
     var controlFrame: CGRect = .zero
 
     var pendingAttachmentData: Data?
@@ -196,7 +212,12 @@ class Unifier {
 
     @MainActor
     func expand() {
-        guard displayMode == .sheet, isMinimized else { return }
+        guard displayMode == .sheet, isMinimized || selectedDetent == shortDetent else { return }
+        selectedDetent = .height(360)
+    }
+
+    func lowerToStandardHeight() {
+        guard selectedDetent == tallDetent || selectedDetent == .large else { return }
         selectedDetent = .height(360)
     }
 

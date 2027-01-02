@@ -333,9 +333,7 @@ extension CircleDetailView {
     }
 
     func showOnMap() {
-        if unifier.selectedDetent == .large {
-            unifier.selectedDetent = .height(360)
-        }
+        unifier.lowerToStandardHeight()
         mapper.highlightTarget = circle
     }
 }

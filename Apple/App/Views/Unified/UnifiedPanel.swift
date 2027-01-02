@@ -47,7 +47,7 @@ struct UnifiedPanel: View {
         .sharedMapSheets(host: .panel)
         .circleFinderSheet()
         .presentationBackgroundInteraction(.enabled)
-        .presentationDetents([unifier.compactDetent, .height(360), .large], selection: $unifier.selectedDetent)
+        .presentationDetents(unifier.sheetDetents, selection: $unifier.selectedDetent)
         .presentationContentInteraction(.scrolls)
         .interactiveDismissDisabled()
     }

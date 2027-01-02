@@ -160,8 +160,8 @@ struct CatalogView: View {
             await searchCircles()
         }
         .onChange(of: isSearchActive) {
-            if isSearchActive && unifier.isMinimized {
-                unifier.selectedDetent = .height(360)
+            if isSearchActive {
+                unifier.expand()
             }
         }
         .task(id: database.corporateLoadCount) {
