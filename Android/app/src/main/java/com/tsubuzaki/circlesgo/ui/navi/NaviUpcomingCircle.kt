@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,8 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tsubuzaki.circlesgo.R
 import com.tsubuzaki.circlesgo.database.CatalogDatabase
 import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
@@ -28,11 +31,11 @@ import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.Navigator
 import com.tsubuzaki.circlesgo.state.Unifier
 import com.tsubuzaki.circlesgo.state.UserSelections
-import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCircleCut
 import com.tsubuzaki.circlesgo.ui.unified.UnifiedRouteCorporateCut
 import com.tsubuzaki.circlesgo.ui.shared.LocalCorporate
 import com.tsubuzaki.circlesgo.ui.shared.LocalEvents
+import com.tsubuzaki.circlesgo.wayfinding.GuideBuys
 import com.tsubuzaki.circlesgo.wayfinding.RouteStop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,17 +45,19 @@ import kotlinx.coroutines.withContext
  * where the directions lead.
  */
 @Composable
-fun NaviUpcomingCircle(
+internal fun NaviUpcomingCircle(
     stop: RouteStop,
     isArrival: Boolean,
     navigator: Navigator,
     database: CatalogDatabase,
     favorites: FavoritesState,
     selections: UserSelections,
-    unifier: Unifier
+    unifier: Unifier,
+    isCompact: Boolean,
+    buys: GuideBuys
 ) {
-    var circle by remember(stop.circleID) { mutableStateOf<ComiketCircle?>(null) }
-    LaunchedEffect(stop.circleID) {
+    var circle by remember(stop.circleID, stop.isCorporate) { mutableStateOf<ComiketCircle?>(null) }
+    LaunchedEffect(stop.circleID, stop.isCorporate) {
         if (stop.isCorporate) return@LaunchedEffect
         circle = withContext(Dispatchers.IO) { database.circles(listOf(stop.circleID)).firstOrNull() }
     }
@@ -68,9 +73,9 @@ fun NaviUpcomingCircle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(26.dp))
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(20.dp))
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         if (stop.isCorporate && corporate != null) {
             UnifiedRouteCorporateCut(stop.circleID, database, corporate, unifier)
@@ -78,29 +83,23 @@ fun NaviUpcomingCircle(
             UnifiedRouteCircleCut(circle, database, favorites, selections, unifier)
         }
         Column(
-            modifier = Modifier.weight(1f).heightIn(min = 80.dp),
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CircleBlockPill(text = stop.spaceName)
-                Text(
-                    stop.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (memo.isNotEmpty()) {
-                Column {
+            NaviStopTitle(stop, isArrival, navigator)
+            if (memo.isNotEmpty() || (isCompact && buys.previewItems.isNotEmpty())) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                if (memo.isNotEmpty()) {
+                    val label = stringResource(R.string.navi_favorite_memo)
                     Text(
-                        stringResource(R.string.navi_favorite_memo),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        memo, modifier = Modifier.semantics { contentDescription = "$label\n$memo" },
+                        style = MaterialTheme.typography.bodyMedium, lineHeight = 19.sp,
+                        maxLines = if (isCompact) 3 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis
                     )
-                    Text(memo, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                } else {
+                    NaviBuysPreview(buys)
                 }
             }
-            if (isArrival) NaviVisitToggle(stop, navigator)
         }
     }
 }

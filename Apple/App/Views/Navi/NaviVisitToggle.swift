@@ -22,25 +22,35 @@ struct NaviVisitToggle: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Toggle("Route.MarkVisited", isOn: Binding(get: { isVisited }, set: setVisited))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .tint(Color("AccentColor"))
-            Text("Route.MarkVisited")
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .onTapGesture { setVisited(!isVisited) }
-                .accessibilityHidden(true)
+        Button {
+            setVisited(!isVisited)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isVisited ? "checkmark.circle.fill" : "circle")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(isVisited ? Color.accentColor : .secondary)
+                    .accessibilityHidden(true)
+                Text("Route.MarkVisited")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(isVisited ? Color.accentColor : .primary)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+            .frame(minHeight: 34)
+            .background(Color(uiColor: .secondarySystemFill), in: .capsule)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isVisited ? .isSelected : [])
     }
 
     private func setVisited(_ visited: Bool) {
         guard visited != isVisited else { return }
         if stop.isCorporate {
             if visited {
-                modelContext.insert(CorporateVisitEntry(eventNumber: eventNumber, boothID: stop.circleID, visitDate: .now))
+                let visit = CorporateVisitEntry(eventNumber: eventNumber, boothID: stop.circleID, visitDate: .now)
+                modelContext.insert(visit)
             } else {
                 for visit in boothVisits { modelContext.delete(visit) }
             }

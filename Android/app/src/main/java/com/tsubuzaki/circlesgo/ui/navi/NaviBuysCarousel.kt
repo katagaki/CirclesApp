@@ -11,8 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -21,22 +19,13 @@ import com.tsubuzaki.circlesgo.sharedbuys.SharedBuyItem
 import com.tsubuzaki.circlesgo.ui.buys.BuyItemTile
 import com.tsubuzaki.circlesgo.ui.shared.LocalSharedBuys
 import com.tsubuzaki.circlesgo.ui.sharedbuys.SharedBuyTile
+import com.tsubuzaki.circlesgo.wayfinding.GuideBuys
 
 /** The Buys at the circle the route is heading to, with the same actions as in the Buys tab. */
 @Composable
-fun NaviBuysCarousel(circleID: Int, eventNumber: Int, buysCache: BuysCache) {
-    val buysVersion by buysCache.version.collectAsState()
-    val ownItems = buysCache.entry(circleID, eventNumber)?.items
-        ?.filter { it.name.isNotBlank() }
-        ?.sortedBy { it.sortOrder }
-        .orEmpty()
-        .takeIf { buysVersion >= 0 }
-        .orEmpty()
-    val session = LocalSharedBuys.current?.takeIf { it.isActive }
-    val sharedItems = session?.items?.filter { it.circleId == circleID }.orEmpty()
-    if (ownItems.isEmpty() && sharedItems.isEmpty()) return
-
-    val tiles: List<Any> = ownItems + sharedItems
+internal fun NaviBuysCarousel(buys: GuideBuys, eventNumber: Int, buysCache: BuysCache) {
+    val session = LocalSharedBuys.current
+    val tiles: List<Any> = buys.ownItems + buys.sharedItems
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -57,7 +46,7 @@ fun NaviBuysCarousel(circleID: Int, eventNumber: Int, buysCache: BuysCache) {
                             status = tile.status,
                             onTap = {
                                 buysCache.updateItem(
-                                    circleID, eventNumber,
+                                    buys.circleID, eventNumber,
                                     tile.copy(status = BuysCache.nextStatus(tile.status))
                                 )
                             }

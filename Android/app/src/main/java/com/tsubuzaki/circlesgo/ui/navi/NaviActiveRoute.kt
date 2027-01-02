@@ -26,19 +26,22 @@ fun NaviActiveRoute(
     unifier: Unifier,
     buysCache: BuysCache,
     eventNumber: Int,
+    onExpand: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 18.dp, vertical = 8.dp)
     ) {
         when {
             navigator.isFinished -> NaviFinishedCard(navigator.route?.stops?.size ?: 0)
             navigator.isTrapped -> UnifiedRouteTrappedSection()
             navigator.currentStep == null -> NaviPlanningCard()
-            else -> UnifiedRouteStepSection(navigator, database, favorites, selections, unifier, buysCache, eventNumber)
+            else -> UnifiedRouteStepSection(
+                navigator, database, favorites, selections, unifier, buysCache, eventNumber, onExpand
+            )
         }
     }
 }

@@ -79,6 +79,7 @@ fun UnifiedPanel(
     /** True while the sheet is collapsed to its minimal height, where only
      *  the tab row is visible. */
     isMinimized: Boolean = false,
+    onRequestFullHeight: (() -> Unit)? = null,
     /** Called when an interaction in the minimal state should grow the sheet
      *  back to its standard height. */
     onRequestExpand: () -> Unit = {}
@@ -220,7 +221,8 @@ fun UnifiedPanel(
                                 unifier = unifier,
                                 events = events,
                                 buysCache = buysCache,
-                                visitsState = visitsState
+                                visitsState = visitsState,
+                                onExpand = if (visibleHeight != null) onRequestFullHeight else null
                             )
 
                             else -> if (isCorporate && corporate != null) CorporateCatalogView(

@@ -19655,6 +19655,74 @@
         }
       }
     },
+    "Navi.Buys.More.%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか%lld点"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외 %lld개"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有%lld件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有%lld件"
+          }
+        }
+      }
+    },
+    "Navi.Buys.TotalNeeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total needed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要金額"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필요한 총액"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所需总额"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所需總額"
+          }
+        }
+      }
+    },
     "Navi.Finished.Message.%lld": {
       "extractionState": "manual",
       "localizations": {
@@ -26229,7 +26297,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$@は正面です"
+            "value": "%1$@、%2$@は正面"
           }
         },
         "ko": {
@@ -26263,7 +26331,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$@は左側です"
+            "value": "%1$@、%2$@は左側"
           }
         },
         "ko": {
@@ -26297,7 +26365,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$@は右側です"
+            "value": "%1$@、%2$@は右側"
           }
         },
         "ko": {
@@ -26331,7 +26399,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@から出発します"
+            "value": "%@から出発"
           }
         },
         "ko": {
@@ -26744,7 +26812,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "外を通って%@の出入口から入ります"
+            "value": "外を通って%@の出入口から入場"
           }
         },
         "ko": {
@@ -26778,7 +26846,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "マップに示した出入口から入場します"
+            "value": "マップに示した出入口から入場"
           }
         },
         "ko": {
@@ -26812,7 +26880,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "マップに示した%@の出入口から入場します"
+            "value": "マップに示した%@の出入口から入場"
           }
         },
         "ko": {
@@ -26846,7 +26914,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$@の出入口から外に出ます"
+            "value": "%1$@、%2$@の出入口から外へ"
           }
         },
         "ko": {
@@ -28289,7 +28357,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、左に曲がって%2$@に入ります"
+            "value": "%1$@、左折して%2$@へ"
           }
         },
         "ko": {
@@ -28323,7 +28391,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、右に曲がって%2$@に入ります"
+            "value": "%1$@、右折して%2$@へ"
           }
         },
         "ko": {
@@ -28357,7 +28425,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、そのまま%2$@に入ります"
+            "value": "%1$@、そのまま%2$@へ"
           }
         },
         "ko": {

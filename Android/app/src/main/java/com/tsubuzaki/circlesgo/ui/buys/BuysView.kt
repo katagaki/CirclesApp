@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,11 +96,11 @@ fun BuysView(
         entries.filter { it.circleID < 0 || circlesByID[it.circleID]?.day == date.id }
     } ?: entries
 
-    fun cost(of: List<BuysCache.BuyEntry>): Int {
+    fun cost(of: List<BuysCache.BuyEntry>): Long {
         return of.sumOf { entry ->
             entry.items
                 .filter { it.name.isNotBlank() && it.status != BuysCache.STATUS_CANCELLED }
-                .sumOf { it.cost }
+                .sumOf { it.cost.toLong() }
         }
     }
 
@@ -207,7 +206,7 @@ fun BuysView(
                 )
                 if (entries.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    TotalRow(
+                    BuysTotalRow(
                         label = stringResource(R.string.buys_grand_total),
                         cost = grandTotalCost,
                         emphasized = true
@@ -252,14 +251,14 @@ fun BuysView(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            TotalRow(
+                            BuysTotalRow(
                                 label = stringResource(R.string.buys_total),
                                 cost = totalCost,
                                 emphasized = true
                             )
                             if (selectedDate != null) {
                                 Spacer(modifier = Modifier.height(4.dp))
-                                TotalRow(
+                                BuysTotalRow(
                                     label = stringResource(R.string.buys_grand_total),
                                     cost = grandTotalCost,
                                     emphasized = false
@@ -278,28 +277,6 @@ fun BuysView(
             hasSeenOnboarding = hasSeenOnboarding,
             onStart = { selections.setHasSeenBuysOnboarding(true) },
             onDismiss = { isOnboardingPresented = false }
-        )
-    }
-}
-
-@Composable
-private fun TotalRow(label: String, cost: Int, emphasized: Boolean) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
-            color = if (emphasized) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = stringResource(R.string.buys_cost_value, cost),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
-            fontFamily = FontFamily.Monospace,
-            color = if (emphasized) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
