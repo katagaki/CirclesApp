@@ -11,11 +11,11 @@ public struct MapGalleryRelay: Sendable {
     }
 
     public var galleryURL: URL? {
-        URL(string: "\(requester.baseURL)/g")
+        URL(string: "\(requester.baseURL)/gallery")
     }
 
     public func url(for listing: GalleryListing) -> URL? {
-        URL(string: "\(requester.baseURL)/g/\(listing.id)")
+        galleryURL?.appending(path: listing.id)
     }
 
     public func map(id: String) async throws -> Data {

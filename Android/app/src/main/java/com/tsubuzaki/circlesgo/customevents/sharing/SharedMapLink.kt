@@ -12,7 +12,8 @@ object SharedMapLink {
         if (uri.scheme == "https" && uri.host != HOST) return null
         MapLinkAddress.parse(uri)?.let { return SharedMapImportRequest.MapLink(it) }
         val id = when {
-            uri.scheme == "https" && uri.pathSegments.size == 2 && uri.pathSegments[0] == "g" -> uri.pathSegments[1]
+            uri.scheme == "https" && uri.pathSegments.size == 2 &&
+                uri.pathSegments[0] in listOf("gallery", "g") -> uri.pathSegments[1]
             uri.scheme == "circles-app" && uri.host == "gallery" -> uri.getQueryParameter("i")
             else -> null
         }

@@ -4,6 +4,8 @@ import type { PendingMap, Report } from "./galleryStore";
 import { html } from "./html";
 
 const STYLE = `
+a:hover { text-decoration: underline; }
+button { cursor: pointer; }
 section { margin-top: 2.25rem; }
 article { padding-block: 1.25rem; border-top: 1px solid var(--separator); }
 article h3 { margin-bottom: .15rem; }
@@ -25,7 +27,7 @@ function time(milliseconds: number): string {
 
 export function adminPage(queue: { maps: PendingMap[]; total: number }, reports: Report[]): Response {
   const reported = reports.map((report) => html`<article>
-<h3><a href="/g/${report.id}">${report.name}</a></h3>
+<h3><a href="/gallery/${report.id}">${report.name}</a></h3>
 <p class="secondary">Reported ${time(report.created)}</p>
 <p>${report.reason}</p>
 <form method="post" action="/admin/${report.id}">
@@ -49,7 +51,7 @@ ${map.maps.map((page) => html`<figure><figcaption>${page.name}</figcaption><img 
 <p class="names secondary">${words(map)}</p>
 </article>`;
   });
-  return respond("en", "CiRCLES Admin", html`<a href="/g">‹ Map Gallery</a>`, html`<h1>Review</h1>
+  return respond("en", "CiRCLES Admin", html`<a href="/gallery">‹ Map Gallery</a>`, html`<h1>Review</h1>
 ${reported.length > 0 && html`<section><h2>${reports.length} ${reports.length === 1 ? "report" : "reports"}</h2>${reported}</section>`}
 <section><h2>${queue.total > 0 ? `${queue.total} waiting` : "No maps waiting"}</h2>${waiting}</section>`, { isPrivate: true, style: STYLE });
 }

@@ -32,6 +32,31 @@ struct MapLinkTests {
         #expect(MapLinkAddress(url: fixture.appURL) == address)
     }
 
+    @Test func opensGalleryListingsFromTheWebsiteAndTheAppButton() throws {
+        let relay = MapGalleryRelay(relayBaseURL: "wss://circles.ktgk.app")
+        let listing = GalleryListing()
+        let url = try #require(relay.url(for: listing))
+        #expect(relay.galleryURL?.absoluteString == "https://circles.ktgk.app/gallery")
+        #expect(url.absoluteString == "https://circles.ktgk.app/gallery/\(listing.id)")
+        #expect(GalleryListing.id(in: url) == listing.id)
+        let appURL = try #require(URL(string: "circles-app://gallery?i=\(listing.id)"))
+        #expect(GalleryListing.id(in: appURL) == listing.id)
+    }
+
+    @Test func ignoresLinksThatAreNotGalleryListings() throws {
+        for link in [
+            "https://circles.ktgk.app/gallery",
+            "https://circles.ktgk.app/gallery/1234",
+            "https://circles.ktgk.app/gallery/\(fixture.id)/preview.svg",
+            "https://circles.ktgk.app/g/\(fixture.id).json",
+            "http://circles.ktgk.app/gallery/\(fixture.id)",
+            "https://example.com/gallery/\(fixture.id)"
+        ] {
+            let url = try #require(URL(string: link))
+            #expect(GalleryListing.id(in: url) == nil)
+        }
+    }
+
     @Test func opensWhatEitherAppSealed() throws {
         #expect(try address.open(fixture.sealedByAndroid) == Data(fixture.plaintext.utf8))
         #expect(try address.open(fixture.sealedByIOS) == Data(fixture.plaintext.utf8))

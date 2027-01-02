@@ -16,7 +16,6 @@ export interface GalleryStrings {
   officialNote: string;
   open: string;
   openNote: string;
-  get: string;
   report: string;
   reportNote: string;
   send: string;
@@ -42,7 +41,6 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     officialNote: "Save the PDF or image from the organizer's site. The map image isn't included here.",
     open: "Open in CiRCLES",
     openNote: "Choose the file you saved. CiRCLES recognizes the map and places the areas on it.",
-    get: "Get CiRCLES on the App Store",
     report: "Report a problem",
     reportNote: "What's wrong with this map?",
     send: "Send",
@@ -66,7 +64,6 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     officialNote: "主催者のサイトからPDFまたは画像を保存してください。このギャラリーにマップの画像はありません。",
     open: "CiRCLESで開く",
     openNote: "保存したファイルを選ぶと、マップを認識してエリアが配置されます。",
-    get: "App StoreでCiRCLESを入手",
     report: "問題を報告",
     reportNote: "このマップの問題を教えてください。",
     send: "送信",
@@ -90,7 +87,6 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     officialNote: "주최 측 사이트에서 PDF 또는 이미지를 저장하세요. 이 갤러리에는 지도 이미지가 없습니다.",
     open: "CiRCLES에서 열기",
     openNote: "저장한 파일을 선택하면 지도를 인식해 구역이 배치됩니다.",
-    get: "App Store에서 CiRCLES 받기",
     report: "문제 신고",
     reportNote: "이 지도에 어떤 문제가 있나요?",
     send: "보내기",
@@ -114,7 +110,6 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     officialNote: "请从主办方网站保存 PDF 或图片。此处不含地图图片。",
     open: "在 CiRCLES 中打开",
     openNote: "选择已保存的文件，App 会识别地图并叠加区域。",
-    get: "在 App Store 获取 CiRCLES",
     report: "报告问题",
     reportNote: "此地图有什么问题？",
     send: "发送",
@@ -138,7 +133,6 @@ export const GALLERY_STRINGS: { [language in Language]: GalleryStrings } = {
     officialNote: "請從主辦單位網站儲存 PDF 或圖片。此處不含地圖圖片。",
     open: "在 CiRCLES 中開啟",
     openNote: "選擇已儲存的檔案，App 會辨識地圖並疊加區域。",
-    get: "在 App Store 取得 CiRCLES",
     report: "回報問題",
     reportNote: "此地圖有什麼問題？",
     send: "送出",

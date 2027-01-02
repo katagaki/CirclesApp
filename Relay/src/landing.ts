@@ -1,7 +1,8 @@
 import type { AttestEnv } from "./attest";
 import { type Language, language } from "./language";
 
-export const APP_STORE = "https://apps.apple.com/app/id6504527248";
+export const APP_STORE_ID = "6504527248";
+const APP_STORE = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 interface Strings {
   title: string;
@@ -108,7 +109,10 @@ export function appSiteAssociation(env: AttestEnv): Response {
     applinks: {
       details: [{
         appIDs: [`${env.APP_ATTEST_TEAM_ID}.${env.APP_ATTEST_BUNDLE_ID}`],
-        components: [{ "/": "/m/*", "#": "?".repeat(22) }],
+        components: [
+          { "/": "/m/*", "#": "?".repeat(22) },
+          { "/": `/gallery/${"?".repeat(32)}` },
+        ],
       }],
     },
   });

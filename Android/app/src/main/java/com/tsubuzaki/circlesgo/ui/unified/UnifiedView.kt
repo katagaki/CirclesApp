@@ -324,7 +324,7 @@ fun UnifiedView(
             CustomTabsIntent.Builder()
                 .setDefaultColorSchemeParams(colorSchemeParams)
                 .build()
-                .launchUrl(context, "https://circles.ktgk.app/g".toUri())
+                .launchUrl(context, "https://circles.ktgk.app/gallery".toUri())
         }
 
         BottomSheetScaffold(

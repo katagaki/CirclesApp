@@ -1,5 +1,6 @@
 package com.tsubuzaki.circlesgo.customevents
 
+import android.content.Intent
 import android.net.Uri
 import com.tsubuzaki.circlesgo.customevents.CustomEventException.Reason
 import com.tsubuzaki.circlesgo.customevents.sharing.MapLinkAddress
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,6 +64,20 @@ class MapLinkTest {
     }
 
     @Test
+    fun onlyListingLinksTargetTheApp() {
+        fun targetsApp(path: String): Boolean {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://circles.ktgk.app$path"))
+            return intent.setPackage(context.packageName).resolveActivity(context.packageManager) != null
+        }
+        for (root in listOf("/gallery", "/g")) {
+            assertTrue(targetsApp("$root/${address.id}"))
+            assertFalse(targetsApp(root))
+            assertFalse(targetsApp("$root/${address.id}.json"))
+            assertFalse(targetsApp("$root/${address.id}/1.svg"))
+        }
+    }
+
+    @Test
     fun ignoresLinksItCannotUse() {
         val id = address.id
         for (url in listOf(
@@ -69,6 +85,11 @@ class MapLinkTest {
             "https://circles.ktgk.app/m/$id#${"A".repeat(43)}",
             "https://example.com/m/$id#${address.key}",
             "https://example.com/g/$id",
+            "https://example.com/gallery/$id",
+            "https://circles.ktgk.app/gallery",
+            "https://circles.ktgk.app/gallery/1234",
+            "https://circles.ktgk.app/gallery/$id/preview.svg",
+            "https://circles.ktgk.app/g/$id.json",
             "circles-app://map?i=${id.uppercase()}&k=${address.key}",
             "circles-app://gallery?i=1234"
         )) assertNull(url, SharedMapLink.request(Uri.parse(url)))
@@ -79,6 +100,10 @@ class MapLinkTest {
         assertEquals(
             SharedMapImportRequest.Gallery(id),
             SharedMapLink.request(Uri.parse("https://circles.ktgk.app/g/$id"))
+        )
+        assertEquals(
+            SharedMapImportRequest.Gallery(id),
+            SharedMapLink.request(Uri.parse("https://circles.ktgk.app/gallery/$id"))
         )
     }
 }
