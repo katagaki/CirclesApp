@@ -52,14 +52,16 @@ fun FavoritesHallFilterPopover(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(checked = isGroupedByHall, onCheckedChange = onGroupedByHallChanged)
             Text(
                 text = stringResource(R.string.group_by_hall),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.weight(1f))
-            Switch(checked = isGroupedByHall, onCheckedChange = onGroupedByHallChanged)
         }
         Button(
             onClick = onReset,
