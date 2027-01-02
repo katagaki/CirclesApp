@@ -301,6 +301,7 @@
     <string name="route_return_end_warning">Ending Guide clears your list of skipped stops.</string>
     <string name="route_return_pending">Saved for later · %1$s</string>
     <string name="route_return_start">Circle Back</string>
+    <string name="route_return_title">Saved for Later</string>
     <string name="route_return_unavailable">Guide couldn’t find a route. Your stops are still saved.</string>
     <string name="route_skipped">No way through to %1$s, so it was left out</string>
     <string name="route_blocked">Detour</string>
@@ -362,10 +363,6 @@
     <plurals name="navi_buys_count">
         <item quantity="one">%1$d circle in this hall with items to buy</item>
         <item quantity="other">%1$d circles in this hall with items to buy</item>
-    </plurals>
-    <plurals name="route_return_count">
-        <item quantity="one">%1$d stop saved</item>
-        <item quantity="other">%1$d stops saved</item>
     </plurals>
     <plurals name="route_priority_count">
         <item quantity="one">%1$d circle</item>

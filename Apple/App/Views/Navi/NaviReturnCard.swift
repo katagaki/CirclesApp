@@ -1,8 +1,12 @@
+import AXiS
 import SwiftUI
 
 struct NaviReturnCard: View {
 
+    @Environment(Database.self) var database
     @Environment(Navigator.self) var navigator
+
+    @State private var circles: [Int: ComiketCircle] = [:]
 
     var body: some View {
         if navigator.returnUnavailable {
@@ -14,7 +18,7 @@ struct NaviReturnCard: View {
             Section {
                 savedStops
             } header: {
-                Text("Route.Return.Count.\(navigator.returnQueue.pending.count)")
+                Text("Route.Return.Title")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 14)
                     .accessibilityAddTraits(.isHeader)
@@ -24,31 +28,20 @@ struct NaviReturnCard: View {
     }
 
     private var savedStops: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(navigator.returnQueue.pending) { stop in
-                if stop.id != navigator.returnQueue.pending.first?.id {
+        let stops = navigator.returnQueue.pending
+        let circleIDs = stops.compactMap { $0.isCorporate ? nil : $0.circleID }
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(stops) { stop in
+                if stop.id != stops.first?.id {
                     Divider()
                 }
-                let hall = stop.hallName(in: navigator.halls)
-                let location = [hall, stop.spaceName].compactMap { $0 }.joined(separator: " ")
-                let pill = CircleBlockPill(LocalizedStringKey(location))
-                let name = Text(stop.name).font(.subheadline.weight(.medium))
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) {
-                        pill
-                        name
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        pill
-                        name
-                    }
-                }
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
+                NaviReturnRow(stop: stop, hall: stop.hallName(in: navigator.halls), circle: circles[stop.circleID])
             }
         }
         .padding(.horizontal, 14)
         .background(.fill.quaternary, in: .rect(cornerRadius: 20))
+        .task(id: circleIDs) {
+            circles = Dictionary(uniqueKeysWithValues: database.circles(circleIDs).map { ($0.id, $0) })
+        }
     }
 }

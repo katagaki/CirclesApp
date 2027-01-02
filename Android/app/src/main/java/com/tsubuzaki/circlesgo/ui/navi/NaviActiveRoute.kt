@@ -36,7 +36,7 @@ fun NaviActiveRoute(
     ) {
         when {
             navigator.isPlanning -> NaviPlanningCard()
-            navigator.isFinished -> NaviFinishedCard(navigator)
+            navigator.isFinished -> NaviFinishedCard(navigator, database, favorites, selections)
             navigator.isTrapped -> UnifiedRouteTrappedSection()
             navigator.currentStep == null -> NaviPlanningCard()
             else -> UnifiedRouteStepSection(navigator, database, favorites, selections, unifier, buysCache, eventNumber)

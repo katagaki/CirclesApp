@@ -2,8 +2,6 @@ package com.tsubuzaki.circlesgo.ui.navi
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -11,21 +9,32 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.database.CatalogDatabase
+import com.tsubuzaki.circlesgo.database.tables.ComiketCircle
+import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.Navigator
-import com.tsubuzaki.circlesgo.ui.shared.CircleBlockPill
+import com.tsubuzaki.circlesgo.state.UserSelections
 import com.tsubuzaki.circlesgo.wayfinding.hallName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
-fun NaviReturnCard(navigator: Navigator) {
+fun NaviReturnCard(
+    navigator: Navigator,
+    database: CatalogDatabase,
+    favorites: FavoritesState,
+    selections: UserSelections
+) {
     if (navigator.returnUnavailable) {
         Text(
             stringResource(R.string.route_return_unavailable),
@@ -34,9 +43,14 @@ fun NaviReturnCard(navigator: Navigator) {
         )
     }
     val stops = navigator.returnQueue.pending
+    val isPrivacyMode by selections.isPrivacyMode.collectAsState()
+    val circles by produceState<Map<Int, ComiketCircle>>(emptyMap(), database, stops) {
+        val ids = stops.filterNot { it.isCorporate }.map { it.circleID }
+        value = withContext(Dispatchers.IO) { database.circles(ids).associateBy { it.id } }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            pluralStringResource(R.plurals.route_return_count, stops.size, stops.size),
+            stringResource(R.string.route_return_title),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 14.dp).semantics { heading() }
@@ -47,15 +61,12 @@ fun NaviReturnCard(navigator: Navigator) {
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp)) {
                 stops.forEachIndexed { index, stop ->
-                    if (index > 0) HorizontalDivider()
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircleBlockPill(listOfNotNull(stop.hallName(navigator.halls), stop.spaceName).joinToString(" "))
-                        Text(stop.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    key(stop.id) {
+                        if (index > 0) HorizontalDivider()
+                        NaviReturnRow(
+                            stop, stop.hallName(navigator.halls), circles[stop.circleID],
+                            database, favorites, isPrivacyMode
+                        )
                     }
                 }
             }

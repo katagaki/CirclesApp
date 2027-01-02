@@ -12,10 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tsubuzaki.circlesgo.R
+import com.tsubuzaki.circlesgo.database.CatalogDatabase
+import com.tsubuzaki.circlesgo.state.FavoritesState
 import com.tsubuzaki.circlesgo.state.Navigator
+import com.tsubuzaki.circlesgo.state.UserSelections
 
 @Composable
-fun NaviFinishedCard(navigator: Navigator) {
+fun NaviFinishedCard(
+    navigator: Navigator,
+    database: CatalogDatabase,
+    favorites: FavoritesState,
+    selections: UserSelections
+) {
     val saved = navigator.canCircleBack
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(
@@ -29,6 +37,6 @@ fun NaviFinishedCard(navigator: Navigator) {
                 Button(onClick = navigator::circleBack) { Text(stringResource(R.string.route_return_start)) }
             }
         }
-        if (saved) NaviReturnCard(navigator)
+        if (saved) NaviReturnCard(navigator, database, favorites, selections)
     }
 }

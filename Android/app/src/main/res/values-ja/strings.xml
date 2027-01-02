@@ -298,6 +298,7 @@
     <string name="route_return_end_warning">ナビを終了すると「後で回る」のリストが消去されます。</string>
     <string name="route_return_pending">後で回る · %1$s</string>
     <string name="route_return_start">もう一度案内</string>
+    <string name="route_return_title">後で回る</string>
     <string name="route_return_unavailable">ルートが見つかりませんでした。「後で回る」のリストは保存されています。</string>
     <string name="route_skipped">%1$sには行けないため除外しました</string>
     <string name="route_blocked">迂回</string>
@@ -355,9 +356,6 @@
     </plurals>
     <plurals name="navi_buys_count">
         <item quantity="other">このホールの未購入があるサークル%1$d件</item>
-    </plurals>
-    <plurals name="route_return_count">
-        <item quantity="other">後で回る %1$d件</item>
     </plurals>
     <plurals name="route_priority_count">
         <item quantity="other">%1$d件</item>

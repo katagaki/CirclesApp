@@ -95,7 +95,7 @@ struct UnifiedRouteStepBar: View {
         if navigator.isPlanning {
             Text("Navi.Planning")
         } else if navigator.canCircleBack {
-            Text("Route.Return.Count.\(navigator.returnQueue.pending.count)")
+            Text("Route.Return.Title")
         } else if navigator.isFinished {
             Text("Navi.Finished.Title")
         } else if navigator.isTrapped {
