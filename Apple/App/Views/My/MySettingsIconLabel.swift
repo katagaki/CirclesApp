@@ -3,7 +3,7 @@ import SwiftUI
 struct MySettingsIconLabel: View {
 
     let title: LocalizedStringKey
-    let systemImage: String
+    let image: Image
     let color: Color
     var iconSize: CGFloat = 30.0
 
@@ -11,7 +11,7 @@ struct MySettingsIconLabel: View {
         Label {
             Text(title)
         } icon: {
-            Image(systemName: systemImage)
+            image
                 .resizable()
                 .scaledToFit()
                 .fontWeight(.medium)

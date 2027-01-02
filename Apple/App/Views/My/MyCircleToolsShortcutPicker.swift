@@ -14,14 +14,17 @@ struct MyCircleToolsShortcutPicker: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            LabeledContent("CircleTools.Shortcut") {
+            LabeledContent {
                 HStack(spacing: 5) {
                     Text(mapShortcut?.title ?? "CircleTools.Shortcut.None")
+                        .minimumScaleFactor(0.85)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption.weight(.medium))
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(.tint)
+            } label: {
+                MySettingsIconLabel(title: "CircleTools.Shortcut", image: Image("CircleBooth.fill"), color: .green)
             }
             .contentShape(.rect)
         }
